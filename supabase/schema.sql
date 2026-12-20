@@ -100,7 +100,7 @@ $$ select p.id, p.email, p.phone from public.profiles p where p.id = auth.uid() 
 -- ───────────── جداول المنصة ─────────────
 do $$ declare t text; begin
   foreach t in array array['reports','swot','plans','proposals','programs','progress','certificates',
-                           'communities','posts','comments','links','events','notifications','settings','awards','initiatives','initnotes','quizzes','quizkeys','answers','bulletins','reads'] loop
+                           'communities','posts','comments','links','events','notifications','settings','awards','initiatives','initnotes','quizzes','quizkeys','answers','bulletins','reads','contribs'] loop
     execute format('create table if not exists public.%I (
       id text not null default gen_random_uuid()::text,
       school text not null default ''main'' references public.schools(id),
@@ -318,7 +318,7 @@ begin
 end $$;
 
 do $$ declare t text; begin
-  foreach t in array array['reports','swot','plans','proposals','programs','progress','certificates','communities','posts','comments','links','events','settings','awards','initiatives','initnotes','quizzes','quizkeys','answers','bulletins','reads'] loop
+  foreach t in array array['reports','swot','plans','proposals','programs','progress','certificates','communities','posts','comments','links','events','settings','awards','initiatives','initnotes','quizzes','quizkeys','answers','bulletins','reads','contribs'] loop
     execute format('drop trigger if exists z_stamp on public.%I', t);
     execute format('create trigger z_stamp before insert or update on public.%I for each row execute function private.stamp()', t);
   end loop;
@@ -348,7 +348,7 @@ do $$ declare t text; begin
     execute format('create policy d on public.%I for delete to authenticated using (public.my_role() = ''supervisor'')', t);
   end loop;
   -- يضيفها الأعضاء، وتعدّلها صاحبتها، وتشرف عليها المشرفة
-  foreach t in array array['posts','comments','links'] loop
+  foreach t in array array['posts','comments','links','contribs'] loop
     execute format('create policy r on public.%I for select to authenticated using (public.is_member())', t);
     execute format('create policy i on public.%I for insert to authenticated with check (public.is_member() and owner = auth.uid())', t);
     execute format('create policy u on public.%I for update to authenticated using (public.is_member() and owner = auth.uid()) with check (public.is_member() and owner = auth.uid())', t);
@@ -379,7 +379,7 @@ create policy i on public.awards for insert to authenticated with check (public.
 create policy d on public.awards for delete to authenticated using (public.my_role() = 'supervisor' or (public.my_role() = 'principal' and owner = auth.uid()));
 -- مشرف التنفيذ: قراءة فقط لما يلزمه، ولا سياسة كتابة له في أي جدول
 do $$ declare t text; begin
-  foreach t in array array['bulletins','initiatives','initnotes','events','settings','communities','posts','comments','awards'] loop
+  foreach t in array array['bulletins','contribs','initiatives','initnotes','events','settings','communities','posts','comments','awards'] loop
     execute format('create policy v on public.%I for select to authenticated using (public.my_role() = ''observer'')', t);
   end loop;
 end $$;
@@ -468,6 +468,7 @@ begin
       'certificates', (select count(*) from public.certificates where school = s),
       'communities', (select count(*) from public.communities where school = s),
       'posts', (select count(*) from public.posts where school = s),
+      'contribs', (select count(*) from public.contribs where school = s),
       'bulletins', (select count(*) from public.bulletins where school = s),
       'resources', (select count(*) from public.posts where school = s and (coalesce(jsonb_array_length(case when jsonb_typeof(data->'files') = 'array' then data->'files' end), 0) > 0 or coalesce(data->>'url','') <> '')) + (select count(*) from public.links where school = s),
       'practices', (select count(*) from public.comments where school = s and data->>'kind' = 'doc' and data->>'authorRole' = 'supervisor'),
