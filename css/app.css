@@ -159,3 +159,6 @@ table{width:100%;border-collapse:collapse;font-size:16px}th{font:700 15px Cairo,
 
 /* ── النشرات ── */
 .pdfv{width:100%;height:min(76vh,900px);border:0;border-radius:12px;background:#fff}.bf{display:grid;gap:6px;padding-block:8px}.bf+.bf{border-top:1px solid var(--line)}.bf .lnk{justify-self:start}
+
+/* ── التواصل وبنك الإجراءات ── */
+.reach{margin-top:6px}.btn.wa{background:#0b6b4f;color:#fff}.bankl{border:1px dashed var(--goldf);border-radius:14px;padding:12px}
