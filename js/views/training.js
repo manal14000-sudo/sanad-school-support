@@ -13,11 +13,11 @@ const pid = p => `${S.me.id}_${p.id}`;
 const dur = s => !s ? '' : s >= 60 ? cnt(Math.round(s / 60), 'دقيقة', 'دقيقتان', 'دقائق', 'دقيقة') : cnt(Math.round(s), 'ثانية', 'ثانيتان', 'ثوانٍ', 'ثانية');
 const ytId = u => (/(?:youtu\.be\/|v=|embed\/|shorts\/)([\w-]{11})/.exec(u || '') || [])[1];
 const vpct = (p, v) => { const g = W?.p.id === p.id ? W.g : get('progress', pid(p)); return Math.round(100 * new Set((g?.v?.[v.id]?.segs || []).filter(s => s < buckets(v))).size / buckets(v)); };
-const card = (p, i) => { const v = progOf(p.id, S.me.id); return h`<button class="card pcard hov" data-act="openProgram" data-id="${p.id}"><span class="cv k${i % 3}">${ic(p.kind === 'workshop' ? 'bulb' : 'play')}</span><span class="in"><span class="row">${p.status !== 'approved' ? tag(...FLOW[p.status]) : ''}${p.kind === 'workshop' ? tag('ورشة أ. ' + p.author, 'gold') : tag(areaName(p.area))}</span><h3>${p.title}</h3><small class="mut">${[p.hours && cnt(p.hours, 'ساعة', 'ساعتان', 'ساعات', 'ساعة'), cnt((p.videos || []).length, 'فيديو واحد', 'مقطعا فيديو', 'مقاطع', 'مقطعًا'), dur((p.videos || []).reduce((s, v) => s + (v.duration || 0), 0))].filter(Boolean).join('، ')}</small>${p.status === 'approved' && !can('supervisor') ? h`${bar(v)}<small class="mut">${v ? `أنجزتِ ${v}%` : 'لم تبدئي بعد'}</small>` : ''}</span></button>`; };
+const card = (p, i) => { const v = progOf(p.id, S.me.id); return h`<button class="card pcard hov" data-act="openProgram" data-id="${p.id}"><span class="cv k${i % 3}">${ic(p.kind === 'workshop' ? 'bulb' : 'play')}</span><span class="in"><span class="row">${p.status !== 'approved' ? tag(...FLOW[p.status]) : ''}${p.kind === 'workshop' ? tag('ورشة أ. ' + p.author, 'gold') : tag(areaName(p.area))}</span><h3>${p.title}</h3><small class="mut">${[p.hours && cnt(p.hours, 'ساعة', 'ساعتان', 'ساعات', 'ساعة'), cnt((p.videos || []).length, 'فيديو واحد', 'مقطعا فيديو', 'مقاطع', 'مقطعًا'), dur((p.videos || []).reduce((s, v) => s + (v.duration || 0), 0))].filter(Boolean).join('، ')}</small>${p.status === 'approved' && !can('supervisor', 'observer') ? h`${bar(v)}<small class="mut">${v ? `أنجزتِ ${v}%` : 'لم تبدئي بعد'}</small>` : ''}</span></button>`; };
 function html() {
   const p = get('programs', ui.id); if (p) return program(p);
   const A = all('programs').sort((a, b) => (b.created || '').localeCompare(a.created || '')), R = A.filter(x => x.status === 'approved'), O = A.filter(x => x.status !== 'approved'), C = all('certificates').filter(mine);
-  return h`${head('التدريب غير المتزامن', 'تعلّمي في وقتك، وأكملي من حيث توقفتِ، واحصلي على شهادتك.', can('supervisor') ? btn('progNew', 'برنامج جديد', 'plus') : can('teacher') ? btn('progNew', 'قدّمي ورشة لزميلاتك', 'bulb', { cls: 'gold' }) : '')}
+  return h`${head('التدريب غير المتزامن', can('observer') ? 'البرامج والورش المنشورة في المدرسة.' : 'تعلّمي في وقتك، وأكملي من حيث توقفتِ، واحصلي على شهادتك.', can('supervisor') ? btn('progNew', 'برنامج جديد', 'plus') : can('teacher') ? btn('progNew', 'قدّمي ورشة لزميلاتك', 'bulb', { cls: 'gold' }) : '')}
   ${C.length ? h`<section class="card"><header>${ic('award')}<h2>شهاداتي</h2></header><div class="row">${C.map(c => btn('cert', c.title, 'down', { id: c.program, cls: 'ghost' }))}</div></section>` : ''}
   ${O.length ? h`<section class="stackg"><h2>${can('teacher') ? 'ورشي قيد الاعتماد' : 'مسودات وورش قيد الاعتماد'}</h2><div class="g3">${O.map(card)}</div></section>` : ''}
   ${R.length ? h`<section class="stackg"><h2>البرامج المتاحة</h2><div class="g3">${R.map(card)}</div></section>` : empty('play', 'لا توجد برامج منشورة بعد', can('supervisor') ? 'أضيفي برنامجًا بالفيديو والأوراق الإثرائية.' : 'ستظهر البرامج هنا فور نشرها.')}${can('supervisor', 'principal') && R.length ? board(R) : ''}`;
@@ -35,6 +35,7 @@ function program(p) {
 }
 // تُسجَّل كل خمس ثوانٍ مشاهَدة فعلًا، ويُحفظ آخر موضع
 function track(p, v, t, playing) {
+  if (can('observer')) return;
   const g = W.g, x = (g.v[v.id] ||= { segs: [], pos: 0 }); x.pos = Math.floor(t);
   if (playing) { const s = Math.floor(t / 5); if (s < buckets(v) && !W.set.has(v.id + s)) { W.set.add(v.id + s); x.segs.push(s); W.dirty = true; const n = vpct(p, v); if ($('#vp')) { $('#vp').textContent = n + '%'; $('#vb i').style.width = n + '%'; } } }
   if (Date.now() - W.saved > 12000 && W.dirty) flush();

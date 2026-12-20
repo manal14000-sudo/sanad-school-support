@@ -26,11 +26,11 @@ function post(p) {
 function communities() {
   const L = all('communities').sort((a, b) => (a.n ?? 99) - (b.n ?? 99)); if (!L.length) return h`${head('مجتمعات التعلم المهنية', '', can('supervisor') ? btn('comNew', 'إنشاء مجتمع', 'plus') : '')}${empty('users', 'لم تُنشأ مجتمعات بعد', 'تنشئها مشرفة الدعم لكل تخصص.')}`;
   const c = get('communities', ui.c) || L.at(-1); ui.c = c.id; const all_ = all('posts').filter(p => p.community === c.id), isDoc = p => com(p.id).some(x => x.kind === 'doc' && x.authorRole === 'supervisor'), P = all_.filter(p => !ui.kind || (ui.kind === 'doc' ? isDoc(p) : p.kind === ui.kind)).sort((a, b) => b.created.localeCompare(a.created));
-  return h`${head('مجتمعات التعلم المهنية', 'ناقشن، وتبادلن التجارب والموارد، ووثّقن ما ينجح في الصف.', can('supervisor') ? btn('comNew', 'إنشاء مجتمع', 'plus', { cls: 'ghost' }) : '')}
+  return h`${head('مجتمعات التعلم المهنية', can('observer') ? 'نقاشات المعلمات وتجاربهن ومواردهن.' : 'ناقشن، وتبادلن التجارب والموارد، ووثّقن ما ينجح في الصف.', can('supervisor') ? btn('comNew', 'إنشاء مجتمع', 'plus', { cls: 'ghost' }) : '')}
   <div class="com"><div class="cl">${L.map(x => h`<button class="c" data-act="openCommunity" data-id="${x.id}" aria-pressed="${String(x.id === c.id)}"><span class="ib">${ic(x.icon || 'users')}</span><span>${x.name}</span></button>`)}</div>
   <div class="stackg"><section class="card"><header><h2>${c.name}</h2>${can('supervisor') ? h`<span class="sp"><button class="icb" data-act="comEdit" data-id="${c.id}" aria-label="تعديل المجتمع">${ic('edit')}</button><button class="icb" data-act="comRemove" data-id="${c.id}" aria-label="حذف المجتمع">${ic('trash')}</button></span>` : ''}</header>${c.desc ? h`<p class="mut">${c.desc}</p>` : ''}<div>${btn('postNew', 'مشاركة جديدة', 'plus')}</div></section>
   ${all_.length ? h`<div class="seg">${[['', 'الكل'], ...Object.entries(KIND).map(([k, v]) => [k, v[0]]), ['doc', 'ممارسات موثقة']].map(([k, t]) => h`<button data-act="postKind" data-id="${k}" aria-pressed="${String(ui.kind === k)}">${t}</button>`)}</div>` : ''}
-  ${P.length ? P.map(post) : empty('chat', all_.length ? 'لا مشاركات من هذا النوع' : 'ابدئي أول نقاش', 'شاركي سؤالًا أو تجربة صفية أو موردًا تعليميًا.')}</div></div>`;
+  ${P.length ? P.map(post) : empty('chat', all_.length ? 'لا مشاركات من هذا النوع' : can('observer') ? 'لا مشاركات بعد' : 'ابدئي أول نقاش', can('observer') ? 'تظهر هنا مشاركات المعلمات.' : 'شاركي سؤالًا أو تجربة صفية أو موردًا تعليميًا.')}</div></div>`;
 }
 function links() {
   const A = all('links'), L = A.filter(x => (!ui.sub || x.subject === ui.sub) && (!ui.q || (x.title + x.desc + x.subject).includes(ui.q))).sort((a, b) => b.created.localeCompare(a.created)), subs = [...new Set(A.map(x => x.subject))];
