@@ -1,7 +1,7 @@
 // شاشة العرض: لوحة رسوم بيانية لشاشة المدرسة، مع تحديث درجات المؤشرات أولًا بأول
 import { h, raw, ic, put, $, $$, LOGO, btn, empty, head, pc, formBox, confirmBox, toast, modal, fmt, cnt } from '../ui.js';
 import { all, get, can, S, api, school } from '../store.js';
-import { AREAS, LEVELS, levelOf, SOURCES, areaName, areaRank, gradeName } from '../data.js';
+import { AREAS, LEVELS, levelOf, SOURCES, areaName, areaRank, gradeName, GRADES } from '../data.js';
 import { refresh, latest, avg } from './home.js';
 const SRC = { self: ['التقويم الذاتي', 'eye', 'قابل للتحديث أولًا بأول كلما تقدم العمل'], external: ['التقويم الخارجي', 'shield', 'نتائج فريق التقويم وما تحقق بعدها'], nafs: ['نافس', 'award', 'نتائج المواد ومهاراتها'] };
 const STATE = { strong: ['متميز، نحافظ عليه', 'award', 'st1'], done: ['أُنجز', 'check', 'st2'], work: ['نعمل عليه', 'clock', 'st3'], todo: ['لم نبدأ به', 'alert', 'st4'] };
@@ -11,15 +11,26 @@ const r2 = v => v == null ? null : +(+v).toFixed(2), r1 = v => v == null ? null 
 const keyOf = x => x.code || x.text, hash = s => { let a = 0x811c9dc5, b = 0x1505; for (const c of s) { const n = c.codePointAt(0); a = Math.imul(a ^ n, 16777619); b = Math.imul(b, 33) ^ n; } return (a >>> 0).toString(36) + (b >>> 0).toString(36); };
 export const trackId = (rep, x) => `tk_${rep}_${hash(keyOf(x))}`.slice(0, 120);
 /** يجمع درجة التقرير مع آخر تحديث من المدرسة */
-export function model(r, tracks) {
-  const N = r.type === 'nafs', T = new Map(tracks.map(t => [t.key, t]));
-  const rows = r.rows.map(x => { const t = T.get(keyOf(x)), now = t?.now ?? x.score, king = N ? x.king ?? (+/المملكة ([\d.]+)%/.exec(x.note || '')?.[1] || null) : null, line = N ? x.target || king : 90, goal = line || 75, state = now >= goal ? (x.score >= goal ? 'strong' : 'done') : t?.state === 'done' ? 'done' : t?.state === 'work' || now !== x.score ? 'work' : 'todo'; return { ...x, key: keyOf(x), base: x.score, now, goal, line, state, diff: r2(now - x.score), g: N ? x.subject || 'أخرى' : x.area, label: N && x.skill ? x.skill : x.text, sub: N ? [x.subject, gradeName(x.grade)].filter(Boolean).join('، ') : '', at: t?.updated }; });
-  const ids = N ? [...new Set(rows.map(x => x.g))] : AREAS.filter(a => rows.some(x => x.g === a.id)).map(a => a.id);
-  const groups = ids.map(id => { const R = rows.filter(x => x.g === id), P = N ? R.filter(x => /الاجتياز|المتقنين/.test(x.skill || '')) : R, U = P.length ? P : R; return { id, name: N ? id : areaName(id), icon: N ? { 'الرياضيات': 'chart', 'العلوم': 'bulb', 'القراءة': 'docs' }[id] || 'target' : AREAS.find(a => a.id === id).icon, rows: R, base: r1(avg(U.map(x => x.base))), now: r1(avg(U.map(x => x.now))) }; });
-  const b0 = avg(rows.map(x => x.base)), b1 = avg(rows.map(x => x.now)), base = r1(r.overall ?? b0), now = r1(Math.max(0, Math.min(100, (r.overall ?? b0) + (b1 - b0))));
-  return { r, N, rows, groups, base, now, moved: rows.some(x => x.diff), at: tracks.map(t => t.updated).filter(Boolean).sort().at(-1) };
+// نافس: لكل صف نتائجه وحدها، فلا يُحسب متوسط يخلط بين الصفوف
+const ORDG = GRADES.map(g => g[0]);
+export const gradesOf = r => r?.type === 'nafs' ? [...new Set(r.rows.map(x => x.grade).filter(Boolean))].sort((a, b) => ORDG.indexOf(a) - ORDG.indexOf(b)) : [];
+const subj = s => /معًا$/.test(s || '') ? 'جميع المواد معًا' : s;
+/** g: صف محدد، أو فارغ لعرض الصفوف متتابعة */
+export function model(r, tracks, g = '') {
+  const G = gradesOf(r); if (!G.includes(g)) g = G.length === 1 ? G[0] : '';
+  if (G.length > 1 && !g) { const parts = G.map(k => one(r, tracks, k)); return { ...one(r, tracks, ''), grades: G, grade: '', parts }; }
+  return { ...one(r, tracks, g), grades: G, grade: g };
 }
-const mine = r => model(r, all('tracks').filter(t => t.report === r.id));
+function one(r, tracks, gr) {
+  const N = r.type === 'nafs', T = new Map(tracks.map(t => [t.key, t]));
+  const rows = r.rows.filter(x => !gr || x.grade === gr).map(x => { const t = T.get(keyOf(x)), now = t?.now ?? x.score, king = N ? x.king ?? (+/المملكة ([\d.]+)%/.exec(x.note || '')?.[1] || null) : null, line = N ? x.target || king : 90, goal = line || 75, state = now >= goal ? (x.score >= goal ? 'strong' : 'done') : t?.state === 'done' ? 'done' : t?.state === 'work' || now !== x.score ? 'work' : 'todo'; return { ...x, key: keyOf(x), base: x.score, now, goal, line, state, diff: r2(now - x.score), g: N ? x.subject || 'أخرى' : x.area, label: N && x.skill ? x.skill : x.text, sub: N ? [subj(x.subject), gradeName(x.grade)].filter(Boolean).join('، ') : '', at: t?.updated }; });
+  const ids = N ? [...new Set(rows.map(x => x.g))] : AREAS.filter(a => rows.some(x => x.g === a.id)).map(a => a.id);
+  const groups = ids.map(id => { const R = rows.filter(x => x.g === id), P = N ? R.filter(x => /الاجتياز|المتقنين/.test(x.skill || '')) : R, U = P.length ? P : R; return { id, name: N ? subj(id) : areaName(id), icon: N ? { 'الرياضيات': 'chart', 'العلوم': 'bulb', 'القراءة': 'docs' }[id] || 'target' : AREAS.find(a => a.id === id).icon, rows: R, base: r1(avg(U.map(x => x.base))), now: r1(avg(U.map(x => x.now))) }; });
+  const b0 = avg(rows.map(x => x.base)), b1 = avg(rows.map(x => x.now)), base = r1(r.overall ?? b0), now = r1(Math.max(0, Math.min(100, (r.overall ?? b0) + (b1 - b0))));
+  return { r, N, gr, rows, groups, base, now, moved: rows.some(x => x.diff), at: tracks.map(t => t.updated).filter(Boolean).sort().at(-1) };
+}
+const mine = (r, g) => model(r, all('tracks').filter(t => t.report === r.id), g);
+const deck = (m, e) => (m.parts || [m]).flatMap((p, j) => slides(p, e).map(s => ({ ...s, pt: j, gr: p.gr })));
 
 // ───── الرسوم ─────
 const tip = t => raw(`data-tip="${String(t).replace(/["<>&]/g, '')}"`);
@@ -45,18 +56,18 @@ function slides(m, e) {
 
 // ───── العرض الكامل ─────
 let P = null; // المشغّل المفتوح
-export function play({ data, name, types, pick, edit, close, light }) {
+export function play({ data, name, types, pick, pickG, edit, close, light }) {
   P?.stop(); const el = document.createElement('div'); el.className = 'scr' + (light ? ' lt' : ''); el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'شاشة العرض'); document.body.append(el); document.body.classList.add('scr-on');
   let i = 0, on = true, sec = 14, t = 0, m, O, hide, lock; const reduce = matchMedia('(prefers-reduced-motion:reduce)').matches;
   const draw = soft => {
     m = data(); if (!m) { put(el, h`<div class="sc-e">${LOGO}<p>لا يوجد تقرير معتمد لعرضه بعد.</p>${close ? h`<button data-c="x">إغلاق</button>` : ''}</div>`); return; }
-    O = slides(m, !!edit); i = Math.min(i, O.length - 1); const s = O[i];
-    put(el, h`<header>${LOGO}<div><h1>${SRC[m.r.type][0]}<small>${[name(), m.r.cycle].filter(Boolean).join('، ')}</small></h1></div><h2>${s.t}</h2></header><main class="${soft || reduce ? '' : 'in'}">${s.b}</main><footer><div class="dots">${O.map((x, k) => h`<button data-k="${k}" aria-label="${x.t}" aria-current="${String(k === i)}"></button>`)}</div><div class="ct">${types?.length > 1 ? types.map(k => h`<button data-s="${k}" aria-pressed="${String(k === m.r.type)}">${ic(SRC[k][1])}${SRC[k][0]}</button>`) : ''}<button data-c="p" aria-label="السابق">${ic('back')}</button><button data-c="o" aria-label="${on ? 'إيقاف التنقل التلقائي' : 'تشغيل التنقل التلقائي'}">${ic(on ? 'pause' : 'play')}</button><button data-c="n" aria-label="التالي">${ic('go')}</button><button data-c="t">${sec} ث</button><button data-c="l" aria-label="لون فاتح أو داكن">${ic(el.classList.contains('lt') ? 'moon' : 'sun')}</button><button data-c="f" aria-label="ملء الشاشة">${ic('tv')}</button>${close ? h`<button data-c="x">${ic('x')}إغلاق</button>` : ''}</div><span class="by">سَنَد | للدعم المدرسي${m.at ? `، آخر تحديث ${fmt(m.at)}` : ''}</span></footer>`);
+    O = deck(m, !!edit); i = Math.min(i, O.length - 1); const s = O[i];
+    put(el, h`<header>${LOGO}<div><h1>${SRC[m.r.type][0]}<small>${[s.gr && gradeName(s.gr), name(), m.r.cycle].filter(Boolean).join('، ')}</small></h1></div><h2>${s.t}</h2></header><main class="${soft || reduce ? '' : 'in'}">${s.b}</main><footer><div class="dots">${O.map((x, k) => h`<button data-k="${k}" aria-label="${x.t}" aria-current="${String(k === i)}"></button>`)}</div><div class="ct">${types?.length > 1 ? types.map(k => h`<button data-s="${k}" aria-pressed="${String(k === m.r.type)}">${ic(SRC[k][1])}${SRC[k][0]}</button>`) : ''}${m.grades.length > 1 ? [...m.grades, ''].map(g => h`<button data-gr="${g}" aria-pressed="${String(g === m.grade)}">${g ? 'الصف ' + g : 'كل الصفوف'}</button>`) : ''}<button data-c="p" aria-label="السابق">${ic('back')}</button><button data-c="o" aria-label="${on ? 'إيقاف التنقل التلقائي' : 'تشغيل التنقل التلقائي'}">${ic(on ? 'pause' : 'play')}</button><button data-c="n" aria-label="التالي">${ic('go')}</button><button data-c="t">${sec} ث</button><button data-c="l" aria-label="لون فاتح أو داكن">${ic(el.classList.contains('lt') ? 'moon' : 'sun')}</button><button data-c="f" aria-label="ملء الشاشة">${ic('tv')}</button>${close ? h`<button data-c="x">${ic('x')}إغلاق</button>` : ''}</div><span class="by">سَنَد | للدعم المدرسي${m.at ? `، آخر تحديث ${fmt(m.at)}` : ''}</span></footer>`);
   };
   const go = k => { i = (k + O.length) % O.length; t = 0; draw(); }, wake = async () => { try { lock = await navigator.wakeLock?.request('screen'); } catch { /* غير مدعوم */ } };
   const iv = setInterval(() => { if (on && O && !document.querySelector('.modal') && ++t >= sec) go(i + 1); }, 1000), show = () => { el.classList.remove('quiet'); clearTimeout(hide); hide = setTimeout(() => el.classList.add('quiet'), 4000); };
   el.addEventListener('pointermove', show); el.addEventListener('click', async e => {
-    const b = e.target.closest('button'); show(); if (!b) return; if (b.dataset.k) return go(+b.dataset.k); if (b.dataset.go) { on = false; return go(Math.max(0, O.findIndex(x => x.id === b.dataset.go))); } if (b.dataset.s) { pick(b.dataset.s); return go(0); } if (b.dataset.ed && edit) { on = false; edit(decodeURIComponent(b.dataset.ed)); return; }
+    const b = e.target.closest('button'); show(); if (!b) return; if (b.dataset.k) return go(+b.dataset.k); if (b.dataset.go) { on = false; return go(Math.max(0, O.findIndex(x => x.id === b.dataset.go && x.pt === O[i].pt))); } if ('gr' in b.dataset) { pickG(b.dataset.gr); return go(0); } if (b.dataset.s) { pick(b.dataset.s); return go(0); } if (b.dataset.ed && edit) { on = false; edit(decodeURIComponent(b.dataset.ed)); return; }
     switch (b.dataset.c) { case 'p': go(i - 1); break; case 'n': go(i + 1); break; case 'o': on = !on; t = 0; draw(1); break; case 't': sec = { 8: 14, 14: 25, 25: 45, 45: 8 }[sec]; t = 0; draw(1); break; case 'l': el.classList.toggle('lt'); draw(1); break; case 'f': document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.().catch(() => 0); break; case 'x': stop(); }
   });
   const key = e => { if (document.querySelector('.modal')) return; const f = { ArrowLeft: () => go(i + 1), ArrowRight: () => go(i - 1), PageDown: () => go(i + 1), PageUp: () => go(i - 1), ' ': () => { on = !on; draw(1); }, Escape: () => close && !document.fullscreenElement && stop() }[e.key]; if (f && O) { e.preventDefault(); show(); f(); } };
@@ -66,17 +77,17 @@ export function play({ data, name, types, pick, edit, close, light }) {
 }
 export const redraw = () => P?.redraw();
 /** شاشة التلفزيون عبر رابط العرض: دون حساب ودون أي أداة تعديل */
-export async function tv(token) {
+export async function tv(token, G = '') {
   put($('#root'), h`<div class="load">${LOGO}<p>جارٍ تجهيز شاشة العرض…</p></div>`); let D = null, err = 0;
   const pull = async () => { try { D = await api.screenData(token); err = 0; } catch (e) { console.warn('screen', e.message); err++; } };
-  await pull(); if (!D) { put($('#root'), h`<div class="load">${LOGO}<h1>رابط الشاشة غير متاح</h1><p>${err ? 'تعذر الاتصال. سنحاول مرة أخرى خلال دقيقة.' : 'أُوقف هذا الرابط أو لا يوجد تقرير معتمد. اطلبي رابطًا جديدًا من إدارة المدرسة.'}</p></div>`); return setTimeout(() => tv(token), 60000); }
-  put($('#root'), ''); const p = play({ data: () => D && model(D.report, D.tracks || []), name: () => D.school || '' });
+  await pull(); if (!D) { put($('#root'), h`<div class="load">${LOGO}<h1>رابط الشاشة غير متاح</h1><p>${err ? 'تعذر الاتصال. سنحاول مرة أخرى خلال دقيقة.' : 'أُوقف هذا الرابط أو لا يوجد تقرير معتمد. اطلبي رابطًا جديدًا من إدارة المدرسة.'}</p></div>`); return setTimeout(() => tv(token, G), 60000); }
+  put($('#root'), ''); const p = play({ data: () => D && model(D.report, D.tracks || [], G), name: () => D.school || '', pickG: g => { G = g; } });
   setInterval(async () => { const o = JSON.stringify(D); await pull(); if (!D) { p.stop(); location.reload(); } else if (JSON.stringify(D) !== o) p.redraw(); }, 60000);
 }
 
 // ───── صفحة الإعداد والتحديث ─────
-const ui = { src: '', st: '', a: '' }, editor = () => can('supervisor', 'principal');
-const cur = () => { const A = Object.keys(SRC).filter(latest); if (!A.includes(ui.src)) ui.src = A[0] || ''; return ui.src && latest(ui.src); };
+const ui = { src: '', st: '', a: '', g: null }, editor = () => can('supervisor', 'principal');
+const cur = () => { const A = Object.keys(SRC).filter(latest); if (!A.includes(ui.src)) ui.src = A[0] || ''; const r = ui.src && latest(ui.src), L = gradesOf(r); if (ui.g == null || ui.g && !L.includes(ui.g)) ui.g = L[0] || null; return r; };
 async function save(r, key, part) {
   const x = r.rows.find(q => keyOf(q) === key), id = trackId(r.id, x), o = get('tracks', id), v = part.now ?? o?.now ?? x.score;
   if (!(v >= 0 && v <= 100)) throw new Error('الدرجة من 0 إلى 100.');
@@ -89,10 +100,10 @@ function editCard(r, key) {
 }
 function page() {
   const r = cur(), A = Object.keys(SRC); if (!r) return h`${head('شاشة العرض', 'رسوم بيانية لنتائج المدرسة، جاهزة للعرض على شاشة الإدارة أو الساحة.')}${empty('chart', 'نحتاج تقريرًا معتمدًا أولًا', 'بعد اعتماد تقرير التقويم الذاتي أو الخارجي تظهر رسومه هنا.', can('supervisor') ? h`<a class="btn" href="#reports">إلى التقارير</a>` : '')}`;
-  const m = mine(r), n = s => m.rows.filter(x => x.state === s).length, L = m.rows.filter(x => (!ui.st || x.state === ui.st) && (!ui.a || x.g === ui.a)).sort((a, b) => ORD.indexOf(a.state) - ORD.indexOf(b.state) || (m.N ? 0 : areaRank(a.g) - areaRank(b.g)) || a.now - b.now);
+  const m = mine(r, ui.g), O = deck(m), n = s => m.rows.filter(x => x.state === s).length, L = m.rows.filter(x => (!ui.st || x.state === ui.st) && (!ui.a || x.g === ui.a)).sort((a, b) => ORD.indexOf(a.state) - ORD.indexOf(b.state) || (m.N ? 0 : areaRank(a.g) - areaRank(b.g)) || a.now - b.now);
   return h`${head('شاشة العرض', 'اختاري التقويم، ثم اعرضي رسومه البيانية على شاشة الإدارة أو الساحة.')}
   <div class="srcs">${A.map(k => { const q = latest(k), z = q && mine(q); return h`<button class="card hov" data-act="scSrc" data-id="${k}" aria-pressed="${String(k === ui.src)}" ${q ? '' : raw('disabled')}><span class="ib">${ic(SRC[k][1])}</span><span><b>${SRC[k][0]}</b><small>${q ? SRC[k][2] : 'لا يوجد تقرير معتمد'}</small></span>${q ? h`<strong class="ltr">${z.N ? z.rows.length : z.now + '%'}</strong>` : ''}</button>`; })}</div>
-  <section class="card scgo"><div class="prev" aria-hidden="true"><div class="scr in-page">${h`<header>${LOGO}<div><h1>${SRC[r.type][0]}</h1></div><h2>نظرة عامة</h2></header><main>${slides(m)[0].b}</main>`}</div></div><div class="list"><h2>${SRC[r.type][0]}</h2><p class="mut">${cnt(slides(m).length, 'شاشة واحدة', 'شاشتان', 'شاشات', 'شاشة')} تتنقل تلقائيًا: دوائر وأعمدة ومستويات، وما أُنجز وما ينتظر.</p><div class="acts">${btn('scPlay', 'عرض على هذه الشاشة', 'tv', { cls: 'gold' })}${editor() && S.mode === 'hosted' ? btn('scLink', 'رابط لشاشة التلفزيون', 'link', { cls: 'ghost' }) : ''}</div><p class="mut sm">الرابط يفتح الرسوم وحدها على التلفزيون دون تسجيل دخول، ويتحدث تلقائيًا كل دقيقة.</p></div></section>
+  <section class="card scgo"><div class="prev" aria-hidden="true"><div class="scr in-page">${h`<header>${LOGO}<div><h1>${SRC[r.type][0]}${O[0].gr ? h`<small>${gradeName(O[0].gr)}</small>` : ''}</h1></div><h2>نظرة عامة</h2></header><main>${O[0].b}</main>`}</div></div><div class="list"><h2>${SRC[r.type][0]}</h2>${m.grades.length > 1 ? h`<div class="fld"><b>المرحلة والصف</b><div class="seg wrap">${[...m.grades, ''].map(g => h`<button data-act="scG" data-id="${g}" aria-pressed="${String(g === m.grade)}">${g ? gradeName(g) : 'كل الصفوف بالتتابع'}</button>`)}</div></div>` : m.grade ? h`<p><b>${gradeName(m.grade)}</b></p>` : ''}<p class="mut">${cnt(O.length, 'شاشة واحدة', 'شاشتان', 'شاشات', 'شاشة')} تتنقل تلقائيًا: دوائر وأعمدة ومستويات، وما أُنجز وما ينتظر.</p><div class="acts">${btn('scPlay', 'عرض على هذه الشاشة', 'tv', { cls: 'gold' })}${editor() && S.mode === 'hosted' ? btn('scLink', 'رابط لشاشة التلفزيون', 'link', { cls: 'ghost' }) : ''}</div><p class="mut sm">الرابط يفتح الرسوم وحدها على التلفزيون دون تسجيل دخول، ويتحدث تلقائيًا كل دقيقة.</p></div></section>
   <section class="card"><header>${ic('trend')}<h2>${editor() ? 'تحديث المؤشرات' : 'حالة المؤشرات'}</h2><span class="tag">${L.length}</span></header>${editor() ? h`<p class="mut">غيّري الدرجة كلما تقدم العمل أو تراجع، فتتغير الرسوم على الشاشة. درجة التقرير الأصلية لا تتأثر.</p>` : ''}
   <div class="seg wrap">${[['', 'الكل', m.rows.length], ...Object.entries(STATE).map(([k]) => [k, stName(k, m.N), n(k)])].map(([k, t, c]) => h`<button data-act="scSt" data-id="${k}" aria-pressed="${String(ui.st === k)}">${t} <small>${c}</small></button>`)}</div>
   <div class="flt"><div class="fld"><label for="sc-a">${m.N ? 'المادة' : 'المجال'}</label><select id="sc-a" data-ch="scA"><option value="">الكل</option>${m.groups.map(g => h`<option value="${g.id}" ${ui.a === g.id ? raw('selected') : ''}>${g.name}</option>`)}</select></div></div>
@@ -101,14 +112,14 @@ function page() {
 }
 export const views = { screen: { html: page } };
 export const acts = {
-  goScreen: () => { location.hash = 'screen'; }, scSrc: e => { ui.src = e.dataset.id; ui.st = ui.a = ''; refresh(); }, scSt: e => { ui.st = e.dataset.id; refresh(); }, scA: e => { ui.a = e.value; e.blur(); refresh(); },
-  scPlay: () => { cur(); const T = Object.keys(SRC).filter(latest); play({ data: () => latest(ui.src) && mine(latest(ui.src)), name: () => school().name || '', types: T, pick: k => { ui.src = k; }, edit: editor() ? k => editCard(latest(ui.src), k) : null, close: () => refresh() }); document.documentElement.requestFullscreen?.().catch(() => 0); },
+  goScreen: () => { location.hash = 'screen'; }, scSrc: e => { ui.src = e.dataset.id; ui.st = ui.a = ''; refresh(); }, scG: e => { ui.g = e.dataset.id; ui.st = ui.a = ''; refresh(); }, scSt: e => { ui.st = e.dataset.id; refresh(); }, scA: e => { ui.a = e.value; e.blur(); refresh(); },
+  scPlay: () => { cur(); const T = Object.keys(SRC).filter(latest); play({ data: () => latest(ui.src) && mine(latest(ui.src), cur() && ui.g), name: () => school().name || '', pickG: g => { ui.g = g; }, types: T, pick: k => { ui.src = k; }, edit: editor() ? k => editCard(latest(ui.src), k) : null, close: () => refresh() }); document.documentElement.requestFullscreen?.().catch(() => 0); },
   scNow: async e => { const v = e.value; e.blur(); if (v === '') return refresh(); try { await save(cur(), e.dataset.id, { now: +v }); toast('تحدّثت الشاشة'); } catch (x) { refresh(); throw x; } },
   scStep: async e => { const r = cur(), x = mine(r).rows.find(q => q.key === e.dataset.id); await save(r, x.key, { now: Math.max(0, Math.min(100, r2(x.now + +e.dataset.v))) }); },
   scEdit: e => editCard(cur(), e.dataset.id),
   scReset: async () => { const r = cur(); if (!await confirmBox('العودة إلى درجات التقرير', 'ستُمسح كل التحديثات التي أُدخلت على مؤشرات هذا التقويم، وتعود الرسوم إلى درجات التقرير.', 'مسح التحديثات')) return; for (const t of all('tracks').filter(t => t.report === r.id)) await api.del('tracks', t.id); toast('عادت الدرجات كما في التقرير'); refresh(); },
-  scLink: async () => { const k = cur().type, u = t => `${location.origin}${location.pathname}#tv=${t}`; let t = await api.screenLink(k);
-    const m = modal(`رابط شاشة ${SRC[k][0]}`, h`<p class="lead">افتحي هذا الرابط في متصفح التلفزيون أو جهاز العرض.</p><input id="sc-u" readonly dir="ltr" value="${u(t)}" aria-label="رابط الشاشة"><div class="acts"><button class="btn" id="sc-c">${ic('link')}نسخ الرابط</button><a class="btn ghost" id="sc-o" target="_blank" rel="noopener" href="${u(t)}">${ic('tv')}تجربة</a></div><p class="okm">من يملك الرابط يرى رسوم ${SRC[k][0]} فقط، دون أسماء ودون إمكانية تعديل. لا ترسليه لمن لا تريدين أن يراها.</p><div class="acts"><button class="btn ghost mini" id="sc-n">رابط جديد وإلغاء القديم</button><button class="btn ghost mini" id="sc-x">إيقاف الرابط</button></div>`);
+  scLink: async () => { const R = cur(), k = R.type, g = gradesOf(R).length > 1 ? ui.g : '', u = t => `${location.origin}${location.pathname}#tv=${t}${g ? '&g=' + encodeURIComponent(g) : ''}`; let t = await api.screenLink(k);
+    const m = modal(`رابط شاشة ${SRC[k][0]}`, h`<p class="lead">افتحي هذا الرابط في متصفح التلفزيون أو جهاز العرض.${k === 'nafs' ? (g ? ` يبدأ بنتائج ${gradeName(g)}، ويمكن التبديل إلى بقية الصفوف من الشاشة.` : ' يعرض الصفوف متتابعة، كل صف وحده.') : ''}</p><input id="sc-u" readonly dir="ltr" value="${u(t)}" aria-label="رابط الشاشة"><div class="acts"><button class="btn" id="sc-c">${ic('link')}نسخ الرابط</button><a class="btn ghost" id="sc-o" target="_blank" rel="noopener" href="${u(t)}">${ic('tv')}تجربة</a></div><p class="okm">من يملك الرابط يرى رسوم ${SRC[k][0]} فقط، دون أسماء ودون إمكانية تعديل. لا ترسليه لمن لا تريدين أن يراها.</p><div class="acts"><button class="btn ghost mini" id="sc-n">رابط جديد وإلغاء القديم</button><button class="btn ghost mini" id="sc-x">إيقاف الرابط</button></div>`);
     const $m = q => $(q, m.el); $m('#sc-c').onclick = async () => { $m('#sc-u').select(); try { await navigator.clipboard.writeText($m('#sc-u').value); } catch { document.execCommand('copy'); } toast('نُسخ الرابط'); };
     $m('#sc-n').onclick = async () => { t = await api.screenLink(k, true); $m('#sc-u').value = $m('#sc-o').href = u(t); toast('رابط جديد، والقديم توقف'); }; $m('#sc-x').onclick = async () => { await api.screenOff(k); m.close(); toast('أُوقف الرابط'); }; },
 };
