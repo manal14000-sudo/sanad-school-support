@@ -130,7 +130,7 @@ export function celebrate() {
   put(c, raw(Array.from({ length: 46 }, (_, i) => `<i style="--x:${Math.random() * 100}vw;--d:${(Math.random() * .6).toFixed(2)}s;--r:${Math.round(Math.random() * 720)}deg;background:${col[i % 4]}"></i>`).join(''))); document.body.append(c); setTimeout(() => c.remove(), 3200);
 }
 // ───── الملفات ─────
-const kindOf = f => /pdf/.test(f.type) ? 'PDF' : /presentation|powerpoint/.test(f.type) || /\.pptx?$/i.test(f.name) ? 'PowerPoint' : /^image/.test(f.type) ? 'صورة' : /^video/.test(f.type) ? 'فيديو' : /word/.test(f.type) ? 'Word' : 'ملف';
+const kindOf = f => /pdf/.test(f.type) ? 'PDF' : /presentation|powerpoint/.test(f.type) || /\.pptx?$/i.test(f.name) ? 'PowerPoint' : /^image/.test(f.type) ? 'صورة' : /^video/.test(f.type) ? 'فيديو' : /word/.test(f.type) || /\.docx?$/i.test(f.name) ? 'Word' : /^audio/.test(f.type) || /\.(mp3|m4a|wav|ogg|aac)$/i.test(f.name) ? 'ملف صوتي' : /\.xlsx?$/i.test(f.name) ? 'Excel' : 'ملف';
 export const size = b => !b ? '' : b > 1048576 ? (b / 1048576).toFixed(1) + ' م.ب' : Math.ceil(b / 1024) + ' ك.ب';
 const files = new Map(); let fn = 0;
 export const fileLink = (f, label) => { if (!f?.key) return ''; const body = h`${ic('file')}<span><b>${label || f.name}</b><small>${kindOf(f)} ${size(f.size)}</small></span>`; if (S.mode === 'preview') return h`<a class="filec" href="/_blob/${encodeURIComponent(f.key)}" target="_blank" rel="noopener">${body}</a>`; const id = 'x' + (++fn); files.set(id, f); return h`<button class="filec" data-act="openFile" data-id="${id}">${body}</button>`; };

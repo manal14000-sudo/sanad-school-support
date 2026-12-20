@@ -1,6 +1,6 @@
 // طبقة البيانات: واجهة واحدة، وخلفيتان (Supabase للمنصة المنشورة، وقاعدة العرض داخل Claude لنسخة المعاينة)
 import { SUPABASE_URL, SUPABASE_KEY } from './config.js';
-export const TABLES = ['reports', 'swot', 'plans', 'proposals', 'programs', 'progress', 'certificates', 'communities', 'posts', 'comments', 'links', 'events', 'notifications', 'settings', 'awards', 'initiatives', 'initnotes', 'quizzes', 'quizkeys', 'answers'];
+export const TABLES = ['reports', 'swot', 'plans', 'proposals', 'programs', 'progress', 'certificates', 'communities', 'posts', 'comments', 'links', 'events', 'notifications', 'settings', 'awards', 'initiatives', 'initnotes', 'quizzes', 'quizkeys', 'answers', 'bulletins', 'reads'];
 export const T = Object.fromEntries(TABLES.map(t => [t, new Map()]));
 T.profiles = new Map();
 export const S = { me: null, mode: null, ready: false };
@@ -82,6 +82,7 @@ function supa() {
     people,
     async achievements() { S.ach = ok(await sb.rpc('achievements')); },
     async upload(file, restricted) {
+      if (file.size > 50 * 1048576) throw new Error(`حجم «${file.name}» أكبر من 50 م.ب. ارفعيه إلى يوتيوب أو Google Drive وضعي رابطه.`);
       const ext = (file.name.match(/\.[a-z0-9]{1,5}$/i) || [''])[0].toLowerCase();
       const key = `${restricted ? 'restricted' : 'shared'}/${S.me.id}/${crypto.randomUUID()}${ext}`;
       ok(await sb.storage.from('sanad').upload(key, file, { contentType: file.type || undefined })); return { key, name: file.name, type: file.type, size: file.size };
@@ -145,6 +146,7 @@ function preview(db, assets, downloads) {
       if (t === 'answers') grade(d);
       await write(t, id, d);
       if (t === 'plans' && d.status === 'published') pub(d);
+      if (t === 'bulletins') ['teacher', 'principal'].forEach(r => notify('role:' + r, 'جديد المكتبة الإثرائية: ' + d.title, 'bulletins'));
       if (t === 'initiatives' && can('teacher')) ['supervisor', 'principal'].forEach(r => notify('role:' + r, `مبادرة جديدة من ${S.me.name}: ${d.title}`, 'initiatives'));
       if (t === 'initnotes' && d.kind !== 'update') { const x = get('initiatives', d.init); if (x.owner !== S.me.id) notify(x.owner, d.kind === 'adopt' ? `تم تبنّي مبادرتك «${x.title}». شكرًا لعطائك` : `دعم جديد لمبادرتك «${x.title}»`, 'initiatives'); }
       if (t === 'awards') notify(d.to, `كرّمتك أ. ${S.me.name}: ${d.text.slice(0, 80)}`, 'honor');
