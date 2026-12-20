@@ -1,7 +1,7 @@
 // طبقة البيانات: واجهة واحدة، وخلفيتان (Supabase للمنصة المنشورة، وقاعدة العرض داخل Claude لنسخة المعاينة)
 import { CALENDAR } from './cal.js';
 import { SUPABASE_URL, SUPABASE_KEY } from './config.js';
-export const TABLES = ['reports', 'swot', 'plans', 'proposals', 'programs', 'progress', 'certificates', 'communities', 'posts', 'comments', 'links', 'events', 'notifications', 'settings', 'awards', 'initiatives', 'initnotes', 'quizzes', 'quizkeys', 'answers', 'bulletins', 'reads', 'contribs', 'bank', 'quotes'];
+export const TABLES = ['reports', 'swot', 'plans', 'proposals', 'programs', 'progress', 'certificates', 'communities', 'posts', 'comments', 'links', 'events', 'notifications', 'settings', 'awards', 'initiatives', 'initnotes', 'quizzes', 'quizkeys', 'answers', 'bulletins', 'reads', 'contribs', 'bank', 'quotes', 'tracks'];
 export const T = Object.fromEntries(TABLES.map(t => [t, new Map()]));
 T.profiles = new Map();
 export const S = { me: null, mode: null, ready: false };
@@ -85,6 +85,9 @@ function supa() {
     async del(t, id) { ok(await sb.from(t).delete().eq('id', id)); T[t].delete(id); reboard(t); },
     async profile(id, part) { ok(await sb.from('profiles').update(part).eq('id', id)); await people(); },
     people,
+    async screenData(t) { return ok(await sb.rpc('screen_data', { t })); },
+    async screenLink(src, renew = false) { return ok(await sb.rpc('screen_link', { src, renew })); },
+    async screenOff(src) { ok(await sb.rpc('screen_off', { src })); },
     async quote() { return (ok(await sb.rpc('quote_today')) || [])[0]; },
     async quoteLog() { return Object.fromEntries((ok(await sb.rpc('quote_log')) || []).map(r => [r.id, r.day])); },
     async bankUse(ids) { if (!ids.length) return; ok(await sb.rpc('bank_use', { ids })); ids.forEach(i => { const b = T.bank.get(i); if (b) b.uses = (b.uses || 0) + 1; }); },
@@ -199,5 +202,6 @@ export async function boot() {
   } else { S.mode = 'setup'; return null; }
   S.mode = B.mode; return B.session();
 }
+export function bootTv() { if (!SUPABASE_URL || !globalThis.supabase) return false; B = supa(); S.mode = 'hosted'; return true; }
 export const api = new Proxy({}, { get: (_, k) => (...a) => { const f = B[k]; return typeof f === 'function' ? f.apply(B, a) : f; } });
 export const raw = () => B;
