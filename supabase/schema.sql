@@ -96,7 +96,7 @@ $$ select p.id, p.email, p.phone from public.profiles p where p.id = auth.uid() 
 -- ───────────── جداول المنصة ─────────────
 do $$ declare t text; begin
   foreach t in array array['reports','swot','plans','proposals','programs','progress','certificates',
-                           'communities','posts','comments','links','events','notifications','settings'] loop
+                           'communities','posts','comments','links','events','notifications','settings','awards'] loop
     execute format('create table if not exists public.%I (
       id text not null default gen_random_uuid()::text,
       school text not null default ''main'' references public.schools(id),
@@ -238,8 +238,23 @@ begin
   end if; return null;
 end $$;
 
+-- التكريم: يُتحقق من المعلمة ويُكتب اسمها من سجلها، ثم يصلها إشعار
+create or replace function private.on_award() returns trigger
+language plpgsql security definer set search_path = '' as $$
+declare n text;
+begin
+  if auth.uid() is null then return new; end if;
+  select name into n from public.profiles where id::text = new.data->>'to' and school = public.my_school() and role = 'teacher';
+  if n is null then raise exception 'اختاري معلمة مسجلة في مدرستك'; end if;
+  new.data := new.data || jsonb_build_object('toName', n);
+  if tg_op = 'INSERT' then
+    perform private.notify(new.data->>'to', 'كرّمتك أ. ' || (select name from public.profiles where id = auth.uid()) || ': ' || left(coalesce(new.data->>'text',''), 80), 'honor');
+  end if;
+  return new;
+end $$;
+
 do $$ declare t text; begin
-  foreach t in array array['reports','swot','plans','proposals','programs','progress','certificates','communities','posts','comments','links','events','settings'] loop
+  foreach t in array array['reports','swot','plans','proposals','programs','progress','certificates','communities','posts','comments','links','events','settings','awards'] loop
     execute format('drop trigger if exists z_stamp on public.%I', t);
     execute format('create trigger z_stamp before insert or update on public.%I for each row execute function private.stamp()', t);
   end loop;
@@ -248,6 +263,7 @@ drop trigger if exists a_flow on public.proposals; create trigger a_flow before 
 drop trigger if exists a_flow on public.programs;  create trigger a_flow before insert or update on public.programs  for each row execute function private.workflow();
 drop trigger if exists a_calc on public.progress;  create trigger a_calc before insert or update on public.progress  for each row execute function private.calc_progress();
 drop trigger if exists a_cert on public.certificates; create trigger a_cert before insert on public.certificates for each row execute function private.check_certificate();
+drop trigger if exists a_award on public.awards; create trigger a_award before insert or update on public.awards for each row execute function private.on_award();
 drop trigger if exists n_pub on public.plans; create trigger n_pub after insert or update on public.plans for each row execute function private.on_publish();
 drop trigger if exists n_com on public.comments; create trigger n_com after insert on public.comments for each row execute function private.on_comment();
 
@@ -288,9 +304,41 @@ create policy i on public.progress for insert to authenticated with check (publi
 create policy u on public.progress for update to authenticated using (public.is_member() and owner = auth.uid()) with check (owner = auth.uid());
 create policy r on public.certificates for select to authenticated using (public.is_member() and (owner = auth.uid() or public.my_role() in ('supervisor','principal')));
 create policy i on public.certificates for insert to authenticated with check (public.is_member() and owner = auth.uid());
+-- لوحة التميز: تكرّم المشرفة والمديرة، ويرى الجميع
+create policy r on public.awards for select to authenticated using (public.is_member());
+create policy i on public.awards for insert to authenticated with check (public.my_role() in ('supervisor','principal') and owner = auth.uid());
+create policy d on public.awards for delete to authenticated using (public.my_role() = 'supervisor' or (public.my_role() = 'principal' and owner = auth.uid()));
 -- الإشعارات يكتبها الخادم فقط
 revoke insert, update, delete on public.notifications from authenticated;
 create policy r on public.notifications for select to authenticated using (public.is_member() and data->>'to' in (auth.uid()::text, 'role:' || public.my_role()));
+
+-- نقاط المعلمات: أعداد مجمّعة فقط دون كشف محتوى السجلات الخاصة
+drop function if exists public.honor_board(timestamptz);
+create function public.honor_board(since timestamptz default null)
+returns table (id uuid, name text, subject text, n jsonb, points int)
+language sql stable security definer set search_path = '' as $$
+  with e as (
+    select owner u, created_at t, 'work' k, 30 p from public.programs where school = public.my_school() and data->>'kind' = 'workshop' and data->>'status' = 'approved'
+    union all select owner, created_at, 'idea', 20 from public.proposals where school = public.my_school() and data->>'status' = 'approved'
+    union all select owner, created_at, case when r then 'res' else 'talk' end, case when r then 5 else 3 end
+      from (select owner, created_at, (coalesce(jsonb_array_length(case when jsonb_typeof(data->'files') = 'array' then data->'files' end), 0) > 0 or coalesce(data->>'url','') <> '') r from public.posts where school = public.my_school()) x
+    union all select owner, created_at, 'res', 3 from public.links where school = public.my_school()
+    union all select owner, created_at, 'talk', 1 from public.comments where school = public.my_school() and data->>'kind' is null
+    union all select o.owner, c.created_at, c.data->>'kind', case c.data->>'kind' when 'doc' then 15 else 1 end
+      from public.comments c join public.posts o on o.school = c.school and o.id = c.data->>'post'
+      where c.school = public.my_school() and ((c.data->>'kind' = 'like' and c.owner <> o.owner) or (c.data->>'kind' = 'doc' and c.data->>'authorRole' = 'supervisor'))
+    union all select owner, created_at, 'learn', 15 from public.certificates where school = public.my_school()
+    union all select (data->>'to')::uuid, created_at, 'award', 10 from public.awards where school = public.my_school()
+  ), f as (select * from e where since is null or t >= since),
+  big as (select u, sum(p) s from f where k not in ('talk','like') group by u),
+  small as (select u, sum(s) s from (select u, least(10, sum(p)) s from f where k in ('talk','like') group by u, (t at time zone 'UTC')::date) d group by u),
+  cn as (select u, jsonb_object_agg(k, c) j from (select u, k, count(*) c from f group by u, k) q group by u)
+  select pr.id, pr.name, pr.subject, coalesce(cn.j, '{}'::jsonb), (coalesce(big.s, 0) + coalesce(small.s, 0))::int
+  from public.profiles pr left join big on big.u = pr.id left join small on small.u = pr.id left join cn on cn.u = pr.id
+  where pr.school = public.my_school() and pr.role = 'teacher' and public.is_member()
+$$;
+revoke execute on function public.honor_board(timestamptz) from public, anon;
+grant execute on function public.honor_board(timestamptz) to authenticated;
 
 -- ───────────── تخزين الملفات (خاص، بروابط مؤقتة) ─────────────
 insert into storage.buckets (id, name, public, file_size_limit) values ('sanad','sanad',false, 52428800)
