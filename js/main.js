@@ -97,7 +97,7 @@ addEventListener('sanad:render', () => render()); // تطلبه الصفحات �
 applyPrefs();
 (async () => {
   try {
-    const tvt = /^#tv=(\w{20,})$/.exec(location.hash)?.[1]; if (tvt && bootTv()) return sc.tv(tvt);
+    const tvt = /^#tv=(\w{20,})(?:&g=([^&]+))?$/.exec(location.hash); if (tvt && bootTv()) return sc.tv(tvt[1], decodeURIComponent(tvt[2] || ''));
     const me = await boot();
     if (S.mode === 'setup' || S.mode === 'closed') return closed(S.mode);
     api.onRecovery(() => recovery(start));
