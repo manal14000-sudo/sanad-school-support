@@ -27,7 +27,7 @@ export const levelOf = s => s == null ? null : LEVELS.find(l => s >= l.min);
 export const nextTarget = s => s < 50 ? 50 : s < 75 ? 75 : s < 90 ? 90 : Math.min(100, Math.ceil(s + 1));
 export const SOURCES = { external: 'التقويم الخارجي', self: 'التقويم الذاتي', nafs: 'الاختبارات الوطنية «نافس»' };
 export const PLAN = { improve: 'خطة التحسين', support: 'خطة الدعم', operational: 'الخطة التشغيلية' };
-export const ROLES = { supervisor: 'مشرفة الدعم المدرسي', principal: 'مديرة المدرسة', teacher: 'معلمة', pending: 'بانتظار الاعتماد', disabled: 'موقوف' };
+export const ROLES = { supervisor: 'مشرفة الدعم المدرسي', principal: 'مديرة المدرسة', teacher: 'معلمة', observer: 'مشرف التنفيذ', pending: 'بانتظار الاعتماد', disabled: 'موقوف' };
 export const QUADS = { s: ['نقاط القوة', 'award'], w: ['نقاط الضعف', 'alert'], o: ['الفرص', 'rocket'], t: ['التحديات', 'shield'] };
 export const FLOW = { submitted: ['لدى المديرة', 'w'], forwarded: ['لدى المشرفة', 'b'], approved: ['معتمد', 'g'], returned: ['معاد للتعديل', 'o'], rejected: ['غير معتمد', 'r'], draft: ['مسودة', 'w'] };
 export const SUBJECTS = ['اللغة العربية', 'الرياضيات', 'العلوم', 'اللغة الإنجليزية', 'الدراسات الإسلامية', 'الدراسات الاجتماعية', 'المهارات الرقمية', 'التربية الفنية', 'التربية البدنية', 'المهارات الحياتية والأسرية', 'الصفوف الأولية', 'التربية الخاصة', 'عام'];

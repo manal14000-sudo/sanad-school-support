@@ -1,6 +1,6 @@
 // طبقة البيانات: واجهة واحدة، وخلفيتان (Supabase للمنصة المنشورة، وقاعدة العرض داخل Claude لنسخة المعاينة)
 import { SUPABASE_URL, SUPABASE_KEY } from './config.js';
-export const TABLES = ['reports', 'swot', 'plans', 'proposals', 'programs', 'progress', 'certificates', 'communities', 'posts', 'comments', 'links', 'events', 'notifications', 'settings', 'awards'];
+export const TABLES = ['reports', 'swot', 'plans', 'proposals', 'programs', 'progress', 'certificates', 'communities', 'posts', 'comments', 'links', 'events', 'notifications', 'settings', 'awards', 'initiatives', 'initnotes', 'quizzes', 'quizkeys', 'answers'];
 export const T = Object.fromEntries(TABLES.map(t => [t, new Map()]));
 T.profiles = new Map();
 export const S = { me: null, mode: null, ready: false };
@@ -35,7 +35,7 @@ function supa() {
   }
   // نقاط الجميع تُحسب في الخادم لأن سجلات كل معلمة خاصة بها
   async function board() { const d = new Date(), m = new Date(d.getFullYear(), d.getMonth(), 1).toISOString(), [a, b] = await Promise.all([sb.rpc('honor_board', { since: null }), sb.rpc('honor_board', { since: m })]); S.board = { all: ok(a), month: ok(b) }; }
-  let bt; const reboard = t => { if (!['posts', 'comments', 'links', 'awards', 'proposals', 'programs', 'certificates'].includes(t)) return; clearTimeout(bt); bt = setTimeout(() => S.me && board().then(() => ping('awards')).catch(() => {}), 700); };
+  let bt; const reboard = t => { if (!['posts', 'comments', 'links', 'awards', 'proposals', 'programs', 'certificates', 'initnotes', 'answers', 'quizzes'].includes(t)) return; clearTimeout(bt); bt = setTimeout(() => S.me && board().then(() => ping('awards')).catch(() => {}), 700); };
   let chan;
   return {
     mode: 'hosted',
@@ -43,6 +43,7 @@ function supa() {
     async session() { const { data } = await sb.auth.getSession(); return data.session ? this.enter(data.session.user.id) : null; },
     async enter(id) {
       S.me = { id }; await people(); if (!S.me.role) throw new Error('لا يوجد ملف لهذا الحساب. تواصلي مع مشرفة الدعم.');
+      if (S.me.role === 'observer') { await this.achievements(); return S.me; }
       if (!['supervisor', 'principal', 'teacher'].includes(S.me.role)) return S.me;
       await Promise.all([...TABLES.map(load), board()]);
       chan?.unsubscribe();
@@ -61,7 +62,7 @@ function supa() {
     },
     async forgot(email) { ok(await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname })); },
     async setPassword(password) { ok(await sb.auth.updateUser({ password })); },
-    async signOut() { await sb.auth.signOut(); chan?.unsubscribe(); S.me = null; TABLES.forEach(t => T[t].clear()); },
+    async signOut() { await sb.auth.signOut(); chan?.unsubscribe(); S.me = null; S.ach = null; TABLES.forEach(t => T[t].clear()); },
     async put(t, data, id = uid()) { const r = ok(await sb.from(t).insert({ id, data }).select().single()); T[t].set(r.id, row(r)); reboard(t); return row(r); },
     async patch(t, id, part) {
       const { id: _, owner, created, updated, ...cur } = T[t].get(id);
@@ -71,6 +72,7 @@ function supa() {
     async del(t, id) { ok(await sb.from(t).delete().eq('id', id)); T[t].delete(id); reboard(t); },
     async profile(id, part) { ok(await sb.from('profiles').update(part).eq('id', id)); await people(); },
     people,
+    async achievements() { S.ach = ok(await sb.rpc('achievements')); T.settings.set('school', { id: 'school', name: S.ach.school }); },
     async upload(file, restricted) {
       const ext = (file.name.match(/\.[a-z0-9]{1,5}$/i) || [''])[0].toLowerCase();
       const key = `${restricted ? 'restricted' : 'shared'}/${S.me.id}/${crypto.randomUUID()}${ext}`;
@@ -89,6 +91,7 @@ function preview(db, assets, downloads) {
     supervisor: { id: 'pv-supervisor', role: 'supervisor', name: 'منال محمود النمري', first: 'منال', father: 'محمود', family: 'النمري', subject: '', email: '', phone: '' },
     principal: { id: 'pv-principal', role: 'principal', name: 'مديرة المدرسة (تجربة)', first: 'مديرة المدرسة', father: '', family: '(تجربة)', subject: '', email: '', phone: '' },
     teacher: { id: 'pv-teacher', role: 'teacher', name: 'معلمة (تجربة)', first: 'معلمة', father: '', family: '(تجربة)', subject: 'اللغة العربية', email: '', phone: '' },
+    observer: { id: 'pv-observer', role: 'observer', name: 'مشرف التنفيذ (تجربة)', first: 'مشرف التنفيذ', father: '', family: '(تجربة)', subject: '', email: '', phone: '' },
   };
   const write = async (t, id, d) => { await db.doc(`${t}/${id}`).set(clean(d)); };
   const local = (t, id, d) => { T[t].set(id, { ...d, id }); ping(t); return T[t].get(id); };
@@ -131,8 +134,11 @@ function preview(db, assets, downloads) {
         if (!g || g.pct < (p.required ?? 95) || (p.needPapers && !g.papers)) throw new Error('لم تكتمل شروط الشهادة بعد');
         Object.assign(d, { title: p.title, hours: p.hours, date: now, serial: 'SND-' + now.slice(0, 4) + '-' + id.slice(-6).toUpperCase() });
       }
+      if (t === 'answers') grade(d);
       await write(t, id, d);
       if (t === 'plans' && d.status === 'published') pub(d);
+      if (t === 'initiatives' && can('teacher')) ['supervisor', 'principal'].forEach(r => notify('role:' + r, `مبادرة جديدة من ${S.me.name}: ${d.title}`, 'initiatives'));
+      if (t === 'initnotes' && d.kind !== 'update') { const x = get('initiatives', d.init); if (x.owner !== S.me.id) notify(x.owner, d.kind === 'adopt' ? `تم تبنّي مبادرتك «${x.title}». شكرًا لعطائك` : `دعم جديد لمبادرتك «${x.title}»`, 'initiatives'); }
       if (t === 'awards') notify(d.to, `كرّمتك أ. ${S.me.name}: ${d.text.slice(0, 80)}`, 'honor');
       if (t === 'comments' && !d.kind) { const p = get('posts', d.post); if (p && p.owner !== S.me.id) notify(p.owner, `${S.me.name} علّقت على مناقشتك`, 'communities'); }
       return local(t, id, d);
@@ -141,6 +147,7 @@ function preview(db, assets, downloads) {
       const old = get(t, id), d = { ...strip(old), ...part, owner: old.owner, author: old.author, authorRole: old.authorRole, updated: new Date().toISOString() };
       if (t === 'proposals' || t === 'programs') await flow(t, old, d, part.note);
       if (t === 'progress') d.pct = pctOf(get('programs', d.program), d);
+      if (t === 'answers') grade(d);
       await write(t, id, d); if (t === 'plans' && d.status === 'published' && old.status !== 'published') pub(d);
       return local(t, id, d);
     },
@@ -151,6 +158,7 @@ function preview(db, assets, downloads) {
     async url(f) { return '/_blob/' + f.key; },
     async removeFile(f) { try { await assets?.delete(f.key); } catch { /* الملف محذوف مسبقًا */ } },
   };
+  function grade(d) { const k = get('quizkeys', d.quiz)?.a || []; d.ok = k.map((x, i) => d.a[i] === x); d.total = k.length; d.right = d.ok.filter(Boolean).length; d.pass = !!d.pass || (d.total > 0 && d.right / d.total >= .7); }
   function pub(d) { ['teacher', 'principal'].forEach(r => notify('role:' + r, 'نُشرت خطة جديدة: ' + d.title, 'plans')); }
 }
 export const buckets = v => Math.max(1, Math.ceil((v.duration || 0) / 5));
