@@ -3,12 +3,31 @@ import { h, raw, ic, $, $$, put, chip, tag, btn, empty, head, pc, formBox, modal
 import { all, get, can, S, api, uid, mine } from '../store.js';
 import { AREAS, LEVELS, levelOf, SOURCES, areaName, areaRank, QUADS, DOMAINS, guessArea, FLOW } from '../data.js';
 import { readReport, readText, parsePaste, exportPdf, SIGN } from '../pdf.js';
-import { avg, refresh } from './home.js';
+import { avg, refresh, pairs, latest } from './home.js';
 import { proposalCard } from './plans.js';
 const ui = { id: null, area: '', level: '', src: '', sort: 'score', dir: 1, q: '', draft: null };
 const list = () => all('reports').sort((a, b) => (b.date || '').localeCompare(a.date || ''));
 const filt = r => r.rows.filter(x => (!ui.area || x.area === ui.area) && (!ui.level || levelOf(x.score).id === +ui.level) && (!ui.q || x.text.includes(ui.q))).sort((a, b) => ui.dir * (ui.sort === 'score' ? a.score - b.score : ui.sort === 'area' ? areaRank(a.area) - areaRank(b.area) : (a.code || '9').localeCompare(b.code || '9', 'en', { numeric: true })));
 const opt = (v, t, c) => h`<option value="${v}" ${String(v) === String(c) ? raw('selected') : ''}>${t}</option>`;
+
+// خانة لكل نوع تقرير: رفع أو استبدال أو تعديل أو حذف، تظهر في لوحة التحكم وصفحة التقارير
+const srcIc = t => t === 'nafs' ? 'award' : t === 'self' ? 'eye' : 'shield';
+export function reportSlots() {
+  if (!can('supervisor')) return '';
+  const both = latest('external') && latest('self');
+  return h`<section class="card"><header>${ic('file')}<h2>تقارير المدرسة</h2><span class="sp row">${both ? btn('repCompare', 'مقارنة الخارجي بالذاتي', 'chart', { cls: 'gold mini' }) : ''}</span></header>${both ? '' : h`<p class="okm">تظهر المقارنة بين التقويم الخارجي والذاتي بعد رفع التقريرين واعتمادهما.</p>`}<div class="slots">${Object.entries(SOURCES).map(([t, n]) => { const L = list().filter(x => x.type === t); return h`<div class="it"><div class="row"><span class="ib">${ic(srcIc(t))}</span><b>${n}</b><span class="sp">${L.length ? '' : tag('لم يُرفع بعد', 'o')}</span></div>${L.map(x => h`<div class="slot"><p>${x.title}</p><p class="mut sm">${[x.cycle, cnt(x.rows.length, 'مؤشر واحد', 'مؤشران', 'مؤشرات', 'مؤشرًا')].filter(Boolean).join('، ')} ${tag(x.status === 'draft' ? 'مسودة' : 'معتمد', x.status === 'draft' ? 'o' : 'g')}</p><div class="row">${x.status === 'draft' ? btn('repApprove', 'اعتماد', 'check', { id: x.id, cls: 'mini gold' }) : ''}${btn('repEdit', 'تعديل', 'edit', { id: x.id, cls: 'ghost mini' })}${btn('reportUpload', 'استبدال', 'up', { id: x.id, data: t, cls: 'ghost mini' })}${btn('repDel', 'حذف', 'trash', { id: x.id, cls: 'ghost mini' })}</div></div>`)}${L.length ? '' : h`<div class="row">${btn('reportUpload', 'رفع ' + n, 'up', { data: t, cls: 'mini' })}${btn('reportManual', 'إدخال يدوي', 'edit', { data: t, cls: 'ghost mini' })}</div>`}</div>`; })}</div></section>`;
+}
+// مقارنة الخارجي بالذاتي مؤشرًا بمؤشر
+const cmp = { area: '', only: '' }, gapOf = p => +(p.self - p.ext).toFixed(2);
+const cmpRows = () => pairs().filter(p => p.ext != null && p.self != null && (!cmp.area || p.area === cmp.area) && (!cmp.only || (cmp.only === 'up' ? gapOf(p) > 0 : gapOf(p) < 0))).sort((a, b) => Math.abs(gapOf(b)) - Math.abs(gapOf(a)));
+const gapTxt = g => g === 0 ? 'متطابقان' : `${Math.abs(g)} نقطة، ${g > 0 ? 'الذاتي أعلى' : 'الخارجي أعلى'}`;
+function compare() {
+  const x = latest('external'), y = latest('self'), all2 = pairs(), M = all2.filter(p => p.ext != null && p.self != null), R = cmpRows(), ov = r => r.overall ?? +avg(r.rows.map(q => q.score)).toFixed(2);
+  if (!x || !y) return empty('chart', 'المقارنة تحتاج التقريرين', `ينقص ${!x && !y ? 'التقريران' : !x ? 'التقويم الخارجي' : 'التقويم الذاتي'} المعتمد.`);
+  const up = M.filter(p => gapOf(p) > 0).length, dn = M.filter(p => gapOf(p) < 0).length;
+  return h`<section class="card"><header>${ic('chart')}<h2>مقارنة التقويم الخارجي بالذاتي</h2><span class="sp">${btn('cmpPdf', 'تصدير PDF', 'down', { cls: 'mini' })}</span></header><div class="kp">${[[pc(ov(x)), 'الأداء العام في الخارجي' + (x.overall == null ? ' (متوسط المؤشرات)' : '')], [pc(ov(y)), 'الأداء العام في الذاتي' + (y.overall == null ? ' (متوسط المؤشرات)' : '')], [up, 'مؤشرات الذاتي فيها أعلى'], [dn, 'مؤشرات الخارجي فيها أعلى']].map(([v, t]) => h`<div class="kpi"><span><b class="ltr">${v}</b><span>${t}</span></span></div>`)}</div><p class="mut sm">تقابل ${cnt(M.length, 'مؤشر واحد', 'مؤشران', 'مؤشرات', 'مؤشرًا')} في التقريرين${all2.length > M.length ? `، و${cnt(all2.length - M.length, 'مؤشر واحد ورد', 'مؤشران وردا', 'مؤشرات وردت', 'مؤشرًا ورد')} في أحدهما فقط` : ''}. ارتفاع الذاتي عن الخارجي يعني أن المدرسة قدّرت أداءها أعلى من تقدير الفريق الخارجي، فيحتاج المؤشر مراجعة الشواهد.</p></section>
+  <section class="card"><div class="flt"><div class="fld"><label for="c-a">المجال</label><select id="c-a" data-ch="cmpF" data-k="area">${opt('', 'جميع المجالات', cmp.area)}${AREAS.filter(a => M.some(p => p.area === a.id)).map(a => opt(a.id, a.name, cmp.area))}</select></div><div class="fld"><label for="c-o">اتجاه الفرق</label><select id="c-o" data-ch="cmpF" data-k="only">${opt('', 'الكل', cmp.only)}${opt('up', 'الذاتي أعلى', cmp.only)}${opt('dn', 'الخارجي أعلى', cmp.only)}</select></div><span class="tag sp">${cnt(R.length, 'مؤشر واحد', 'مؤشران', 'مؤشرات', 'مؤشرًا')}</span></div>${R.length ? h`<table class="stack"><thead><tr><th>المؤشر</th><th>المجال</th><th>الخارجي</th><th>الذاتي</th><th>الفرق</th></tr></thead><tbody>${R.map(p => h`<tr><td>${p.text}</td><td>${areaName(p.area)}</td><td><b class="ltr">${pc(p.ext)}</b> ${chip(p.ext)}</td><td><b class="ltr">${pc(p.self)}</b> ${chip(p.self)}</td><td>${gapTxt(gapOf(p))}</td></tr>`)}</tbody></table>` : h`<p class="mut">لا توجد مؤشرات بهذه التصفية.</p>`}</section>`;
+}
 
 function review() {
   const d = ui.draft, n = d.rows.filter(r => r.check).length;
@@ -22,26 +41,27 @@ const syncDraft = () => { const d = ui.draft, f = $('#dform'); if (!f) return; f
 
 function html() {
   if (ui.draft) return review();
+  if (ui.cmp) return h`${head('مقارنة التقارير', 'الفروق بين نتائج التقويم الخارجي والتقويم الذاتي.', btn('cmpBack', 'العودة إلى التقارير', 'back', { cls: 'ghost' }))}${compare()}`;
   const L = list(); let r = get('reports', ui.id) || L[0];
   const up = can('supervisor') ? [btn('reportUpload', 'رفع تقرير PDF', 'up'), btn('reportManual', 'إدخال يدوي', 'edit', { cls: 'ghost' })] : '';
-  if (!r) return h`${head('تقارير التقويم المدرسي', 'التقويم الخارجي والذاتي ونتائج نافس.', up)}${empty('chart', 'لا توجد تقارير بعد', can('supervisor') ? 'ارفعي ملف PDF لنستخرج المؤشرات والدرجات، ثم راجعيها قبل اعتمادها.' : 'ستظهر هنا التقارير التي تعتمدها مشرفة الدعم.')}`;
+  if (!r) return h`${head('تقارير التقويم المدرسي', 'التقويم الخارجي والذاتي ونتائج نافس.', up)}${empty('chart', 'لا توجد تقارير بعد', can('supervisor') ? 'ارفعي ملف PDF لنستخرج المؤشرات والدرجات، ثم راجعيها قبل اعتمادها.' : 'ستظهر هنا التقارير التي تعتمدها مشرفة الدعم.')}${reportSlots()}`;
   ui.id = r.id; const R = filt(r), isN = r.type === 'nafs', th = (k, t) => h`<th aria-sort="${ui.sort === k ? (ui.dir > 0 ? 'ascending' : 'descending') : 'none'}"><button data-act="repSort" data-id="${k}">${t}${ic(ui.sort === k ? (ui.dir > 0 ? 'up' : 'down') : 'sort')}</button></th>`;
   const doms = r.domains && Object.keys(r.domains).length ? Object.entries(r.domains) : [];
-  return h`${head('تقارير التقويم المدرسي', 'حلّلي النتائج وفق المجال ومستوى الأداء، ورتّبيها، وصدّريها.', up)}
-  <div class="seg">${L.map(x => h`<button data-act="repOpen" data-id="${x.id}" aria-pressed="${String(x.id === r.id)}">${ic(x.type === 'nafs' ? 'award' : x.type === 'self' ? 'eye' : 'shield')}${SOURCES[x.type]}${x.status === 'draft' ? ' (مسودة)' : ''}</button>`)}</div>
+  return h`${head('تقارير التقويم المدرسي', 'حلّلي النتائج وفق المجال ومستوى الأداء، ورتّبيها، وصدّريها.', up)}${reportSlots()}
+  <div class="seg wrap">${latest('external') && latest('self') ? h`<button data-act="repCompare" aria-pressed="false">${ic('chart')}المقارنة</button>` : ''}${L.map(x => h`<button data-act="repOpen" data-id="${x.id}" aria-pressed="${String(x.id === r.id)}">${ic(x.type === 'nafs' ? 'award' : x.type === 'self' ? 'eye' : 'shield')}${SOURCES[x.type]}${x.status === 'draft' ? ' (مسودة)' : ''}</button>`)}</div>
   <section class="card"><header>${ic('file')}<h2>${r.title}</h2>${r.status === 'draft' ? tag('مسودة لا تراها المعلمات', 'o') : ''}<span class="sp row">${btn('repPdf', 'تصدير PDF', 'down', { id: r.id, cls: 'mini' })}${btn('repCsv', 'تصدير جدول', 'docs', { id: r.id, cls: 'ghost mini' })}${can('supervisor') ? [r.status === 'draft' ? btn('repApprove', 'اعتماد', 'check', { id: r.id, cls: 'mini gold' }) : '', btn('repEdit', 'تعديل', 'edit', { id: r.id, cls: 'ghost mini' }), btn('repDel', 'حذف', 'trash', { id: r.id, cls: 'ghost mini' })] : ''}</span></header>
   <div class="row mut">${[r.cycle, r.date && fmt(r.date), r.source && 'المصدر: ' + r.source].filter(Boolean).join('، ')}</div>${r.file ? fileLink(r.file, 'الملف الأصلي') : ''}
   ${!isN ? h`<div class="kp">${[['الأداء العام', r.overall ?? avg(r.rows.map(x => x.score)), r.overall == null ? 'محسوب من المؤشرات' : 'كما ورد في التقرير'], ...doms.map(([k, v]) => [k, v, 'كما ورد في التقرير'])].map(([k, v, n]) => h`<div class="kpi"><span><b class="ltr">${pc(+(+v).toFixed(2))}</b><span><b style="font-size:16px">${k}</b><br>${n}</span></span><span class="sp">${chip(v)}</span></div>`)}</div>` : ''}</section>
   <section class="card"><div class="flt"><div class="fld"><label for="r-a">المجال</label><select id="r-a" data-ch="repFilter" data-k="area">${opt('', 'جميع المجالات', ui.area)}${AREAS.filter(a => r.rows.some(x => x.area === a.id)).map(a => opt(a.id, a.name, ui.area))}</select></div><div class="fld"><label for="r-l">مستوى الأداء</label><select id="r-l" data-ch="repFilter" data-k="level">${opt('', 'جميع المستويات', ui.level)}${LEVELS.map(l => opt(l.id, `${l.name} (${l.range})`, ui.level))}</select></div><div class="fld"><label for="r-q">بحث في المؤشرات</label><input id="r-q" type="search" value="${ui.q}" data-ch="repFilter" data-k="q"></div><span class="tag sp">${cnt(R.length, 'مؤشر واحد', 'مؤشران', 'مؤشرات', 'مؤشرًا')}</span></div>
   ${R.length ? h`<table class="stack"><thead><tr>${isN ? h`<th>المهارة</th><th>الصف</th>${th('score', 'النسبة')}<th>المستهدف</th><th>الفجوة</th>` : h`${th('code', 'الرمز')}<th>المؤشر</th>${th('area', 'المجال')}${th('score', 'الدرجة')}<th>المستوى</th>`}</tr></thead><tbody>${R.map(x => isN ? h`<tr><td><b>${x.subject ? `${x.subject}: ${x.skill}` : x.text}</b>${x.note ? h`<br><small class="mut">${x.note}</small>` : ''}</td><td>${x.grade || ''}</td><td><b class="ltr">${pc(x.score)}</b>${x.prev ? h`<br><small class="mut">2025: ${x.prev}%</small>` : ''}</td><td>${x.target ? h`<span class="ltr">${x.target}%</span>` : 'غير وارد'}</td><td>${x.target ? h`<b class="ltr">${+(x.target - x.score).toFixed(1)}</b>` : ''}</td></tr>` : h`<tr><td><span class="ltr">${x.code || '—'}</span></td><td>${x.text}<br><small class="mut">${x.standard || ''}</small></td><td>${areaName(x.area)}</td><td><b class="ltr">${pc(x.score)}</b></td><td>${chip(x.score)}</td></tr>`)}</tbody></table>` : h`<p class="mut">لا توجد مؤشرات بهذه التصفية.</p>`}</section>`;
 }
-const start = (d = {}) => { ui.draft = { title: '', type: 'external', date: '', cycle: '', overall: null, rows: [], domains: {}, text: '', ...d }; refresh(); scrollTo(0, 0); };
+const start = (d = {}) => { ui.draft = { title: '', type: 'external', date: '', cycle: '', overall: null, rows: [], domains: {}, text: '', ...d }; ui.cmp = false; ui.force = true; if (location.hash !== '#reports') location.hash = 'reports'; else refresh(); scrollTo(0, 0); };
 const save = async status => {
   syncDraft(); const d = ui.draft; if (!d.title) throw new Error('اكتبي عنوان التقرير.'); if (!d.rows.length) throw new Error('أضيفي مؤشرًا واحدًا على الأقل.');
   const bad = d.rows.findIndex(r => !r.text || r.score == null || !(r.score >= 0 && r.score <= 100)); if (bad >= 0) { $('#s' + bad)?.focus(); throw new Error(`راجعي نص المؤشر رقم ${bad + 1} ودرجته (من 0 إلى 100).`); }
-  const { text, scanned, id, owner, created, updated, author, authorRole, upload, ...rec } = d; rec.rows = rec.rows.map(({ check, ...r }) => r); rec.status = status;
+  const { text, scanned, id, owner, created, updated, author, authorRole, upload, old, ...rec } = d; rec.rows = rec.rows.map(({ check, ...r }) => r); rec.status = status;
   if (upload) { try { rec.file = await api.upload(upload, true); } catch (e) { toast('حُفظت البيانات دون الملف الأصلي: ' + e.message, 'bad'); } rec.source ||= upload.name; }
-  const r = id ? await api.patch('reports', id, rec) : await api.put('reports', rec); ui.draft = null; ui.id = r.id; toast(status === 'approved' ? 'تم اعتماد التقرير وتحديث لوحات المتابعة' : 'حُفظت المسودة'); refresh(); scrollTo(0, 0);
+  const r = id ? await api.patch('reports', id, rec) : await api.put('reports', rec); if (old && rec.file) Promise.resolve(api.removeFile(old)).catch(() => 0); ui.draft = null; ui.id = r.id; toast(status === 'approved' ? 'تم اعتماد التقرير وتحديث لوحات المتابعة' : 'حُفظت المسودة'); refresh(); scrollTo(0, 0);
 };
 
 // ───── سوات ─────
@@ -58,10 +78,13 @@ const force = () => { ui.force = true; refresh(); };
 export const acts = {
   repOpen: e => { ui.id = e.dataset.id; ui.area = ui.level = ui.q = ''; refresh(); }, repSort: e => { const k = e.dataset.id; if (ui.sort === k) ui.dir *= -1; else { ui.sort = k; ui.dir = 1; } refresh(); },
   repFilter: e => { ui[e.dataset.k] = e.value.trim(); e.blur(); refresh(); },
-  reportUpload: () => formBox('رفع تقرير تقويم', [{ k: 'file', label: 'ملف PDF', type: 'file', accept: 'application/pdf', req: 1, hint: 'يدعم تقرير منصة تميز وجداول التحليل. التقارير المصورة ضوئيًا تُدخل يدويًا أو باللصق.' }], async (v, say) => {
-    const f = v.file[0], r = await readReport(f, say); start({ ...r, title: f.name.replace(/\.pdf$/i, '').replace(/_/g, ' '), upload: f }); ui.force = true;
-  }, { ok: 'استخراج البيانات' }),
-  reportManual: () => start({ rows: [] }),
+  reportUpload: e => { const t = e.dataset.v, o = e.dataset.id && get('reports', e.dataset.id); formBox(o ? `استبدال ${SOURCES[t]}` : t ? `رفع ${SOURCES[t]}` : 'رفع تقرير تقويم', [{ k: 'file', label: 'ملف PDF', type: 'file', accept: 'application/pdf', req: 1, hint: 'يدعم تقرير منصة تميز وجداول التحليل. التقارير المصورة ضوئيًا تُدخل يدويًا أو باللصق.' }], async (v, say) => {
+    const f = v.file[0], r = await readReport(f, say); if (t && r.rows.length && r.type !== t) toast(`يبدو أن الملف ${SOURCES[r.type]}، وقد اخترتِ ${SOURCES[t]}. راجعي «نوع التقرير» قبل الاعتماد.`, 'bad');
+    start({ ...r, type: t || r.type, title: f.name.replace(/\.pdf$/i, '').replace(/_/g, ' '), upload: f, ...(o ? { id: o.id, old: o.file, cycle: o.cycle, date: o.date } : {}) });
+  }, { ok: 'استخراج البيانات', intro: o ? 'يبقى التقرير الحالي كما هو حتى تراجعي الجديد وتعتمديه.' : '' }); },
+  reportManual: e => start({ rows: [], type: e.dataset.v || 'external' }),
+  repCompare: () => { ui.cmp = true; if (location.hash !== '#reports') location.hash = 'reports'; else refresh(); scrollTo(0, 0); }, cmpBack: () => { ui.cmp = false; refresh(); }, cmpF: e => { cmp[e.dataset.k] = e.value; e.blur(); refresh(); },
+  cmpPdf: async () => { toast('جارٍ إعداد ملف PDF…'); await exportPdf({ title: 'مقارنة التقويم الخارجي بالتقويم الذاتي', sub: cmp.area ? areaName(cmp.area) : 'جميع المجالات', parts: [{ head: ['م', 'المجال', 'المؤشر', 'الخارجي', 'الذاتي', 'الفرق'], w: [5, 14, 43, 10, 10, 18], rows: cmpRows().map((p, i) => [i + 1, areaName(p.area), p.text, pc(p.ext), pc(p.self), gapTxt(gapOf(p))]) }, SIGN()] }); },
   draftCancel: async () => { if (await confirmBox('إلغاء المراجعة', 'ستفقدين ما استُخرج أو عُدّل في هذه الصفحة.', 'نعم، إلغاء')) { ui.draft = null; refresh(); } },
   draftAdd: () => { syncDraft(); ui.draft.rows.push({ code: '', domain: '', standard: '', area: 'tea', text: '', score: null, note: '' }); force(); $$('#drows textarea').at(-1)?.focus(); },
   draftDel: e => { syncDraft(); ui.draft.rows.splice(+e.dataset.id, 1); force(); },

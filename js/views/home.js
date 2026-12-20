@@ -8,6 +8,7 @@ import { bulStrip } from './bulletins.js';
 import { starsCard, starsBoard } from './quiz.js';
 import { iniInvite, iniStrip } from './initiatives.js';
 import { achievements } from './achieve.js';
+import { reportSlots } from './reports.js';
 export const refresh = () => dispatchEvent(new Event('sanad:render'));
 export const latest = t => all('reports').filter(r => r.type === t && r.status === 'approved').sort((a, b) => (b.date || '').localeCompare(a.date || ''))[0];
 export const avg = a => a.length ? a.reduce((s, x) => s + x, 0) / a.length : null;
@@ -76,7 +77,7 @@ const gaps = () => pairs().filter(p => p.main < 90).length;
 const exec = () => { const a = all('plans').filter(p => p.status === 'published').map(planPct).filter(v => v != null); return a.length ? Math.round(avg(a)) : null; };
 const prog = () => { const G = all('programs').filter(p => p.status === 'approved'), t = teachers(); return G.length && t.length ? Math.round(avg(t.flatMap(x => G.map(g => progOf(g.id, x.id))))) : null; };
 const supervisor = () => h`${hero(`${greet()} أ. ${S.me.first}`, h`${dateLine()}<br>${school().name || ''}`, rings())}
- <section class="kp">${kpi(gaps(), 'المؤشرات دون حد التميز', 'alert', 'reports')}${kpi(exec(), 'متوسط تنفيذ الخطط المنشورة', 'plan', 'plans', '%')}${kpi(prog(), 'متوسط إنجاز التدريب', 'play', 'training', '%')}${kpi(all('proposals').filter(p => p.status === 'approved').length, 'مقترحات معتمدة من المعلمات', 'bulb', 'proposals')}</section>${queue()}${iniStrip()}${honorStrip()}${analytics()}${strengths()}${nafs()}${execution()}${trainingBoard()}${starsBoard()}`;
+ <section class="kp">${kpi(gaps(), 'المؤشرات دون حد التميز', 'alert', 'reports')}${kpi(exec(), 'متوسط تنفيذ الخطط المنشورة', 'plan', 'plans', '%')}${kpi(prog(), 'متوسط إنجاز التدريب', 'play', 'training', '%')}${kpi(all('proposals').filter(p => p.status === 'approved').length, 'مقترحات معتمدة من المعلمات', 'bulb', 'proposals')}</section>${queue()}${reportSlots()}${iniStrip()}${honorStrip()}${analytics()}${strengths()}${nafs()}${execution()}${trainingBoard()}${starsBoard()}`;
 const principal = () => h`${hero(school().name || 'لوحة المدرسة', h`${greet()} أ. ${S.me.first}<br>${dateLine()}`, rings())}${queue()}
  <section class="kp">${kpi(exec(), 'متوسط تنفيذ الخطط', 'plan', 'plans', '%')}${kpi(gaps(), 'المؤشرات دون حد التميز', 'alert', 'reports')}${kpi(teachers().length, 'معلمات مسجلات', 'users', 'communities')}${kpi(prog(), 'متوسط إنجاز التدريب', 'play', 'training', '%')}</section>${iniStrip()}${honorStrip()}${execution()}${strengths()}${analytics()}${nafs()}${trainingBoard()}${starsBoard()}`;
 function teacher() {
