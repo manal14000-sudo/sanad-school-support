@@ -156,3 +156,6 @@ table{width:100%;border-collapse:collapse;font-size:16px}th{font:700 15px Cairo,
 .seg.two{display:grid;grid-template-columns:1fr 1fr;width:100%}.seg.two button{justify-content:center}
 .observer .pr:has(#vb),.observer aside .card:has(#pr),.observer .react:not([data-act]){display:none}
 .auth .first{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;background:var(--card2);border-radius:14px;padding:12px 14px}
+
+/* ── النشرات ── */
+.pdfv{width:100%;height:min(76vh,900px);border:0;border-radius:12px;background:#fff}.bf{display:grid;gap:6px;padding-block:8px}.bf+.bf{border-top:1px solid var(--line)}.bf .lnk{justify-self:start}
