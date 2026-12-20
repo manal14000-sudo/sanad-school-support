@@ -151,3 +151,7 @@ table{width:100%;border-collapse:collapse;font-size:16px}th{font:700 15px Cairo,
 .stars{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.stars svg{width:clamp(25px,6.6vw,44px);height:auto;fill:var(--card2);stroke:var(--line);stroke-width:1.2;stroke-linejoin:round}.row .stars svg{width:24px}.stars .on{stroke:none}.stars .c1{fill:light-dark(#1aa0a3,#6fd9dc)}.stars .c2{fill:light-dark(#0f8a6d,#5fe0c0)}.stars .c3{fill:light-dark(#c9a24a,#f0cf85)}.enter .stars .on{animation:pop .45s calc(var(--i)*.07s) cubic-bezier(.2,.9,.3,1.4) both}@keyframes pop{from{transform:scale(0) rotate(-40deg)}}
 .qz{margin:0;display:grid;gap:10px;min-width:0}.qz legend{padding:0 6px;line-height:1.7}.opt{display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:10px 14px;cursor:pointer}.opt input{width:20px;height:20px;min-height:0;flex:none;accent-color:var(--em)}.opt:has(:checked){border-color:var(--em);background:var(--l4b)}.qr{font-weight:700}.qr.y{color:var(--em)}.qr.n{color:light-dark(#a3362b,#ffb4a8)}
 .pr.two{grid-template-columns:minmax(0,1fr) auto;width:100%}
+
+/* ── مشرف التنفيذ: عرض فقط ── */
+.seg.two{display:grid;grid-template-columns:1fr 1fr;width:100%}.seg.two button{justify-content:center}
+.observer .pr:has(#vb),.observer aside .card:has(#pr),.observer .react:not([data-act]){display:none}
