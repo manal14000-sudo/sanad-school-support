@@ -9,9 +9,10 @@ const ui = { c: null, kind: '', open: new Set(), drafts: {}, q: '', sub: '' };
 const KIND = { talk: ['نقاش', 'chat'], story: ['تجربة ناجحة', 'star'], ask: ['سؤال', 'bulb'], res: ['مورد تعليمي', 'file'] };
 const com = p => all('comments').filter(c => c.post === p);
 const urls = new Map();
-const media = f => { // تُعرض الصور والفيديو مباشرة
-  if (!/^(image|video)\//.test(f.type)) return fileLink(f); const isV = /^video/.test(f.type), u = S.mode === 'preview' ? '/_blob/' + encodeURIComponent(f.key) : urls.get(f.key);
+export const media = f => { // تُعرض الصور والفيديو مباشرة
+  const isA = /^audio\//.test(f.type) || /\.(mp3|m4a|wav|ogg|aac)$/i.test(f.name); if (!isA && !/^(image|video)\//.test(f.type)) return fileLink(f); const isV = /^video/.test(f.type), u = S.mode === 'preview' ? '/_blob/' + encodeURIComponent(f.key) : urls.get(f.key);
   if (!u) { if (!urls.has(f.key)) { urls.set(f.key, ''); api.url(f).then(x => { urls.set(f.key, x); setTimeout(() => urls.delete(f.key), 33e5); refresh(); }).catch(() => {}); } return fileLink(f); }
+  if (isA) return h`<div class="stackg"><b>${f.name}</b><audio src="${u}" controls preload="metadata" style="width:100%"></audio></div>`;
   return h`<div class="media">${isV ? h`<video src="${u}" controls preload="metadata"></video>` : h`<img src="${u}" alt="${f.name}" loading="lazy">`}</div>`;
 };
 export const safeUrl = u => { try { const x = new URL(/^https?:\/\//i.test(u) ? u : 'https://' + u); return /^https?:$/.test(x.protocol) && x.hostname.includes('.') ? x.href : null; } catch { return null; } };
@@ -43,7 +44,7 @@ export const acts = {
   openCommunity: e => { ui.c = e.dataset.id; ui.kind = ''; refresh(); }, postKind: e => { ui.kind = e.dataset.id; refresh(); }, toggleCom: e => { const i = e.dataset.id; ui.open.has(i) ? ui.open.delete(i) : ui.open.add(i); refresh(); if (ui.open.has(i)) $('#cm-' + i)?.focus(); },
   comNew: () => formBox('إنشاء مجتمع تعلم مهني', CF(), async v => { const r = await api.put('communities', { ...v, icon: 'users', n: 50 + all('communities').length }); ui.c = r.id; toast('أُنشئ المجتمع'); refresh(); }), comEdit: e => { const c = get('communities', e.dataset.id); formBox('تعديل المجتمع', CF(c), async v => { await api.patch('communities', c.id, v); refresh(); }); },
   comRemove: async e => { const c = get('communities', e.dataset.id), P = all('posts').filter(p => p.community === c.id); if (!await confirmBox('حذف المجتمع', `سيُحذف «${c.name}» و${cnt(P.length, 'مشاركة واحدة', 'مشاركتان', 'مشاركات', 'مشاركة')} فيه نهائيًا.`, 'حذف نهائي')) return; for (const p of P) await wipe(p); await api.del('communities', c.id); ui.c = null; refresh(); },
-  postNew: () => formBox('مشاركة جديدة', [{ k: 'kind', label: 'نوع المشاركة', type: 'select', options: Object.entries(KIND).map(([k, v]) => [k, v[0]]), full: 1 }, { k: 'text', label: 'نص المشاركة', type: 'textarea', rows: 6, req: 1, ph: 'احرصي على عدم ذكر أسماء الطالبات أو بياناتهن.' }, { k: 'files', label: 'مرفقات: صور، فيديو، PDF، PowerPoint', type: 'file', multiple: 1, accept: 'image/*,video/*,.pdf,.ppt,.pptx,.doc,.docx' }, { k: 'url', label: 'رابط (اختياري)', full: 1, attr: { dir: 'ltr', inputmode: 'url' } }], async (v, say) => {
+  postNew: () => formBox('مشاركة جديدة', [{ k: 'kind', label: 'نوع المشاركة', type: 'select', options: Object.entries(KIND).map(([k, v]) => [k, v[0]]), full: 1 }, { k: 'text', label: 'نص المشاركة', type: 'textarea', rows: 6, req: 1, ph: 'احرصي على عدم ذكر أسماء الطالبات أو بياناتهن.' }, { k: 'files', label: 'مرفقات: صور، فيديو، صوت، PDF، Word، PowerPoint', type: 'file', multiple: 1, accept: 'image/*,video/*,audio/*,.pdf,.ppt,.pptx,.doc,.docx,.xls,.xlsx' }, { k: 'url', label: 'رابط (اختياري)', full: 1, attr: { dir: 'ltr', inputmode: 'url' } }], async (v, say) => {
     if (v.url && !safeUrl(v.url)) throw new Error('الرابط غير صحيح.'); if (v.files.length > 6) throw new Error('ستة مرفقات كحد أقصى.'); const fs = []; for (const [i, f] of v.files.entries()) { say(`رفع المرفق ${i + 1} من ${v.files.length}`); fs.push(await api.upload(f)); }
     await api.put('posts', { ...v, url: v.url ? safeUrl(v.url) : '', files: fs, community: ui.c }); ui.kind = ''; toast('نُشرت مشاركتك'); refresh();
   }, { ok: 'نشر' }),

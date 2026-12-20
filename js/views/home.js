@@ -4,6 +4,7 @@ import { all, get, can, S, mine, school } from '../store.js';
 import { AREAS, LEVELS, levelOf, SOURCES, FLOW, PLAN, areaName, areaRank, nextTarget } from '../data.js';
 import { SCENE } from '../gate.js';
 import { journeyCard, honorStrip } from './honor.js';
+import { bulStrip } from './bulletins.js';
 import { starsCard, starsBoard } from './quiz.js';
 import { iniInvite, iniStrip } from './initiatives.js';
 import { achievements } from './achieve.js';
@@ -80,7 +81,7 @@ const principal = () => h`${hero(school().name || 'لوحة المدرسة', h`$
  <section class="kp">${kpi(exec(), 'متوسط تنفيذ الخطط', 'plan', 'plans', '%')}${kpi(gaps(), 'المؤشرات دون حد التميز', 'alert', 'reports')}${kpi(teachers().length, 'معلمات مسجلات', 'users', 'communities')}${kpi(prog(), 'متوسط إنجاز التدريب', 'play', 'training', '%')}</section>${iniStrip()}${honorStrip()}${execution()}${strengths()}${analytics()}${nafs()}${trainingBoard()}${starsBoard()}`;
 function teacher() {
   const G = all('programs').filter(p => p.status === 'approved'), me = S.me.id, next = G.map(g => ({ g, p: progOf(g.id, me) })).sort((a, b) => (a.p >= 95) - (b.p >= 95) || b.p - a.p), mn = all('proposals').filter(mine), ps = all('posts').sort((a, b) => b.created.localeCompare(a.created)).slice(0, 4), pr = pairs().filter(p => p.main < 90).sort((a, b) => a.main - b.main).slice(0, 4), certs = all('certificates').filter(mine).length, contrib = mn.length + all('posts').filter(mine).length + all('links').filter(mine).length;
-  return h`${hero(`${greet()} أ. ${S.me.first}`, dateLine(), G.length ? [ring(Math.round(avg(next.map(n => n.p))), 'إنجازي في التدريب', 'إنجازي في التدريب', 120)] : null)}${journeyCard()}${starsCard()}${iniInvite()}${honorStrip()}
+  return h`${hero(`${greet()} أ. ${S.me.first}`, dateLine(), G.length ? [ring(Math.round(avg(next.map(n => n.p))), 'إنجازي في التدريب', 'إنجازي في التدريب', 120)] : null)}${journeyCard()}${starsCard()}${bulStrip()}${iniInvite()}${honorStrip()}
   <section class="kp">${kpi(contrib, 'مشاركاتي في المنصة', 'chat', 'communities')}${kpi(mn.filter(p => p.status === 'approved').length, 'مقترحاتي المعتمدة', 'bulb', 'proposals')}${kpi(certs, 'شهاداتي', 'award', 'training')}${kpi(G.length, 'برامج تدريبية متاحة', 'play', 'training')}</section>
   <section class="g2"><div class="card"><header>${ic('play')}<h2>واصلي التعلم</h2></header>${next.length ? next.slice(0, 3).map(({ g, p }) => h`<a href="#training" data-act="openProgram" data-id="${g.id}" class="pk" style="color:inherit;text-decoration:none"><span><b>${g.title}</b>${bar(p)}<small>${p ? `أنجزتِ ${p}%` : 'لم تبدئي بعد'}</small></span>${ic('go')}</a>`) : h`<p class="mut">ستظهر البرامج هنا فور نشرها.</p>`}</div>
   <div class="card"><header>${ic('bulb')}<h2>مقترحاتي</h2><span class="sp">${btn('newProposal', 'مقترح جديد', 'plus', { cls: 'mini' })}</span></header>${mn.length ? mn.slice(0, 4).map(p => h`<a href="#proposals" class="pk" style="color:inherit;text-decoration:none"><span>${p.title}<small>${ago(p.updated)}</small></span>${tag(...FLOW[p.status])}</a>`) : h`<p class="mut">فكرتك قد تصبح جزءًا من خطة المدرسة. قدّميها وتابعي اعتمادها خطوة بخطوة.</p>`}</div></section>
