@@ -162,3 +162,4 @@ table{width:100%;border-collapse:collapse;font-size:16px}th{font:700 15px Cairo,
 
 /* ── التواصل وبنك الإجراءات ── */
 .reach{margin-top:6px}.btn.wa{background:#0b6b4f;color:#fff}.bankl{border:1px dashed var(--goldf);border-radius:14px;padding:12px}
+.slots{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px}.slots .it{align-content:start}.slot{display:grid;gap:8px}.slot+.slot{border-top:1px solid var(--line);padding-top:10px}
