@@ -155,3 +155,4 @@ table{width:100%;border-collapse:collapse;font-size:16px}th{font:700 15px Cairo,
 /* ── مشرف التنفيذ: عرض فقط ── */
 .seg.two{display:grid;grid-template-columns:1fr 1fr;width:100%}.seg.two button{justify-content:center}
 .observer .pr:has(#vb),.observer aside .card:has(#pr),.observer .react:not([data-act]){display:none}
+.auth .first{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;background:var(--card2);border-radius:14px;padding:12px 14px}
