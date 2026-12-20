@@ -100,7 +100,7 @@ $$ select p.id, p.email, p.phone from public.profiles p where p.id = auth.uid() 
 -- ───────────── جداول المنصة ─────────────
 do $$ declare t text; begin
   foreach t in array array['reports','swot','plans','proposals','programs','progress','certificates',
-                           'communities','posts','comments','links','events','notifications','settings','awards','initiatives','initnotes','quizzes','quizkeys','answers','bulletins','reads','contribs','bank','quotes'] loop
+                           'communities','posts','comments','links','events','notifications','settings','awards','initiatives','initnotes','quizzes','quizkeys','answers','bulletins','reads','contribs','bank','quotes','tracks'] loop
     execute format('create table if not exists public.%I (
       id text not null default gen_random_uuid()::text,
       school text not null default ''main'' references public.schools(id),
@@ -318,7 +318,7 @@ begin
 end $$;
 
 do $$ declare t text; begin
-  foreach t in array array['reports','swot','plans','proposals','programs','progress','certificates','communities','posts','comments','links','events','settings','awards','initiatives','initnotes','quizzes','quizkeys','answers','bulletins','reads','contribs','bank','quotes'] loop
+  foreach t in array array['reports','swot','plans','proposals','programs','progress','certificates','communities','posts','comments','links','events','settings','awards','initiatives','initnotes','quizzes','quizkeys','answers','bulletins','reads','contribs','bank','quotes','tracks'] loop
     execute format('drop trigger if exists z_stamp on public.%I', t);
     execute format('create trigger z_stamp before insert or update on public.%I for each row execute function private.stamp()', t);
   end loop;
@@ -405,6 +405,48 @@ begin
 end $$;
 revoke execute on function public.bank_use(text[]) from public, anon;
 grant execute on function public.bank_use(text[]) to authenticated;
+-- شاشة العرض: تحديثات المدرسة على درجات المؤشرات (لا تمس التقرير)، ورابط عرض للتلفزيون دون حساب
+create policy r on public.tracks for select to authenticated using (public.is_member());
+create policy i on public.tracks for insert to authenticated with check (public.my_role() in ('supervisor','principal') and jsonb_typeof(data->'now') = 'number' and (data->>'now')::numeric between 0 and 100);
+create policy u on public.tracks for update to authenticated using (public.my_role() in ('supervisor','principal')) with check (jsonb_typeof(data->'now') = 'number' and (data->>'now')::numeric between 0 and 100);
+create policy d on public.tracks for delete to authenticated using (public.my_role() in ('supervisor','principal'));
+create table if not exists private.screens (token text primary key, school text not null, src text not null check (src in ('external','self','nafs')), owner uuid, created_at timestamptz default now(), unique (school, src));
+create or replace function public.screen_link(src text, renew boolean default false) returns text
+language plpgsql security definer set search_path = '' as $$
+#variable_conflict use_variable
+declare k text; sc text := public.my_school();
+begin
+  if coalesce(public.my_role(),'') not in ('supervisor','principal') then raise exception 'غير مسموح لدورك'; end if;
+  if renew then delete from private.screens s where s.school = sc and s.src = screen_link.src; end if;
+  select s.token into k from private.screens s where s.school = sc and s.src = screen_link.src;
+  if k is null then
+    k := replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', '');
+    insert into private.screens (token, school, src, owner) values (k, sc, screen_link.src, auth.uid());
+  end if;
+  return k;
+end $$;
+create or replace function public.screen_off(src text) returns void
+language plpgsql security definer set search_path = '' as $$
+#variable_conflict use_variable
+begin
+  if coalesce(public.my_role(),'') not in ('supervisor','principal') then raise exception 'غير مسموح لدورك'; end if;
+  delete from private.screens s where s.school = public.my_school() and s.src = screen_off.src;
+end $$;
+-- لا تُرجع إلا ما تحتاجه الرسوم: المؤشر ودرجته ومجاله، بلا أسماء ولا ملفات ولا ملاحظات
+create or replace function public.screen_data(t text) returns jsonb
+language sql stable security definer set search_path = '' as $$
+  with s as (select * from private.screens where token = t),
+  r as (select x.* from public.reports x join s on x.school = s.school where x.data->>'type' = s.src and x.data->>'status' = 'approved' order by coalesce(x.data->>'date','') desc, x.created_at limit 1)
+  select jsonb_build_object(
+    'school', (select g.data->>'name' from public.settings g join s on g.school = s.school where g.id = 'school'),
+    'report', jsonb_build_object('type', r.data->'type', 'cycle', r.data->'cycle', 'overall', r.data->'overall', 'rows', coalesce((
+      select jsonb_agg(jsonb_build_object('code', e->'code', 'text', e->'text', 'area', e->'area', 'score', e->'score', 'target', e->'target', 'king', to_jsonb(substring(e->>'note' from 'المملكة ([0-9]+[.]?[0-9]*)%')::numeric), 'grade', e->'grade', 'subject', e->'subject', 'skill', e->'skill') order by o) from jsonb_array_elements(r.data->'rows') with ordinality q(e, o)), '[]'::jsonb)),
+    'tracks', coalesce((select jsonb_agg(jsonb_build_object('key', k.data->'key', 'now', k.data->'now', 'state', k.data->'state', 'updated', k.updated_at)) from public.tracks k where k.school = r.school and k.data->>'report' = r.id), '[]'::jsonb))
+  from r
+$$;
+revoke execute on function public.screen_link(text, boolean), public.screen_off(text), public.screen_data(text) from public, anon;
+grant execute on function public.screen_link(text, boolean), public.screen_off(text) to authenticated;
+grant execute on function public.screen_data(text) to anon, authenticated;
 -- العبارة الملهمة: تكتبها مشرفات الدعم، وتُعرض واحدة كل يوم في الصفحة العامة بالدور (الأقدم عرضًا أولًا)
 create table if not exists private.quote_days (day date primary key, school text not null, id text not null);
 create or replace function public.is_owner() returns boolean language sql stable security definer set search_path = '' as
