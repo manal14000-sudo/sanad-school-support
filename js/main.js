@@ -3,19 +3,19 @@ import { h, raw, ic, put, $, $$, LOGO, sound, pref, setPref, applyPrefs, isDark,
 import { S, T, all, api, boot, onChange, can, school, get } from './store.js';
 import { ROLES, levelOf } from './data.js';
 import { gate, recovery, waiting, closed, ROLE } from './gate.js';
-import * as home from './views/home.js'; import * as reports from './views/reports.js'; import * as plans from './views/plans.js'; import * as community from './views/community.js'; import * as training from './views/training.js'; import * as admin from './views/admin.js';
+import * as home from './views/home.js'; import * as reports from './views/reports.js'; import * as plans from './views/plans.js'; import * as community from './views/community.js'; import * as training from './views/training.js'; import * as admin from './views/admin.js'; import * as honorV from './views/honor.js';
 
-const V = { ...home.views, ...reports.views, ...plans.views, ...community.views, ...training.views, ...admin.views };
-const A = { openFile: e => openFile(e.dataset.id), ...home.acts, ...reports.acts, ...plans.acts, ...community.acts, ...training.acts, ...admin.acts };
+const V = { ...home.views, ...reports.views, ...plans.views, ...community.views, ...training.views, ...admin.views, ...honorV.views };
+const A = { openFile: e => openFile(e.dataset.id), ...home.acts, ...reports.acts, ...plans.acts, ...community.acts, ...training.acts, ...admin.acts, ...honorV.acts };
 const pend = () => all('proposals').concat(all('programs')).filter(p => p.status === (can('principal') ? 'submitted' : 'forwarded')).length;
 const NAV = {
   home: ['لوحة التحكم', 'home'], reports: ['تقارير التقويم', 'chart'], swot: ['تحليل سوات', 'grid'], 'build-improve': ['إعداد خطة التحسين', 'edit'], 'build-support': ['إعداد خطة الدعم', 'support'],
-  plans: ['استعراض الخطط', 'docs'], proposals: ['مقترحات المعلمات', 'bulb'], training: ['التدريب غير المتزامن', 'play'], communities: ['مجتمعات التعلم المهنية', 'users'], links: ['المواقع الإثرائية', 'link'], calendar: ['التقويم الدراسي', 'cal'], members: ['المستخدمات والصلاحيات', 'lock'], prefs: ['الحساب والتفضيلات', 'gear'],
+  journey: ['رحلتي', 'trend'], honor: ['لوحة التميز', 'star'], plans: ['استعراض الخطط', 'docs'], proposals: ['مقترحات المعلمات', 'bulb'], training: ['التدريب غير المتزامن', 'play'], communities: ['مجتمعات التعلم المهنية', 'users'], links: ['المواقع الإثرائية', 'link'], calendar: ['التقويم الدراسي', 'cal'], members: ['المستخدمات والصلاحيات', 'lock'], prefs: ['الحساب والتفضيلات', 'gear'],
 };
 const MENU = {
-  supervisor: [['المتابعة', 'home', 'reports', 'swot'], ['التخطيط', 'build-improve', 'build-support', 'plans', 'proposals'], ['التطوير المهني', 'training', 'communities', 'links'], ['التنظيم', 'calendar', 'members', 'prefs']],
-  principal: [['متابعة الأداء', 'home', 'reports', 'swot'], ['الخطط والمقترحات', 'plans', 'proposals'], ['التطوير المهني', 'training', 'communities', 'links'], ['التنظيم', 'calendar', 'prefs']],
-  teacher: [['يومي', 'home', 'calendar'], ['تطوري المهني', 'training', 'communities', 'links'], ['مشاركتي في التحسين', 'proposals', 'plans', 'swot', 'reports'], ['حسابي', 'prefs']],
+  supervisor: [['المتابعة', 'home', 'reports', 'swot'], ['التخطيط', 'build-improve', 'build-support', 'plans', 'proposals'], ['التطوير المهني', 'training', 'communities', 'honor', 'links'], ['التنظيم', 'calendar', 'members', 'prefs']],
+  principal: [['متابعة الأداء', 'home', 'reports', 'swot'], ['الخطط والمقترحات', 'plans', 'proposals'], ['التطوير المهني', 'training', 'communities', 'honor', 'links'], ['التنظيم', 'calendar', 'prefs']],
+  teacher: [['يومي', 'home', 'journey', 'honor', 'calendar'], ['تطوري المهني', 'training', 'communities', 'links'], ['مشاركتي في التحسين', 'proposals', 'plans', 'swot', 'reports'], ['حسابي', 'prefs']],
 };
 const LABEL = { teacher: { home: 'صفحتي', proposals: 'مقترحاتي' }, principal: { proposals: 'مراجعة المقترحات', home: 'لوحة المدرسة' } };
 const allowed = r => MENU[S.me.role].some(g => g.slice(1).includes(r));
@@ -57,7 +57,7 @@ Object.assign(A, {
   sound: e => { setPref('sound', !pref.sound); put(e, ic(pref.sound ? 'sound' : 'mute')); sound(); },
   theme: e => { setPref('theme', isDark() ? 'light' : 'dark'); put(e, ic(isDark() ? 'sun' : 'moon')); },
   logout: async () => { await api.signOut(); cur = ''; history.replaceState(null, '', location.pathname + location.search); gate(start); },
-  asRole: async e => { await api.enter(e.dataset.id); sound('enter'); cur = ''; shell(); },
+  asRole: async e => { await api.enter(e.dataset.id); sound('enter'); cur = ''; shell(); honorV.welcome(true); },
   bell: e => {
     const p = $('.pop'); if (p) { p.remove(); e.setAttribute('aria-expanded', 'false'); return; } const s = seen(), L = notes().slice(0, 30), d = document.createElement('div'); d.className = 'pop';
     put(d, L.length ? L.map(n => h`<a href="#${n.route}" class="${(n.created || '') > s ? 'new' : ''}">${n.text}<small>${ago(n.created)}</small></a>`) : h`<div class="empty">${ic('bell')}<h3>لا إشعارات بعد</h3><p>تصلك هنا مستجدات المقترحات والخطط والتدريب.</p></div>`);
@@ -84,8 +84,8 @@ document.addEventListener('pointermove', e => { const t = e.target.closest?.('[d
 document.addEventListener('focusin', e => { const t = e.target.closest?.('[data-tip]'); if (!t || !t.matches(':focus-visible')) return; const r = t.getBoundingClientRect(); tip.hidden = false; tip.textContent = t.dataset.tip; tip.style.left = Math.max(8, r.left) + 'px'; tip.style.top = Math.max(8, r.top - tip.offsetHeight - 6) + 'px'; });
 addEventListener('hashchange', () => { if (S.me && $('#view')) { render(); $('#view').focus({ preventScroll: true }); } });
 addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key === 'k' && $('#view') && !modalOpen()) { e.preventDefault(); A.find(); } });
-onChange(() => render());
-function start() { cur = ''; shell(); }
+onChange(() => { render(); if (S.me && $('#view')) honorV.checkStage(); });
+function start() { cur = ''; shell(); honorV.checkStage(); honorV.welcome(true); }
 addEventListener('sanad:render', () => render()); // تطلبه الصفحات بعد تغيير حالة العرض
 applyPrefs();
 (async () => {
@@ -94,6 +94,6 @@ applyPrefs();
     if (S.mode === 'setup' || S.mode === 'closed') return closed(S.mode);
     api.onRecovery(() => recovery(start));
     if (S.mode === 'hosted' && /type=recovery/.test(location.hash + location.search)) return recovery(start);
-    if (me) return ['pending', 'disabled'].includes(me.role) ? waiting(me) : start(); gate(start);
+    if (me) { if (['pending', 'disabled'].includes(me.role)) return waiting(me); cur = ''; shell(); honorV.checkStage(); return honorV.welcome(); } gate(start);
   } catch (e) { console.error(e); gate(start); fail(e); }
 })();

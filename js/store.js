@@ -1,6 +1,6 @@
 // طبقة البيانات: واجهة واحدة، وخلفيتان (Supabase للمنصة المنشورة، وقاعدة العرض داخل Claude لنسخة المعاينة)
 import { SUPABASE_URL, SUPABASE_KEY } from './config.js';
-export const TABLES = ['reports', 'swot', 'plans', 'proposals', 'programs', 'progress', 'certificates', 'communities', 'posts', 'comments', 'links', 'events', 'notifications', 'settings'];
+export const TABLES = ['reports', 'swot', 'plans', 'proposals', 'programs', 'progress', 'certificates', 'communities', 'posts', 'comments', 'links', 'events', 'notifications', 'settings', 'awards'];
 export const T = Object.fromEntries(TABLES.map(t => [t, new Map()]));
 T.profiles = new Map();
 export const S = { me: null, mode: null, ready: false };
@@ -33,6 +33,9 @@ function supa() {
     T.profiles = new Map(ps.map(p => [p.id, { ...p, ...cs.find(c => c.id === p.id) }]));
     if (S.me) S.me = { ...S.me, ...T.profiles.get(S.me.id) };
   }
+  // نقاط الجميع تُحسب في الخادم لأن سجلات كل معلمة خاصة بها
+  async function board() { const d = new Date(), m = new Date(d.getFullYear(), d.getMonth(), 1).toISOString(), [a, b] = await Promise.all([sb.rpc('honor_board', { since: null }), sb.rpc('honor_board', { since: m })]); S.board = { all: ok(a), month: ok(b) }; }
+  let bt; const reboard = t => { if (!['posts', 'comments', 'links', 'awards', 'proposals', 'programs', 'certificates'].includes(t)) return; clearTimeout(bt); bt = setTimeout(() => S.me && board().then(() => ping('awards')).catch(() => {}), 700); };
   let chan;
   return {
     mode: 'hosted',
@@ -41,12 +44,12 @@ function supa() {
     async enter(id) {
       S.me = { id }; await people(); if (!S.me.role) throw new Error('لا يوجد ملف لهذا الحساب. تواصلي مع مشرفة الدعم.');
       if (!['supervisor', 'principal', 'teacher'].includes(S.me.role)) return S.me;
-      await Promise.all(TABLES.map(load));
+      await Promise.all([...TABLES.map(load), board()]);
       chan?.unsubscribe();
       chan = sb.channel('sanad').on('postgres_changes', { event: '*', schema: 'public' }, p => {
         if (!T[p.table] || p.table === 'profiles') return;
         if (p.eventType === 'DELETE') T[p.table].delete(p.old.id); else T[p.table].set(p.new.id, row(p.new));
-        ping(p.table);
+        ping(p.table); reboard(p.table);
       }).subscribe();
       return S.me;
     },
@@ -59,13 +62,13 @@ function supa() {
     async forgot(email) { ok(await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname })); },
     async setPassword(password) { ok(await sb.auth.updateUser({ password })); },
     async signOut() { await sb.auth.signOut(); chan?.unsubscribe(); S.me = null; TABLES.forEach(t => T[t].clear()); },
-    async put(t, data, id = uid()) { const r = ok(await sb.from(t).insert({ id, data }).select().single()); T[t].set(r.id, row(r)); return row(r); },
+    async put(t, data, id = uid()) { const r = ok(await sb.from(t).insert({ id, data }).select().single()); T[t].set(r.id, row(r)); reboard(t); return row(r); },
     async patch(t, id, part) {
       const { id: _, owner, created, updated, ...cur } = T[t].get(id);
       const rs = ok(await sb.from(t).update({ data: { ...cur, ...part } }).eq('id', id).select());
-      if (!rs.length) throw new Error('permission denied'); T[t].set(id, row(rs[0])); return row(rs[0]);
+      if (!rs.length) throw new Error('permission denied'); T[t].set(id, row(rs[0])); reboard(t); return row(rs[0]);
     },
-    async del(t, id) { ok(await sb.from(t).delete().eq('id', id)); T[t].delete(id); },
+    async del(t, id) { ok(await sb.from(t).delete().eq('id', id)); T[t].delete(id); reboard(t); },
     async profile(id, part) { ok(await sb.from('profiles').update(part).eq('id', id)); await people(); },
     people,
     async upload(file, restricted) {
@@ -130,7 +133,8 @@ function preview(db, assets, downloads) {
       }
       await write(t, id, d);
       if (t === 'plans' && d.status === 'published') pub(d);
-      if (t === 'comments') { const p = get('posts', d.post); if (p && p.owner !== S.me.id) notify(p.owner, `${S.me.name} علّقت على مناقشتك`, 'communities'); }
+      if (t === 'awards') notify(d.to, `كرّمتك أ. ${S.me.name}: ${d.text.slice(0, 80)}`, 'honor');
+      if (t === 'comments' && !d.kind) { const p = get('posts', d.post); if (p && p.owner !== S.me.id) notify(p.owner, `${S.me.name} علّقت على مناقشتك`, 'communities'); }
       return local(t, id, d);
     },
     async patch(t, id, part) {
