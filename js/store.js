@@ -43,8 +43,8 @@ function supa() {
     async session() { const { data } = await sb.auth.getSession(); return data.session ? this.enter(data.session.user.id) : null; },
     async enter(id) {
       S.me = { id }; await people(); if (!S.me.role) throw new Error('لا يوجد ملف لهذا الحساب. تواصلي مع مشرفة الدعم.');
-      if (S.me.role === 'observer') { await this.achievements(); return S.me; }
-      if (!['supervisor', 'principal', 'teacher'].includes(S.me.role)) return S.me;
+      if (S.me.role === 'observer') await this.achievements();
+      if (!['supervisor', 'principal', 'teacher', 'observer'].includes(S.me.role)) return S.me;
       await Promise.all([...TABLES.map(load), board()]);
       chan?.unsubscribe();
       chan = sb.channel('sanad').on('postgres_changes', { event: '*', schema: 'public' }, p => {
@@ -72,7 +72,7 @@ function supa() {
     async del(t, id) { ok(await sb.from(t).delete().eq('id', id)); T[t].delete(id); reboard(t); },
     async profile(id, part) { ok(await sb.from('profiles').update(part).eq('id', id)); await people(); },
     people,
-    async achievements() { S.ach = ok(await sb.rpc('achievements')); T.settings.set('school', { id: 'school', name: S.ach.school }); },
+    async achievements() { S.ach = ok(await sb.rpc('achievements')); },
     async upload(file, restricted) {
       const ext = (file.name.match(/\.[a-z0-9]{1,5}$/i) || [''])[0].toLowerCase();
       const key = `${restricted ? 'restricted' : 'shared'}/${S.me.id}/${crypto.randomUUID()}${ext}`;

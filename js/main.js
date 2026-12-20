@@ -16,8 +16,11 @@ const MENU = {
   supervisor: [['المتابعة', 'home', 'reports', 'swot', 'initiatives'], ['التخطيط', 'build-improve', 'build-support', 'plans', 'proposals'], ['التطوير المهني', 'training', 'communities', 'honor', 'links'], ['التنظيم', 'calendar', 'members', 'prefs']],
   principal: [['متابعة الأداء', 'home', 'reports', 'swot', 'initiatives'], ['الخطط والمقترحات', 'plans', 'proposals'], ['التطوير المهني', 'training', 'communities', 'honor', 'links'], ['التنظيم', 'calendar', 'prefs']],
   teacher: [['الرئيسية', 'home'], ['تطوري المهني', 'training', 'communities', 'links'], ['مشاركتي في التحسين', 'initiatives', 'proposals', 'plans', 'swot', 'reports'], ['إنجازي وتقديري', 'journey', 'honor'], ['التنظيم', 'calendar', 'prefs']],
-  observer: [['المتابعة', 'home'], ['حسابي', 'prefs']],
+  observer: [['المتابعة', 'home'], ['الخطط والمبادرات', 'plans', 'initiatives'], ['التطوير المهني', 'training', 'communities'], ['التنظيم', 'calendar', 'prefs']],
 };
+// مشرف التنفيذ يشاهد فقط: تُزال من الشاشة كل أداة ليست للتصفح، والخادم يرفض الكتابة أصلًا
+const VIEW = new Set(['menu', 'goPrefs', 'sound', 'theme', 'logout', 'asRole', 'openFile', 'achRefresh', 'plType', 'openPlan', 'planPdf', 'planPrint', 'iniOpen', 'iniBack', 'iniF', 'openProgram', 'pickVid', 'openCommunity', 'postKind', 'toggleCom', 'calMove', 'calToday', 'calDay', 'pSound', 'pMotion', 'pTheme', 'meEdit', 'mePass']);
+const barred = a => can('observer') && !VIEW.has(a);
 const LABEL = { teacher: { home: 'صفحتي', proposals: 'مقترحاتي' }, principal: { proposals: 'مراجعة المقترحات', home: 'لوحة المدرسة' }, observer: { home: 'منجزات المنصة' } };
 const allowed = r => MENU[S.me.role].some(g => g.slice(1).includes(r));
 const route = () => { const r = location.hash.slice(1); return S.me && allowed(r) ? r : 'home'; };
@@ -28,7 +31,7 @@ const seen = () => { const l = (() => { try { return localStorage.getItem(seenKe
 
 function shell() {
   const me = S.me, pv = S.mode === 'preview';
-  put($('#root'), h`<div id="app"><aside id="side" aria-label="القائمة الرئيسية"><div class="sb">${LOGO}<div><b>سَنَد</b><small>للدعم المدرسي</small></div></div><nav>${MENU[me.role].map(([t, ...rs]) => h`<h2>${t}</h2>${rs.map(r => h`<a href="#${r}" data-r="${r}"><span class="ib">${ic(NAV[r][1])}</span>${label(r)}<span class="bdg" data-b="${r}" hidden></span></a>`)}`)}</nav><div class="cr">${school().name || ''}<br>© أ. منال محمود النمري<br>جميع الحقوق محفوظة</div></aside>
+  put($('#root'), h`<div id="app" class="${me.role}"><aside id="side" aria-label="القائمة الرئيسية"><div class="sb">${LOGO}<div><b>سَنَد</b><small>للدعم المدرسي</small></div></div><nav>${MENU[me.role].map(([t, ...rs]) => h`<h2>${t}</h2>${rs.map(r => h`<a href="#${r}" data-r="${r}"><span class="ib">${ic(NAV[r][1])}</span>${label(r)}<span class="bdg" data-b="${r}" hidden></span></a>`)}`)}</nav><div class="cr">${school().name || ''}<br>© أ. منال محمود النمري<br>جميع الحقوق محفوظة</div></aside>
   <div><div id="top"><button class="icb burger" data-act="menu" aria-label="فتح القائمة">${ic('menu')}</button>${me.role === 'observer' ? '' : h`<button class="find" data-act="find">${ic('search')}ابحثي في المنصة</button>`}<span class="sp"></span><button class="icb" data-act="sound" aria-label="كتم الأصوات أو تشغيلها">${ic(pref.sound ? 'sound' : 'mute')}</button><button class="icb" data-act="theme" aria-label="تبديل الوضع الفاتح والداكن">${ic(isDark() ? 'sun' : 'moon')}</button>${me.role === 'observer' ? '' : h`<button class="icb" data-act="bell" aria-label="الإشعارات" aria-expanded="false">${ic('bell')}<span class="bdg" id="nb" hidden></span></button>`}<button class="me" data-act="goPrefs" aria-label="حسابي"><span class="av ${me.role}">${(me.first || me.name || '؟')[0]}</span><span><b>${me.name}</b><small>${ROLES[me.role]}</small></span></button><button class="icb" data-act="logout" aria-label="تسجيل الخروج">${ic('out')}</button></div>
   ${pv ? h`<div class="pv"><b>نسخة معاينة</b><span>جرّبي المنصة بعيون كل دور:</span><span class="seg">${[...Object.keys(ROLE), 'observer'].map(r => h`<button data-act="asRole" data-id="${r}" aria-pressed="${String(r === me.role)}">${{ supervisor: 'المشرفة', principal: 'المديرة', teacher: 'المعلمة', observer: 'التنفيذ' }[r]}</button>`)}</span></div>` : ''}
   <main id="view" tabindex="-1"></main></div></div>`);
@@ -42,6 +45,7 @@ export function render(nav) {
   const f = document.activeElement?.closest?.('[data-act]'), fk = f && v.contains(f) && [f.dataset.act, f.dataset.id, f.dataset.v];
   try { put(v, V[r].html()); } catch (e) { console.error(e); put(v, h`<div class="err">تعذر عرض هذه الصفحة. أعيدي التحميل، وإن تكرر الأمر فأخبري مشرفة الدعم.</div>`); }
   v.classList.toggle('enter', !!moved); if (moved) { scrollTo(0, 0); setTimeout(() => v.classList.remove('enter'), 900); animate(v); document.title = `${label(r)} | سَنَد`; } else { scrollTo(0, y); if (fk) $$('[data-act]', v).find(b => b.dataset.act === fk[0] && b.dataset.id === fk[1] && b.dataset.v === fk[2])?.focus({ preventScroll: true }); }
+  if (can('observer')) $$('[data-act],[data-ch],[data-sub]', v).forEach(b => { if (barred(b.dataset.act || b.dataset.ch || b.dataset.sub)) b.remove(); });
   V[r].ready?.(v); $$('#side a').forEach(a => a.toggleAttribute('aria-current', a.dataset.r === r)); $('#side').classList.remove('open'); badges();
   $$('table.stack', v).forEach(t => { const hs = [...t.tHead.rows[0].cells].map(c => c.textContent.trim()); for (const tr of t.tBodies[0].rows) [...tr.cells].forEach((c, i) => { c.dataset.l = hs[i] || ''; }); });
 }
@@ -75,10 +79,10 @@ Object.assign(A, {
 document.addEventListener('click', async e => {
   const b = e.target.closest('[data-act]'); if (!e.target.closest('.pop,[data-act=bell]')) $('.pop')?.remove(); if (innerWidth <= 1080 && !e.target.closest('#side,[data-act=menu]')) $('#side')?.classList.remove('open');
   if (b || e.target.closest('a,.btn,.icb,.pk')) sound(); if (e.target.closest('.pop a')) $('.pop')?.remove();
-  if (!b || b.disabled || !A[b.dataset.act]) return; try { await A[b.dataset.act](b, e); } catch (x) { fail(x); }
+  if (!b || b.disabled || !A[b.dataset.act] || barred(b.dataset.act)) return; try { await A[b.dataset.act](b, e); } catch (x) { fail(x); }
 });
-document.addEventListener('change', async e => { const b = e.target.closest('[data-ch]'); if (b && A[b.dataset.ch]) try { await A[b.dataset.ch](b, e); } catch (x) { fail(x); } });
-document.addEventListener('submit', async e => { const b = e.target.closest('[data-sub]'); if (!b) return; e.preventDefault(); sound(); const s = $('[type=submit]', b); if (s) s.disabled = true; try { await A[b.dataset.sub](b); } catch (x) { fail(x); } finally { if (s) s.disabled = false; } });
+document.addEventListener('change', async e => { const b = e.target.closest('[data-ch]'); if (b && A[b.dataset.ch] && !barred(b.dataset.ch)) try { await A[b.dataset.ch](b, e); } catch (x) { fail(x); } });
+document.addEventListener('submit', async e => { const b = e.target.closest('[data-sub]'); if (!b) return; e.preventDefault(); if (barred(b.dataset.sub)) return; sound(); const s = $('[type=submit]', b); if (s) s.disabled = true; try { await A[b.dataset.sub](b); } catch (x) { fail(x); } finally { if (s) s.disabled = false; } });
 document.addEventListener('focusout', () => setTimeout(() => { if (dirty && !modalOpen()) render(); }, 250));
 const tip = $('#tip');
 document.addEventListener('pointermove', e => { const t = e.target.closest?.('[data-tip]'); if (!t) { tip.hidden = true; return; } tip.hidden = false; tip.textContent = t.dataset.tip; tip.style.left = Math.max(8, Math.min(innerWidth - tip.offsetWidth - 8, e.clientX - tip.offsetWidth / 2)) + 'px'; tip.style.top = Math.max(8, e.clientY - tip.offsetHeight - 14) + 'px'; });
