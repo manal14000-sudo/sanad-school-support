@@ -1,5 +1,5 @@
 // الهيكل العام: القائمة الجانبية لكل دور، التنقل، الإشعارات، البحث
-import { h, raw, ic, put, $, $$, LOGO, sound, pref, setPref, applyPrefs, isDark, animate, modal, modalOpen, fail, ago, openFile, toast } from './ui.js';
+import { h, raw, ic, put, $, $$, LOGO, sound, pref, setPref, applyPrefs, isDark, animate, modal, modalOpen, fail, ago, openFile, toast, greet } from './ui.js';
 import { S, T, all, api, boot, onChange, can, school, get } from './store.js';
 import { ROLES, levelOf } from './data.js';
 import { gate, recovery, waiting, closed, ROLE } from './gate.js';
@@ -85,6 +85,7 @@ document.addEventListener('pointermove', e => { const t = e.target.closest?.('[d
 document.addEventListener('focusin', e => { const t = e.target.closest?.('[data-tip]'); if (!t || !t.matches(':focus-visible')) return; const r = t.getBoundingClientRect(); tip.hidden = false; tip.textContent = t.dataset.tip; tip.style.left = Math.max(8, r.left) + 'px'; tip.style.top = Math.max(8, r.top - tip.offsetHeight - 6) + 'px'; });
 addEventListener('hashchange', () => { if (S.me && $('#view')) { render(); $('#view').focus({ preventScroll: true }); } });
 addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key === 'k' && $('#view') && !can('observer') && !modalOpen()) { e.preventDefault(); A.find(); } });
+let hi = greet(); setInterval(() => { if (greet() !== hi) { hi = greet(); render(); } }, 60000); // تتبدل التحية عند دخول المساء والصفحة مفتوحة
 onChange(() => { render(); if (S.me && $('#view')) honorV.checkStage(); });
 function start() { cur = ''; shell(); honorV.checkStage(); honorV.welcome(true); }
 addEventListener('sanad:render', () => render()); // تطلبه الصفحات بعد تغيير حالة العرض

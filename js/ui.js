@@ -97,6 +97,8 @@ export const field = f => {
   else c = h`<input type="${f.type || 'text'}" id="${id}" name="${f.k}" value="${v}" ${rq} placeholder="${f.ph || ''}" ${raw(Object.entries(f.attr || {}).map(([k, x]) => `${k}="${esc(x)}"`).join(' '))}>`;
   return h`<div class="fld ${f.full || f.type === 'textarea' || f.type === 'file' ? 'full' : ''}"><label for="${id}">${f.label}${f.req ? raw('<i> *</i>') : ''}</label>${c}${f.hint ? h`<small>${f.hint}</small>` : ''}</div>`;
 };
+// التحية حسب الساعة بتوقيت السعودية: صباحًا من 4 حتى 12 ظهرًا، ثم مساءً
+export const greet = (d = new Date()) => { const h = +new Intl.DateTimeFormat('en-GB', { hour: '2-digit', hourCycle: 'h23', timeZone: 'Asia/Riyadh' }).format(d); return h >= 4 && h < 12 ? 'صباح الخير' : 'مساء الخير'; };
 export const readForm = fm => { const o = {}; for (const e of fm.elements) { if (!e.name) continue; o[e.name] = e.type === 'checkbox' ? e.checked : e.type === 'file' ? [...e.files] : e.type === 'number' ? (e.value === '' ? null : +e.value) : e.value.trim(); } return o; };
 // نافذة نموذج: لا تغلق إلا بعد نجاح الحفظ
 export function formBox(title, fields, submit, { ok = 'حفظ', intro, wide } = {}) {
