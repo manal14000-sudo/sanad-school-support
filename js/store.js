@@ -15,11 +15,19 @@ export const can = (...r) => r.includes(S.me?.role);
 export const mine = r => r.owner === S.me?.id;
 const AR_ERR = [[/Invalid login/i, 'البريد أو كلمة المرور غير صحيحة.'], [/Email not confirmed/i, 'أكّدي بريدك أولًا من الرسالة المرسلة إليك.'], [/already registered|already been registered/i, 'هذا البريد مسجل مسبقًا. سجّلي الدخول أو استعيدي كلمة المرور.'], [/rate limit|security purposes|seconds/i, 'محاولات متتابعة كثيرة. انتظري دقيقة ثم أعيدي المحاولة.'], [/Password should|weak/i, 'كلمة المرور ضعيفة: ثمانية أحرف على الأقل تجمع حروفًا وأرقامًا.'], [/different from the old/i, 'اختاري كلمة مرور مختلفة عن السابقة.'], [/row-level|permission denied/i, 'هذا الإجراء غير متاح لصلاحيتك.'], [/exceeded.*size|too large|maximum allowed/i, 'حجم الملف أكبر من المسموح.'], [/fetch|network/i, 'تعذر الاتصال. تحققي من الإنترنت وأعيدي المحاولة.']];
 export const arErr = e => { const m = e?.message || String(e); return /[\u0600-\u06ff]/.test(m) ? m : (AR_ERR.find(x => x[0].test(m))?.[1] || 'حدث خطأ غير متوقع: ' + m); };
+// «تذكّرني»: يبقى الدخول والبريد محفوظين على هذا الجهاز. كلمة المرور لا تُخزَّن هنا، بل في مدير كلمات المرور بالمتصفح
+const tryIt = f => { try { return f(); } catch { return null; } };
+export const remember = {
+  on: () => tryIt(() => localStorage.getItem('sanad-keep')) !== '0', email: () => tryIt(() => localStorage.getItem('sanad-email')) || '',
+  choose: v => tryIt(() => localStorage.setItem('sanad-keep', v ? '1' : '0')),
+  save: e => tryIt(() => { if (remember.on()) localStorage.setItem('sanad-email', e); else localStorage.removeItem('sanad-email'); }),
+  storage: { getItem: k => tryIt(() => sessionStorage.getItem(k) ?? localStorage.getItem(k)), setItem: (k, v) => tryIt(() => { const on = remember.on(); (on ? localStorage : sessionStorage).setItem(k, v); (on ? sessionStorage : localStorage).removeItem(k); }), removeItem: k => tryIt(() => { sessionStorage.removeItem(k); localStorage.removeItem(k); }) },
+};
 let B; // الخلفية النشطة
 
 // ───── Supabase ─────
 function supa() {
-  const sb = globalThis.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+  const sb = globalThis.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { storage: remember.storage } });
   const ok = r => { if (r.error) throw r.error; return r.data; };
   const row = r => ({ ...r.data, id: r.id, owner: r.owner, created: r.created_at, updated: r.updated_at });
   const PF = 'id,name,first,father,family,subject,requested,role,seen_at,created_at';

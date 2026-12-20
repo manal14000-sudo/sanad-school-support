@@ -1,6 +1,6 @@
 // بوابة الدخول: ثلاث بطاقات، ثم تسجيل الدخول أو إنشاء حساب أو استعادة كلمة المرور
 import { h, raw, ic, put, $, $$, LOGO, field, readForm, sound, pref, setPref, isDark, toast } from './ui.js';
-import { S, api, arErr } from './store.js';
+import { S, api, arErr, remember } from './store.js';
 import { SUBJECTS, ROLES } from './data.js';
 // صف أوراق هادئ ينبت من أسفل الصفحة
 export const SCENE = raw('<svg class="scene" viewBox="0 0 1248 800" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><path transform="translate(0 826) rotate(-16) scale(5)" d="M0 0C-13 -11 -13 -29 0 -42C13 -29 13 -11 0 0Z" fill="#5fe0c0" fill-opacity="0.09"/><path transform="translate(96 826) rotate(16) scale(6.4)" d="M0 0C-13 -11 -13 -29 0 -42C13 -29 13 -11 0 0Z" fill="#5fe0c0" fill-opacity="0.15"/><path transform="translate(192 826) rotate(-16) scale(4.2)" d="M0 0C-13 -11 -13 -29 0 -42C13 -29 13 -11 0 0Z" fill="#5fe0c0" fill-opacity="0.11"/><path transform="translate(288 826) rotate(16) scale(5)" d="M0 0C-13 -11 -13 -29 0 -42C13 -29 13 -11 0 0Z" fill="#5fe0c0" fill-opacity="0.09"/><path transform="translate(384 826) rotate(-16) scale(6.4)" d="M0 0C-13 -11 -13 -29 0 -42C13 -29 13 -11 0 0Z" fill="#5fe0c0" fill-opacity="0.15"/><path transform="translate(480 826) rotate(16) scale(4.2)" d="M0 0C-13 -11 -13 -29 0 -42C13 -29 13 -11 0 0Z" fill="#5fe0c0" fill-opacity="0.11"/><path transform="translate(576 826) rotate(-16) scale(5)" d="M0 0C-13 -11 -13 -29 0 -42C13 -29 13 -11 0 0Z" fill="#5fe0c0" fill-opacity="0.09"/><path transform="translate(672 826) rotate(16) scale(6.4)" d="M0 0C-13 -11 -13 -29 0 -42C13 -29 13 -11 0 0Z" fill="#5fe0c0" fill-opacity="0.15"/><path transform="translate(768 826) rotate(-16) scale(4.2)" d="M0 0C-13 -11 -13 -29 0 -42C13 -29 13 -11 0 0Z" fill="#5fe0c0" fill-opacity="0.11"/><path transform="translate(864 826) rotate(16) scale(5)" d="M0 0C-13 -11 -13 -29 0 -42C13 -29 13 -11 0 0Z" fill="#5fe0c0" fill-opacity="0.09"/><path transform="translate(960 826) rotate(-16) scale(6.4)" d="M0 0C-13 -11 -13 -29 0 -42C13 -29 13 -11 0 0Z" fill="#5fe0c0" fill-opacity="0.15"/><path transform="translate(1056 826) rotate(16) scale(4.2)" d="M0 0C-13 -11 -13 -29 0 -42C13 -29 13 -11 0 0Z" fill="#5fe0c0" fill-opacity="0.11"/><path transform="translate(1152 826) rotate(-16) scale(5)" d="M0 0C-13 -11 -13 -29 0 -42C13 -29 13 -11 0 0Z" fill="#5fe0c0" fill-opacity="0.09"/><path transform="translate(1248 826) rotate(16) scale(6.4)" d="M0 0C-13 -11 -13 -29 0 -42C13 -29 13 -11 0 0Z" fill="#5fe0c0" fill-opacity="0.15"/></svg>');
@@ -41,12 +41,14 @@ const links = (...l) => { l.forEach(([id, f]) => { $('#' + id).onclick = () => {
 const EM = { k: 'email', label: 'البريد الإلكتروني', type: 'email', req: 1, full: 1, id: 'a-email', attr: { autocomplete: 'email', dir: 'ltr', inputmode: 'email' } };
 
 function signIn(r) {
-  frame(h`<section class="auth">${who(r, R[r][0], R[r][1])}${tabs(r)}<form class="form" novalidate>${field(EM)}${field({ k: 'password', label: 'كلمة المرور', type: 'password', req: 1, full: 1, id: 'a-pass', attr: { autocomplete: 'current-password', dir: 'ltr' } })}<div class="err full" role="alert" hidden></div><button class="btn full" type="submit">دخول</button></form>
+  frame(h`<section class="auth">${who(r, R[r][0], R[r][1])}${tabs(r)}<form class="form" novalidate>${field({ ...EM, value: remember.email(), attr: { ...EM.attr, autocomplete: 'username' } })}${field({ k: 'password', label: 'كلمة المرور', type: 'password', req: 1, full: 1, id: 'a-pass', attr: { autocomplete: 'current-password', dir: 'ltr' } })}<label class="chk full"><input type="checkbox" name="keep" ${remember.on() ? raw('checked') : ''}><span>تذكّرني على هذا الجهاز</span></label><div class="err full" role="alert" hidden></div><button class="btn full" type="submit">دخول</button></form>
   <div class="row"><button class="lnk" id="l-forgot">نسيت كلمة المرور؟</button><button class="lnk" id="l-new">${r === 'supervisor' ? 'إنشاء حساب المشرفة' : 'إنشاء حساب جديد'}</button><button class="lnk sp" id="l-back">رجوع</button></div></section>`);
   submit(async v => {
-    const me = await api.signIn(v.email, v.password); if (['pending', 'disabled'].includes(me.role)) return waiting(me);
+    remember.choose(v.keep); const me = await api.signIn(v.email, v.password); remember.save(v.email);
+    if (v.keep && globalThis.PasswordCredential) navigator.credentials.store(new PasswordCredential({ id: v.email, password: v.password })).catch(() => {}); // يعرض المتصفح حفظ كلمة المرور if (['pending', 'disabled'].includes(me.role)) return waiting(me);
     if (me.role !== r) toast(`حسابك مسجل بصفة ${ROLES[me.role]}، وفُتحت لك لوحتك.`); sound('enter'); onEnter();
   }, 'جارٍ التحقق…');
+  if (remember.email()) $('#a-pass').focus();
   $$('[data-tab]').forEach(b => { b.onclick = () => { sound(); signIn(b.dataset.tab); }; }); links(['l-forgot', () => forgot(r)], ['l-back', () => gate()]); links(['l-new', () => signUp(r)]);
 }
 function signUp(r) {
