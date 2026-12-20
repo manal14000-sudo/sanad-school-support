@@ -34,7 +34,7 @@ create table if not exists public.profiles (
   created_at timestamptz not null default now()
 );
 
--- observer = مشرف التنفيذ: لا يقرأ الجداول ولا الملفات، ويرى ملخص المنجزات فقط عبر الدالة achievements
+-- observer = مشرف التنفيذ: يشاهد المنجزات والخطط المنشورة والمبادرات والتقويم والورش والمجتمعات، ولا يكتب شيئًا
 alter table public.profiles drop constraint if exists profiles_role_check;
 alter table public.profiles add constraint profiles_role_check check (role in ('supervisor','principal','teacher','observer','pending','disabled'));
 
@@ -114,6 +114,7 @@ do $$ declare t text; begin
     execute format('drop policy if exists i on public.%I', t);
     execute format('drop policy if exists u on public.%I', t);
     execute format('drop policy if exists d on public.%I', t);
+    execute format('drop policy if exists v on public.%I', t);
     execute format('drop policy if exists tenant on public.%I', t);
     execute format('create policy tenant on public.%I as restrictive for all to authenticated using (school = public.my_school()) with check (school = public.my_school())', t);
     begin execute format('alter publication supabase_realtime add table public.%I', t);
@@ -357,6 +358,14 @@ create policy i on public.certificates for insert to authenticated with check (p
 create policy r on public.awards for select to authenticated using (public.is_member());
 create policy i on public.awards for insert to authenticated with check (public.my_role() in ('supervisor','principal') and owner = auth.uid());
 create policy d on public.awards for delete to authenticated using (public.my_role() = 'supervisor' or (public.my_role() = 'principal' and owner = auth.uid()));
+-- مشرف التنفيذ: قراءة فقط لما يلزمه، ولا سياسة كتابة له في أي جدول
+do $$ declare t text; begin
+  foreach t in array array['initiatives','initnotes','events','settings','communities','posts','comments','awards'] loop
+    execute format('create policy v on public.%I for select to authenticated using (public.my_role() = ''observer'')', t);
+  end loop;
+end $$;
+create policy v on public.plans for select to authenticated using (public.my_role() = 'observer' and data->>'status' = 'published');
+create policy v on public.programs for select to authenticated using (public.my_role() = 'observer' and data->>'status' = 'approved');
 -- الأسئلة: يراها الأعضاء، والإجابات الصحيحة للمشرفة وحدها
 create policy r on public.quizzes for select to authenticated using (public.is_member());
 create policy r on public.quizkeys for select to authenticated using (public.my_role() = 'supervisor');
@@ -453,7 +462,8 @@ grant execute on function public.achievements() to authenticated;
 -- ───────────── تخزين الملفات (خاص، بروابط مؤقتة) ─────────────
 insert into storage.buckets (id, name, public, file_size_limit) values ('sanad','sanad',false, 52428800)
   on conflict (id) do update set public = false;
-drop policy if exists sanad_r on storage.objects; drop policy if exists sanad_i on storage.objects; drop policy if exists sanad_d on storage.objects;
+drop policy if exists sanad_r on storage.objects; drop policy if exists sanad_i on storage.objects; drop policy if exists sanad_d on storage.objects; drop policy if exists sanad_v on storage.objects;
+create policy sanad_v on storage.objects for select to authenticated using (bucket_id = 'sanad' and public.my_role() = 'observer' and name like 'shared/%');
 create policy sanad_r on storage.objects for select to authenticated using (bucket_id = 'sanad' and public.is_member()
   and (name like 'shared/%' or public.my_role() in ('supervisor','principal')));
 create policy sanad_i on storage.objects for insert to authenticated with check (bucket_id = 'sanad' and public.is_member()
