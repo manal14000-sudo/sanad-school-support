@@ -1,6 +1,6 @@
 // طبقة البيانات: واجهة واحدة، وخلفيتان (Supabase للمنصة المنشورة، وقاعدة العرض داخل Claude لنسخة المعاينة)
 import { SUPABASE_URL, SUPABASE_KEY } from './config.js';
-export const TABLES = ['reports', 'swot', 'plans', 'proposals', 'programs', 'progress', 'certificates', 'communities', 'posts', 'comments', 'links', 'events', 'notifications', 'settings', 'awards', 'initiatives', 'initnotes', 'quizzes', 'quizkeys', 'answers', 'bulletins', 'reads', 'contribs'];
+export const TABLES = ['reports', 'swot', 'plans', 'proposals', 'programs', 'progress', 'certificates', 'communities', 'posts', 'comments', 'links', 'events', 'notifications', 'settings', 'awards', 'initiatives', 'initnotes', 'quizzes', 'quizkeys', 'answers', 'bulletins', 'reads', 'contribs', 'bank'];
 export const T = Object.fromEntries(TABLES.map(t => [t, new Map()]));
 T.profiles = new Map();
 export const S = { me: null, mode: null, ready: false };
@@ -80,6 +80,7 @@ function supa() {
     async del(t, id) { ok(await sb.from(t).delete().eq('id', id)); T[t].delete(id); reboard(t); },
     async profile(id, part) { ok(await sb.from('profiles').update(part).eq('id', id)); await people(); },
     people,
+    async bankUse(ids) { if (!ids.length) return; ok(await sb.rpc('bank_use', { ids })); ids.forEach(i => { const b = T.bank.get(i); if (b) b.uses = (b.uses || 0) + 1; }); },
     async achievements() { S.ach = ok(await sb.rpc('achievements')); },
     async upload(file, restricted) {
       if (file.size > 50 * 1048576) throw new Error(`حجم «${file.name}» أكبر من 50 م.ب. ارفعيه إلى يوتيوب أو Google Drive وضعي رابطه.`);
@@ -164,6 +165,7 @@ function preview(db, assets, downloads) {
     async del(t, id) { await db.doc(`${t}/${id}`).delete(); T[t].delete(id); ping(t); },
     async profile(id, part) { Object.assign(T.profiles.get(id), part); const p = T.profiles.get(id); p.name = [p.first, p.father, p.family].filter(Boolean).join(' '); },
     async people() {},
+    async bankUse(ids) { for (const i of ids) { const b = get('bank', i); if (b) await this.patch('bank', i, { uses: (b.uses || 0) + 1 }); } },
     async upload(file) { if (!assets) throw new Error('رفع الملفات غير متاح في هذه النسخة.'); const a = await assets.upload(file); return { key: a.id, name: file.name, type: file.type, size: file.size }; },
     async url(f) { return '/_blob/' + f.key; },
     async removeFile(f) { try { await assets?.delete(f.key); } catch { /* الملف محذوف مسبقًا */ } },
