@@ -100,7 +100,7 @@ $$ select p.id, p.email, p.phone from public.profiles p where p.id = auth.uid() 
 -- ───────────── جداول المنصة ─────────────
 do $$ declare t text; begin
   foreach t in array array['reports','swot','plans','proposals','programs','progress','certificates',
-                           'communities','posts','comments','links','events','notifications','settings','awards','initiatives','initnotes','quizzes','quizkeys','answers','bulletins','reads','contribs','bank'] loop
+                           'communities','posts','comments','links','events','notifications','settings','awards','initiatives','initnotes','quizzes','quizkeys','answers','bulletins','reads','contribs','bank','quotes'] loop
     execute format('create table if not exists public.%I (
       id text not null default gen_random_uuid()::text,
       school text not null default ''main'' references public.schools(id),
@@ -318,7 +318,7 @@ begin
 end $$;
 
 do $$ declare t text; begin
-  foreach t in array array['reports','swot','plans','proposals','programs','progress','certificates','communities','posts','comments','links','events','settings','awards','initiatives','initnotes','quizzes','quizkeys','answers','bulletins','reads','contribs','bank'] loop
+  foreach t in array array['reports','swot','plans','proposals','programs','progress','certificates','communities','posts','comments','links','events','settings','awards','initiatives','initnotes','quizzes','quizkeys','answers','bulletins','reads','contribs','bank','quotes'] loop
     execute format('drop trigger if exists z_stamp on public.%I', t);
     execute format('create trigger z_stamp before insert or update on public.%I for each row execute function private.stamp()', t);
   end loop;
@@ -405,6 +405,50 @@ begin
 end $$;
 revoke execute on function public.bank_use(text[]) from public, anon;
 grant execute on function public.bank_use(text[]) to authenticated;
+-- العبارة الملهمة: تكتبها مشرفات الدعم، وتُعرض واحدة كل يوم في الصفحة العامة بالدور (الأقدم عرضًا أولًا)
+create table if not exists private.quote_days (day date primary key, school text not null, id text not null);
+create or replace function public.is_owner() returns boolean language sql stable security definer set search_path = '' as
+$$ select exists (select 1 from public.profiles p join private.owner o on o.email = lower(p.email) where p.id = auth.uid() and p.role = 'supervisor') $$;
+drop policy if exists tenant on public.quotes;
+create policy r on public.quotes for select to authenticated using (public.my_role() = 'supervisor');
+create policy i on public.quotes for insert to authenticated with check (public.my_role() = 'supervisor' and owner = auth.uid() and char_length(data->>'text') between 10 and 180);
+create policy u on public.quotes for update to authenticated using (public.my_role() = 'supervisor' and (owner = auth.uid() or public.is_owner())) with check (char_length(data->>'text') between 10 and 180);
+create policy d on public.quotes for delete to authenticated using (public.my_role() = 'supervisor' and (owner = auth.uid() or public.is_owner()));
+-- إخفاء صاحبة المنصة لعبارة قرار لا تلغيه كاتبتها، ولا يُعدَّل نص غيرها
+create or replace function private.on_quote() returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  if auth.uid() is null then return new; end if;
+  if tg_op = 'INSERT' then new.data := new.data - 'hidden';
+  elsif old.owner is distinct from auth.uid() then new.data := old.data || jsonb_build_object('hidden', coalesce(new.data->'hidden','false'::jsonb));
+  elsif not public.is_owner() then new.data := (new.data - 'hidden') || jsonb_build_object('hidden', coalesce(old.data->'hidden','false'::jsonb)); end if;
+  return new;
+end $$;
+drop trigger if exists a_quote on public.quotes; create trigger a_quote before insert or update on public.quotes for each row execute function private.on_quote();
+create or replace function public.quote_today() returns table (id text, text text, author text)
+language plpgsql security definer set search_path = '' as $$
+#variable_conflict use_column
+declare d date := (now() at time zone 'Asia/Riyadh')::date; s text; k text;
+begin
+  for i in 1..2 loop
+    select q.school, q.id into s, k from private.quote_days x join public.quotes q on q.school = x.school and q.id = x.id join public.profiles p on p.id = q.owner
+      where x.day = d and coalesce(q.data->>'hidden','false') <> 'true' and p.role = 'supervisor';
+    exit when k is not null or i = 2;
+    perform pg_advisory_xact_lock(7140042);
+    select q.school, q.id into s, k from public.quotes q join public.profiles p on p.id = q.owner
+      where coalesce(q.data->>'hidden','false') <> 'true' and p.role = 'supervisor'
+        and not exists (select 1 from private.quote_days x join public.quotes z on z.school = x.school and z.id = x.id where x.day = d and coalesce(z.data->>'hidden','false') <> 'true')
+      order by (select max(x.day) from private.quote_days x where x.school = q.school and x.id = q.id and x.day < d) nulls first, q.created_at limit 1;
+    exit when k is null;
+    insert into private.quote_days values (d, s, k) on conflict (day) do update set school = excluded.school, id = excluded.id;
+    k := null;
+  end loop;
+  return query select q.id, q.data->>'text', p.name from public.quotes q join public.profiles p on p.id = q.owner where q.school = s and q.id = k;
+end $$;
+create or replace function public.quote_log() returns table (id text, day date) language sql stable security definer set search_path = '' as
+$$ select x.id, max(x.day) from private.quote_days x where public.my_role() = 'supervisor' group by x.id $$;
+revoke execute on function public.is_owner(), public.quote_log(), public.quote_today() from public, anon;
+grant execute on function public.is_owner(), public.quote_log() to authenticated;
+grant execute on function public.quote_today() to anon, authenticated;
 -- المكتبة الإثرائية (نشرات وقراءات موجهة): تنشرها المشرفة، وتسجل كل معلمة اطلاعها بنفسها
 create policy r on public.bulletins for select to authenticated using (public.is_member());
 create policy r on public.reads for select to authenticated using (public.is_member() and (owner = auth.uid() or public.my_role() in ('supervisor','principal')));
