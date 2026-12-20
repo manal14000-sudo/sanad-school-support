@@ -1,0 +1,78 @@
+// بوابة الدخول: ثلاث بطاقات، ثم تسجيل الدخول أو إنشاء حساب أو استعادة كلمة المرور
+import { h, raw, ic, put, $, $$, LOGO, field, readForm, sound, pref, setPref, isDark, toast } from './ui.js';
+import { S, api, arErr } from './store.js';
+import { SUBJECTS } from './data.js';
+export const SCENE = raw(`<svg class="scene" viewBox="0 0 1200 800" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><defs><linearGradient id="sk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#12304f"/><stop offset="1" stop-color="#0d7a60"/></linearGradient></defs><rect width="1200" height="800" fill="url(#sk)"/><g fill="none" stroke-linecap="round"><g stroke="#ffffff" stroke-opacity=".07" stroke-width="54"><path d="M60 860V470a540 540 0 0 1 1080 0v390"/></g><g stroke="#2bb5b8" stroke-opacity=".17" stroke-width="46"><path d="M185 860V500a415 415 0 0 1 830 0v360"/></g><g stroke="#5fe0c0" stroke-opacity=".14" stroke-width="38"><path d="M305 860V530a295 295 0 0 1 590 0v330"/></g><g stroke="#c9a24a" stroke-opacity=".2" stroke-width="10"><path d="M395 860V555a205 205 0 0 1 410 0v305"/></g></g><g fill="#f0cf85"><path d="m600 34 5 11 12 1-9 8 3 12-11-6-11 6 3-12-9-8 12-1z"/><circle cx="196" cy="120" r="3"/><circle cx="1010" cy="96" r="3.5"/><circle cx="1100" cy="250" r="2.5"/><circle cx="96" cy="290" r="2.5"/><circle cx="330" cy="62" r="2"/><circle cx="850" cy="52" r="2"/></g></svg>`.replace(/(\.\d)00/g, '$1'));
+export const ROLE = {
+  supervisor: ['دخول الإشراف التربوي', 'مشرفة الدعم المدرسي', 'shield', ''],
+  principal: ['دخول الإدارة المدرسية', 'مديرة المدرسة', 'school', 'p'],
+  teacher: ['دخول المعلمات', 'التدريب والتطوير', 'cap', 't'],
+};
+const COLOR = { supervisor: '#0f8a6d', principal: '#2a659f', teacher: '#946912' };
+let onEnter;
+const frame = body => {
+  put($('#root'), h`<div id="gate">${SCENE}<div class="gtop"><button class="icb" id="gs" aria-label="كتم الأصوات أو تشغيلها">${ic(pref.sound ? 'sound' : 'mute')}</button><button class="icb" id="gm" aria-label="تشغيل المؤثرات الحركية أو إيقافها" aria-pressed="${String(pref.motion)}">${ic('motion')}</button><button class="icb" id="gt" aria-label="تبديل الوضع الفاتح والداكن">${ic(isDark() ? 'sun' : 'moon')}</button></div><main class="gmain">${body}</main><footer class="gfoot">© ${new Date().getFullYear()} أ. منال محمود النمري — جميع الحقوق محفوظة</footer></div>`);
+  const re = (id, f) => { $(id).onclick = () => { f(); const b = $(id); put(b, ic(id === '#gs' ? (pref.sound ? 'sound' : 'mute') : id === '#gt' ? (isDark() ? 'sun' : 'moon') : 'motion')); sound(); }; };
+  re('#gs', () => setPref('sound', !pref.sound)); re('#gm', () => { setPref('motion', !pref.motion); toast(pref.motion ? 'المؤثرات الحركية مفعّلة' : 'أُوقفت المؤثرات الحركية'); }); re('#gt', () => setPref('theme', isDark() ? 'light' : 'dark'));
+};
+const brand = h`<div class="brand">${LOGO}<h1>سَنَد <span>| للدعم المدرسي</span></h1><p>من التشخيص إلى التحسين، ومن الدعم إلى التميز</p></div>`;
+export function gate(done) {
+  onEnter = done || onEnter;
+  frame(h`${brand}<div class="roles">${Object.entries(ROLE).map(([k, [a, b, i, c]]) => h`<button class="role ${c}" data-role="${k}"><span class="big">${ic(i)}</span><b>${a}</b><small>${b}</small><em>تسجيل الدخول ${ic('go')}</em></button>`)}</div>`);
+  $$('.role').forEach(b => { b.onclick = () => { sound('enter'); b.classList.add('go'); b.parentElement.classList.add('going'); setTimeout(() => S.mode === 'preview' ? preview(b.dataset.role) : signIn(b.dataset.role), pref.motion && !matchMedia('(prefers-reduced-motion:reduce)').matches ? 480 : 0); }; });
+}
+const who = (r, title, sub) => h`<div class="who"><span class="big" style="background:${COLOR[r]}">${ic(ROLE[r][2])}</span><div><h2>${title}</h2><span class="mut">${sub}</span></div></div>`;
+const PW = { minlength: 8, autocomplete: 'new-password' };
+const wirePw = () => $$('.auth input[type=password]').forEach(i => { const w = document.createElement('div'); w.className = 'pw'; i.replaceWith(w); w.append(i); const b = document.createElement('button'); b.type = 'button'; b.className = 'icb'; b.setAttribute('aria-label', 'إظهار كلمة المرور أو إخفاؤها'); put(b, ic('eye')); b.onclick = () => { i.type = i.type === 'password' ? 'text' : 'password'; }; w.append(b); });
+function submit(fn, busy) {
+  wirePw(); const f = $('.auth form'), er = $('.err', f), b = $('[type=submit]', f); ($('input', f))?.focus();
+  f.onsubmit = async e => {
+    e.preventDefault(); sound(); er.hidden = true; const bad = [...f.elements].find(x => x.willValidate && !x.checkValidity());
+    const say = m => { er.hidden = false; er.textContent = m; sound('err'); };
+    if (bad) { const l = f.querySelector(`label[for="${bad.id}"]`)?.textContent.replace('*', '').trim(); bad.focus(); return say(bad.dataset.msg || (bad.validity.valueMissing ? `أكملي حقل «${l}».` : `تأكدي من صحة «${l}».`)); }
+    const t = b.textContent; b.disabled = true; b.textContent = busy;
+    try { await fn(readForm(f)); } catch (x) { console.error(x); say(arErr(x)); } finally { b.disabled = false; b.textContent = t; }
+  };
+}
+const links = (...l) => { l.forEach(([id, f]) => { $('#' + id).onclick = () => { sound(); f(); }; }); };
+const EM = { k: 'email', label: 'البريد الإلكتروني', type: 'email', req: 1, full: 1, id: 'a-email', attr: { autocomplete: 'email', dir: 'ltr', inputmode: 'email' } };
+
+function signIn(r) {
+  frame(h`<section class="auth">${who(r, ROLE[r][0], ROLE[r][1])}<form class="form" novalidate>${field(EM)}${field({ k: 'password', label: 'كلمة المرور', type: 'password', req: 1, full: 1, id: 'a-pass', attr: { autocomplete: 'current-password', dir: 'ltr' } })}<div class="err full" role="alert" hidden></div><button class="btn full" type="submit">دخول</button></form>
+  <div class="row"><button class="lnk" id="l-forgot">نسيت كلمة المرور؟</button>${r === 'supervisor' ? '' : h`<button class="lnk" id="l-new">إنشاء حساب جديد</button>`}<button class="lnk sp" id="l-back">رجوع</button></div></section>`);
+  submit(async v => {
+    const me = await api.signIn(v.email, v.password); if (['pending', 'disabled'].includes(me.role)) return waiting(me);
+    if (me.role !== r) toast(`حسابك مسجل بصفة ${ROLE[me.role][1]}، وفُتحت لك لوحتك.`); sound('enter'); onEnter();
+  }, 'جارٍ التحقق…');
+  links(['l-forgot', () => forgot(r)], ['l-back', () => gate()]); if ($('#l-new')) links(['l-new', () => signUp(r)]);
+}
+function signUp(r) {
+  const n = (k, label, id) => field({ k, label, req: 1, id, attr: { maxlength: 40, autocomplete: { first: 'given-name', father: 'additional-name', family: 'family-name' }[k] } });
+  frame(h`<section class="auth">${who(r, 'إنشاء حساب جديد', ROLE[r][1])}<form class="form" novalidate>${n('first', 'الاسم الأول', 'u-first')}${n('father', 'اسم الأب', 'u-father')}${n('family', 'اللقب (العائلة)', 'u-family')}${r === 'teacher' ? field({ k: 'subject', label: 'التخصص', type: 'select', req: 1, id: 'u-sub', empty: 'اختاري التخصص', options: SUBJECTS }) : ''}${field({ k: 'phone', label: 'رقم الجوال', type: 'tel', req: 1, id: 'u-phone', ph: '05xxxxxxxx', attr: { pattern: '05[0-9]{8}', dir: 'ltr', inputmode: 'numeric', autocomplete: 'tel', maxlength: 10, 'data-msg': 'اكتبي رقم الجوال بعشرة أرقام يبدأ بـ 05.' } })}${field({ ...EM, full: r !== 'teacher' })}${field({ k: 'password', label: 'كلمة المرور', type: 'password', req: 1, id: 'u-p1', attr: { ...PW, dir: 'ltr', pattern: '(?=.*[A-Za-z\u0600-\u06ff])(?=.*[0-9]).{8,}', 'data-msg': 'كلمة المرور: ثمانية أحرف على الأقل تجمع حروفًا وأرقامًا.' }, hint: 'ثمانية أحرف على الأقل، حروف وأرقام' })}${field({ k: 'again', label: 'تأكيد كلمة المرور', type: 'password', req: 1, id: 'u-p2', attr: { ...PW, dir: 'ltr' } })}${field({ k: 'ok', label: 'أوافق على استخدام بياناتي داخل المنصة لأغراض العمل المدرسي فقط. يظهر جوالي وبريدي لمشرفة الدعم دون غيرها.', type: 'checkbox', id: 'u-ok' })}<div class="err full" role="alert" hidden></div><button class="btn full" type="submit">إنشاء الحساب</button></form><div class="row"><button class="lnk" id="l-in">لدي حساب</button><button class="lnk sp" id="l-back">رجوع</button></div></section>`);
+  submit(async v => {
+    if (v.password !== v.again) throw new Error('كلمتا المرور غير متطابقتين.'); if (!v.ok) throw new Error('فضلًا وافقي على استخدام البيانات لإكمال التسجيل.');
+    const x = await api.signUp({ ...v, requested: r }); sound('done');
+    note(r, 'تم إنشاء حسابك', h`${x.needsConfirm ? h`أرسلنا رسالة تأكيد إلى <b class="ltr">${v.email}</b>. افتحيها واضغطي رابط التأكيد، ثم سجّلي الدخول. ` : ''}بعد ذلك تعتمد مشرفة الدعم حسابك وتفتح لك الصلاحية.`);
+  }, 'جارٍ إنشاء الحساب…'); links(['l-in', () => signIn(r)], ['l-back', () => gate()]);
+}
+function forgot(r) {
+  frame(h`<section class="auth">${who(r, 'استعادة كلمة المرور', 'نرسل لك رابطًا لتعيين كلمة مرور جديدة')}<form class="form" novalidate>${field(EM)}<div class="err full" role="alert" hidden></div><button class="btn full" type="submit">إرسال الرابط</button></form><button class="lnk" id="l-back">رجوع إلى تسجيل الدخول</button></section>`);
+  submit(async v => { await api.forgot(v.email); note(r, 'راجعي بريدك', h`إذا كان <b class="ltr">${v.email}</b> مسجلًا لدينا فستصلك رسالة فيها رابط تعيين كلمة مرور جديدة. راجعي البريد غير المرغوب فيه إن لم تجديها.`); }, 'جارٍ الإرسال…'); links(['l-back', () => signIn(r)]);
+}
+export function recovery(done) {
+  onEnter = done || onEnter;
+  frame(h`<section class="auth">${who('teacher', 'كلمة مرور جديدة', 'اختاري كلمة مرور لم تستخدميها من قبل')}<form class="form" novalidate>${field({ k: 'password', label: 'كلمة المرور الجديدة', type: 'password', req: 1, full: 1, id: 'n-p1', attr: { ...PW, dir: 'ltr', pattern: '(?=.*[A-Za-z\u0600-\u06ff])(?=.*[0-9]).{8,}', 'data-msg': 'كلمة المرور: ثمانية أحرف على الأقل تجمع حروفًا وأرقامًا.' } })}${field({ k: 'again', label: 'تأكيد كلمة المرور', type: 'password', req: 1, full: 1, id: 'n-p2', attr: { ...PW, dir: 'ltr' } })}<div class="err full" role="alert" hidden></div><button class="btn full" type="submit">حفظ كلمة المرور</button></form></section>`);
+  submit(async v => { if (v.password !== v.again) throw new Error('كلمتا المرور غير متطابقتين.'); await api.setPassword(v.password); toast('تم تغيير كلمة المرور. سجّلي الدخول بها.'); await api.signOut(); history.replaceState(null, '', location.pathname); gate(); }, 'جارٍ الحفظ…');
+}
+const note = (r, t, x) => { frame(h`<section class="auth">${who(r, t, ROLE[r][1])}<p class="okm">${x}</p><button class="btn" id="l-ok">العودة إلى تسجيل الدخول</button></section>`); links(['l-ok', () => signIn(r)]); };
+export function waiting(me) {
+  const off = me.role === 'disabled'; frame(h`<section class="auth">${who(me.requested === 'principal' ? 'principal' : 'teacher', off ? 'الحساب موقوف' : 'حسابك بانتظار الاعتماد', me.name || '')}<p>${off ? 'تواصلي مع مشرفة الدعم المدرسي لإعادة التفعيل.' : 'وصل طلبك إلى مشرفة الدعم المدرسي. ستُفتح لك المنصة فور اعتماد حسابك.'}</p><div class="row"><button class="btn" id="l-try">تحديث الحالة</button><button class="btn ghost" id="l-out">تسجيل الخروج</button></div></section>`);
+  links(['l-try', async () => { const m = await api.session(); if (m && !['pending', 'disabled'].includes(m.role)) onEnter(); else toast('ما زال الطلب بانتظار الاعتماد', 'bad'); }], ['l-out', async () => { await api.signOut(); gate(); }]);
+}
+async function preview(r) {
+  frame(h`<section class="auth">${who(r, ROLE[r][0], ROLE[r][1])}<p class="okm">تم التحقق من حساب المالكة: أ. منال محمود النمري</p><p class="mut" id="pvs">جارٍ تجهيز لوحتك…</p></section>`);
+  try { await Promise.all([api.enter(r), new Promise(x => setTimeout(x, 500))]); sound('enter'); onEnter(); } catch (e) { $('#pvs').textContent = arErr(e); }
+}
+export function closed(kind) {
+  frame(h`${brand}<section class="auth"><h2>${kind === 'setup' ? 'بقيت خطوة واحدة: ربط قاعدة البيانات' : 'هذه نسخة خاصة'}</h2><p>${kind === 'setup' ? h`ضعي رابط مشروع Supabase والمفتاح العام في الملف <b class="ltr">js/config.js</b> وفق «دليل التشغيل»، ثم أعيدي تحميل الصفحة.` : 'هذه نسخة معاينة خاصة بمالكة المنصة أ. منال محمود النمري. الدخول للمعلمات والمديرة من الموقع الرسمي للمنصة.'}</p></section>`);
+}

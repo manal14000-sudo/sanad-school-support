@@ -1,0 +1,99 @@
+// الهيكل العام: القائمة الجانبية لكل دور، التنقل، الإشعارات، البحث
+import { h, raw, ic, put, $, $$, LOGO, sound, pref, setPref, applyPrefs, isDark, animate, modal, modalOpen, fail, ago, openFile, toast } from './ui.js';
+import { S, T, all, api, boot, onChange, can, school, get } from './store.js';
+import { ROLES, levelOf } from './data.js';
+import { gate, recovery, waiting, closed, ROLE } from './gate.js';
+import * as home from './views/home.js'; import * as reports from './views/reports.js'; import * as plans from './views/plans.js'; import * as community from './views/community.js'; import * as training from './views/training.js'; import * as admin from './views/admin.js';
+
+const V = { ...home.views, ...reports.views, ...plans.views, ...community.views, ...training.views, ...admin.views };
+const A = { openFile: e => openFile(e.dataset.id), ...home.acts, ...reports.acts, ...plans.acts, ...community.acts, ...training.acts, ...admin.acts };
+const pend = () => all('proposals').concat(all('programs')).filter(p => p.status === (can('principal') ? 'submitted' : 'forwarded')).length;
+const NAV = {
+  home: ['لوحة التحكم', 'home'], reports: ['تقارير التقويم', 'chart'], swot: ['تحليل سوات', 'grid'], 'build-improve': ['إعداد خطة التحسين', 'edit'], 'build-support': ['إعداد خطة الدعم', 'support'],
+  plans: ['استعراض الخطط', 'docs'], proposals: ['مقترحات المعلمات', 'bulb'], training: ['التدريب غير المتزامن', 'play'], communities: ['مجتمعات التعلم المهنية', 'users'], links: ['المواقع الإثرائية', 'link'], calendar: ['التقويم الدراسي', 'cal'], members: ['المستخدمات والصلاحيات', 'lock'], prefs: ['الحساب والتفضيلات', 'gear'],
+};
+const MENU = {
+  supervisor: [['المتابعة', 'home', 'reports', 'swot'], ['التخطيط', 'build-improve', 'build-support', 'plans', 'proposals'], ['التطوير المهني', 'training', 'communities', 'links'], ['التنظيم', 'calendar', 'members', 'prefs']],
+  principal: [['متابعة الأداء', 'home', 'reports', 'swot'], ['الخطط والمقترحات', 'plans', 'proposals'], ['التطوير المهني', 'training', 'communities', 'links'], ['التنظيم', 'calendar', 'prefs']],
+  teacher: [['يومي', 'home', 'calendar'], ['تطوري المهني', 'training', 'communities', 'links'], ['مشاركتي في التحسين', 'proposals', 'plans', 'swot', 'reports'], ['حسابي', 'prefs']],
+};
+const LABEL = { teacher: { home: 'صفحتي', proposals: 'مقترحاتي' }, principal: { proposals: 'مراجعة المقترحات', home: 'لوحة المدرسة' } };
+const allowed = r => MENU[S.me.role].some(g => g.slice(1).includes(r));
+const route = () => { const r = location.hash.slice(1); return S.me && allowed(r) ? r : 'home'; };
+const label = r => LABEL[S.me.role]?.[r] || NAV[r][0];
+const notes = () => all('notifications').filter(n => n.to === S.me.id || n.to === 'role:' + S.me.role).sort((a, b) => (b.created || '').localeCompare(a.created || ''));
+const seenKey = () => 'sanad-seen-' + S.me.id;
+const seen = () => { const l = (() => { try { return localStorage.getItem(seenKey()) || ''; } catch { return ''; } })(); const s = S.me.seen_at || ''; return l > s ? l : s; };
+
+function shell() {
+  const me = S.me, pv = S.mode === 'preview';
+  put($('#root'), h`<div id="app"><aside id="side" aria-label="القائمة الرئيسية"><div class="sb">${LOGO}<div><b>سَنَد</b><small>للدعم المدرسي</small></div></div><nav>${MENU[me.role].map(([t, ...rs]) => h`<h2>${t}</h2>${rs.map(r => h`<a href="#${r}" data-r="${r}"><span class="ib">${ic(NAV[r][1])}</span>${label(r)}<span class="bdg" data-b="${r}" hidden></span></a>`)}`)}</nav><div class="cr">${school().name || ''}<br>© أ. منال محمود النمري<br>جميع الحقوق محفوظة</div></aside>
+  <div><div id="top"><button class="icb burger" data-act="menu" aria-label="فتح القائمة">${ic('menu')}</button><button class="find" data-act="find">${ic('search')}ابحثي في المنصة</button><span class="sp"></span><button class="icb" data-act="sound" aria-label="كتم الأصوات أو تشغيلها">${ic(pref.sound ? 'sound' : 'mute')}</button><button class="icb" data-act="theme" aria-label="تبديل الوضع الفاتح والداكن">${ic(isDark() ? 'sun' : 'moon')}</button><button class="icb" data-act="bell" aria-label="الإشعارات" aria-expanded="false">${ic('bell')}<span class="bdg" id="nb" hidden></span></button><button class="me" data-act="goPrefs" aria-label="حسابي"><span class="av ${me.role}">${(me.first || me.name || '؟')[0]}</span><span><b>${me.name}</b><small>${ROLES[me.role]}</small></span></button><button class="icb" data-act="logout" aria-label="تسجيل الخروج">${ic('out')}</button></div>
+  ${pv ? h`<div class="pv"><b>نسخة معاينة</b><span>جرّبي المنصة بعيون كل دور:</span><span class="seg">${Object.keys(ROLE).map(r => h`<button data-act="asRole" data-id="${r}" aria-pressed="${String(r === me.role)}">${{ supervisor: 'المشرفة', principal: 'المديرة', teacher: 'المعلمة' }[r]}</button>`)}</span></div>` : ''}
+  <main id="view" tabindex="-1"></main></div></div>`);
+  render(true);
+}
+let cur = '', dirty = false;
+export function render(nav) {
+  if (!S.me || !$('#view')) return; const r = route(), v = $('#view'), moved = nav || r !== cur;
+  if (!moved && (modalOpen() || V[r].lock?.() || (v.contains(document.activeElement) && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)))) { dirty = true; badges(); return; }
+  dirty = false; const old = cur; cur = r; if (moved && old) V[old]?.leave?.(); const y = scrollY;
+  const f = document.activeElement?.closest?.('[data-act]'), fk = f && v.contains(f) && [f.dataset.act, f.dataset.id, f.dataset.v];
+  try { put(v, V[r].html()); } catch (e) { console.error(e); put(v, h`<div class="err">تعذر عرض هذه الصفحة. أعيدي التحميل، وإن تكرر الأمر فأخبري مشرفة الدعم.</div>`); }
+  v.classList.toggle('enter', !!moved); if (moved) { scrollTo(0, 0); setTimeout(() => v.classList.remove('enter'), 900); animate(v); document.title = `${label(r)} | سَنَد`; } else { scrollTo(0, y); if (fk) $$('[data-act]', v).find(b => b.dataset.act === fk[0] && b.dataset.id === fk[1] && b.dataset.v === fk[2])?.focus({ preventScroll: true }); }
+  V[r].ready?.(v); $$('#side a').forEach(a => a.toggleAttribute('aria-current', a.dataset.r === r)); $('#side').classList.remove('open'); badges();
+  $$('table.stack', v).forEach(t => { const hs = [...t.tHead.rows[0].cells].map(c => c.textContent.trim()); for (const tr of t.tBodies[0].rows) [...tr.cells].forEach((c, i) => { c.dataset.l = hs[i] || ''; }); });
+}
+function badges() {
+  const set = (r, n) => { const b = $(`[data-b="${r}"]`); if (b) { b.hidden = !n; b.textContent = n; } };
+  if (can('supervisor', 'principal')) set('proposals', pend()); if (can('teacher')) set('proposals', all('proposals').filter(p => p.owner === S.me.id && p.status === 'returned').length);
+  set('members', can('supervisor') ? all('profiles').filter(p => p.role === 'pending').length : 0);
+  const s = seen(), n = notes().filter(x => (x.created || '') > s).length, b = $('#nb'); if (b) { b.hidden = !n; b.textContent = n; }
+}
+Object.assign(A, {
+  rerender: () => render(),
+  menu: () => { $('#side').classList.add('open'); $('#side a')?.focus(); },
+  goPrefs: () => { location.hash = 'prefs'; },
+  sound: e => { setPref('sound', !pref.sound); put(e, ic(pref.sound ? 'sound' : 'mute')); sound(); },
+  theme: e => { setPref('theme', isDark() ? 'light' : 'dark'); put(e, ic(isDark() ? 'sun' : 'moon')); },
+  logout: async () => { await api.signOut(); cur = ''; history.replaceState(null, '', location.pathname + location.search); gate(start); },
+  asRole: async e => { await api.enter(e.dataset.id); sound('enter'); cur = ''; shell(); },
+  bell: e => {
+    const p = $('.pop'); if (p) { p.remove(); e.setAttribute('aria-expanded', 'false'); return; } const s = seen(), L = notes().slice(0, 30), d = document.createElement('div'); d.className = 'pop';
+    put(d, L.length ? L.map(n => h`<a href="#${n.route}" class="${(n.created || '') > s ? 'new' : ''}">${n.text}<small>${ago(n.created)}</small></a>`) : h`<div class="empty">${ic('bell')}<h3>لا إشعارات بعد</h3><p>تصلك هنا مستجدات المقترحات والخطط والتدريب.</p></div>`);
+    $('#top').append(d); e.setAttribute('aria-expanded', 'true'); const now = new Date().toISOString(); try { localStorage.setItem(seenKey(), now); } catch { /* اختياري */ } S.me.seen_at = now; if (S.mode === 'hosted') api.profile(S.me.id, { seen_at: now }).catch(() => {}); badges();
+  },
+  find: () => {
+    const m = modal('البحث في المنصة', h`<input id="q" type="search" placeholder="اكتبي كلمة: القراءة، الرخصة، نافس…" aria-label="كلمة البحث"><div id="qr" class="list" style="margin-top:14px"></div>`, { wide: true });
+    const ix = [...all('reports').flatMap(r => r.rows.map(x => [x.text, `${r.title}، ${x.score}%`, 'reports', 'chart'])), ...all('swot').map(x => [x.text, 'تحليل سوات', 'swot', 'grid']), ...all('plans').flatMap(p => [[p.title, 'خطة', 'plans', 'docs'], ...(p.items || []).map(i => [i.action, p.title, 'plans', 'docs'])]), ...all('proposals').map(x => [x.title + ' ' + (x.details || ''), 'مقترح', 'proposals', 'bulb']), ...all('programs').map(x => [x.title + ' ' + (x.desc || ''), 'برنامج تدريبي', 'training', 'play']), ...all('posts').map(x => [x.text, 'مناقشة: ' + (get('communities', x.community)?.name || ''), 'communities', 'chat']), ...all('links').map(x => [x.title + ' ' + (x.desc || ''), 'موقع إثرائي', 'links', 'link']), ...all('events').map(x => [x.title, 'التقويم الدراسي', 'calendar', 'cal'])];
+    const nz = s => (s || '').replace(/[\u064b-\u0652]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').toLowerCase();
+    const go = () => { const q = nz($('#q').value.trim()); const R = q.length < 2 ? [] : ix.filter(x => q.split(/\s+/).every(w => nz(x[0]).includes(w))).slice(0, 40); put($('#qr'), q.length < 2 ? '' : R.length ? R.map(x => h`<a class="filec" href="#${x[2]}">${ic(x[3])}<span><b>${x[0]}</b><small>${x[1]}</small></span></a>`) : h`<p class="mut">لا نتائج لهذه الكلمة. جرّبي كلمة أقصر.</p>`); };
+    $('#q').oninput = go; m.el.addEventListener('click', e => { if (e.target.closest('a')) m.close(); });
+  },
+});
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-act]'); if (!e.target.closest('.pop,[data-act=bell]')) $('.pop')?.remove(); if (innerWidth <= 1080 && !e.target.closest('#side,[data-act=menu]')) $('#side')?.classList.remove('open');
+  if (b || e.target.closest('a,.btn,.icb,.pk')) sound(); if (e.target.closest('.pop a')) $('.pop')?.remove();
+  if (!b || b.disabled || !A[b.dataset.act]) return; try { await A[b.dataset.act](b, e); } catch (x) { fail(x); }
+});
+document.addEventListener('change', async e => { const b = e.target.closest('[data-ch]'); if (b && A[b.dataset.ch]) try { await A[b.dataset.ch](b, e); } catch (x) { fail(x); } });
+document.addEventListener('submit', async e => { const b = e.target.closest('[data-sub]'); if (!b) return; e.preventDefault(); sound(); const s = $('[type=submit]', b); if (s) s.disabled = true; try { await A[b.dataset.sub](b); } catch (x) { fail(x); } finally { if (s) s.disabled = false; } });
+document.addEventListener('focusout', () => setTimeout(() => { if (dirty && !modalOpen()) render(); }, 250));
+const tip = $('#tip');
+document.addEventListener('pointermove', e => { const t = e.target.closest?.('[data-tip]'); if (!t) { tip.hidden = true; return; } tip.hidden = false; tip.textContent = t.dataset.tip; tip.style.left = Math.max(8, Math.min(innerWidth - tip.offsetWidth - 8, e.clientX - tip.offsetWidth / 2)) + 'px'; tip.style.top = Math.max(8, e.clientY - tip.offsetHeight - 14) + 'px'; });
+document.addEventListener('focusin', e => { const t = e.target.closest?.('[data-tip]'); if (!t || !t.matches(':focus-visible')) return; const r = t.getBoundingClientRect(); tip.hidden = false; tip.textContent = t.dataset.tip; tip.style.left = Math.max(8, r.left) + 'px'; tip.style.top = Math.max(8, r.top - tip.offsetHeight - 6) + 'px'; });
+addEventListener('hashchange', () => { if (S.me && $('#view')) { render(); $('#view').focus({ preventScroll: true }); } });
+addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key === 'k' && $('#view') && !modalOpen()) { e.preventDefault(); A.find(); } });
+onChange(() => render());
+function start() { cur = ''; shell(); }
+addEventListener('sanad:render', () => render()); // تطلبه الصفحات بعد تغيير حالة العرض
+applyPrefs();
+(async () => {
+  try {
+    const me = await boot();
+    if (S.mode === 'setup' || S.mode === 'closed') return closed(S.mode);
+    api.onRecovery(() => recovery(start));
+    if (S.mode === 'hosted' && /type=recovery/.test(location.hash + location.search)) return recovery(start);
+    if (me) return ['pending', 'disabled'].includes(me.role) ? waiting(me) : start(); gate(start);
+  } catch (e) { console.error(e); gate(start); fail(e); }
+})();
