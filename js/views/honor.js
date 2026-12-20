@@ -1,5 +1,5 @@
 // التعزيز: رحلة المعلمة (غرسة تنمو)، لوحة التميز، التكريم، والترحيب بالاسم
-import { h, raw, ic, $, tag, btn, bar, empty, head, formBox, confirmBox, toast, ago, fmt, cnt, celebrate, pref, sound, put, animate } from '../ui.js';
+import { h, raw, ic, $, tag, btn, bar, empty, head, formBox, confirmBox, toast, ago, fmt, cnt, celebrate, pref, sound, put, animate, greet } from '../ui.js';
 import { all, get, can, S, api, mine, school } from '../store.js';
 import { thanks } from '../pdf.js';
 import { refresh } from './home.js';
@@ -76,10 +76,10 @@ export const honorStrip = () => { const a = awards()[0], B = board('month').slic
 // الترحيب بالاسم: مرة عند الدخول، ومرة في كل يوم جديد
 export function welcome(force) {
   const key = 'sanad-hi-' + S.me.id, d = new Date().toDateString(); try { if (!force && localStorage.getItem(key) === d) return; localStorage.setItem(key, d); } catch { /* اختياري */ }
-  const hr = new Date().getHours(), me = S.me, T = can('teacher'), r = T ? myRow() : null, A = T ? awards().find(a => a.to === me.id) : null, fresh = A && Date.now() - new Date(A.created) < 7 * 864e5, st = r ? stageOf(r.points) : 2;
+  const me = S.me, T = can('teacher'), r = T ? myRow() : null, A = T ? awards().find(a => a.to === me.id) : null, fresh = A && Date.now() - new Date(A.created) < 7 * 864e5, st = r ? stageOf(r.points) : 2;
   const msg = T ? (fresh ? `${AW[A.kind][0]} من أ. ${A.author}: «${A.text}»` : r.points ? nextLine(r.points) : 'غرستك بذرة اليوم، وأول مشاركة تجعلها تنمو') : can('principal') ? 'بمتابعتك ينمو أثر المدرسة كل يوم' : 'من التشخيص إلى التحسين، ومن الدعم إلى التميز';
   const w = document.createElement('div'); w.className = 'hi'; w.setAttribute('role', 'dialog'); w.setAttribute('aria-label', 'ترحيب');
-  put(w, h`<div>${plant(st, 150)}<h2>${hr >= 4 && hr < 12 ? 'صباح الخير' : 'مساء الخير'} يا أ. ${me.first}</h2><p>${msg}</p><button class="btn gold">هيا نبدأ</button></div>`);
+  put(w, h`<div>${plant(st, 150)}<h2>${greet()} يا أ. ${me.first}</h2><p>${msg}</p><button class="btn gold">هيا نبدأ</button></div>`);
   const x = () => { w.classList.add('bye'); setTimeout(() => w.remove(), 350); removeEventListener('keydown', k); }, k = e => e.key === 'Escape' && x(); w.onclick = x; addEventListener('keydown', k); document.body.append(w); $('button', w).focus({ preventScroll: true }); if (fresh) celebrate(); setTimeout(() => w.isConnected && x(), 7000);
 }
 // احتفال عند الانتقال إلى مرحلة جديدة

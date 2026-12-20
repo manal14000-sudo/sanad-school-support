@@ -1,5 +1,5 @@
 // لوحات التحكم: لوحة مستقلة لكل دور
-import { h, raw, ic, ring, chip, tag, btn, bar, empty, pc, left, days, diff, fmtS, fmt, hij, wd, ago, modal, cnt } from '../ui.js';
+import { h, raw, ic, ring, chip, tag, btn, bar, empty, pc, left, days, diff, fmtS, fmt, hij, wd, ago, modal, cnt, greet } from '../ui.js';
 import { all, get, can, S, mine, school } from '../store.js';
 import { AREAS, LEVELS, levelOf, SOURCES, FLOW, PLAN, areaName, areaRank, nextTarget } from '../data.js';
 import { SCENE } from '../gate.js';
@@ -74,13 +74,13 @@ const rings = () => { const x = latest('external'), s = latest('self'); return x
 const gaps = () => pairs().filter(p => p.main < 90).length;
 const exec = () => { const a = all('plans').filter(p => p.status === 'published').map(planPct).filter(v => v != null); return a.length ? Math.round(avg(a)) : null; };
 const prog = () => { const G = all('programs').filter(p => p.status === 'approved'), t = teachers(); return G.length && t.length ? Math.round(avg(t.flatMap(x => G.map(g => progOf(g.id, x.id))))) : null; };
-const supervisor = () => h`${hero(`أهلًا أ. ${S.me.first}`, h`${dateLine()}<br>${school().name || ''}`, rings())}
+const supervisor = () => h`${hero(`${greet()} أ. ${S.me.first}`, h`${dateLine()}<br>${school().name || ''}`, rings())}
  <section class="kp">${kpi(gaps(), 'المؤشرات دون حد التميز', 'alert', 'reports')}${kpi(exec(), 'متوسط تنفيذ الخطط المنشورة', 'plan', 'plans', '%')}${kpi(prog(), 'متوسط إنجاز التدريب', 'play', 'training', '%')}${kpi(all('proposals').filter(p => p.status === 'approved').length, 'مقترحات معتمدة من المعلمات', 'bulb', 'proposals')}</section>${queue()}${iniStrip()}${honorStrip()}${analytics()}${strengths()}${nafs()}${execution()}${trainingBoard()}${starsBoard()}`;
-const principal = () => h`${hero(school().name || 'لوحة المدرسة', h`أهلًا أ. ${S.me.first}<br>${dateLine()}`, rings())}${queue()}
+const principal = () => h`${hero(school().name || 'لوحة المدرسة', h`${greet()} أ. ${S.me.first}<br>${dateLine()}`, rings())}${queue()}
  <section class="kp">${kpi(exec(), 'متوسط تنفيذ الخطط', 'plan', 'plans', '%')}${kpi(gaps(), 'المؤشرات دون حد التميز', 'alert', 'reports')}${kpi(teachers().length, 'معلمات مسجلات', 'users', 'communities')}${kpi(prog(), 'متوسط إنجاز التدريب', 'play', 'training', '%')}</section>${iniStrip()}${honorStrip()}${execution()}${strengths()}${analytics()}${nafs()}${trainingBoard()}${starsBoard()}`;
 function teacher() {
   const G = all('programs').filter(p => p.status === 'approved'), me = S.me.id, next = G.map(g => ({ g, p: progOf(g.id, me) })).sort((a, b) => (a.p >= 95) - (b.p >= 95) || b.p - a.p), mn = all('proposals').filter(mine), ps = all('posts').sort((a, b) => b.created.localeCompare(a.created)).slice(0, 4), pr = pairs().filter(p => p.main < 90).sort((a, b) => a.main - b.main).slice(0, 4), certs = all('certificates').filter(mine).length, contrib = mn.length + all('posts').filter(mine).length + all('links').filter(mine).length;
-  return h`${hero(`أهلًا أ. ${S.me.first}، يومك مثمر`, dateLine(), G.length ? [ring(Math.round(avg(next.map(n => n.p))), 'إنجازي في التدريب', 'إنجازي في التدريب', 120)] : null)}${journeyCard()}${starsCard()}${iniInvite()}${honorStrip()}
+  return h`${hero(`${greet()} أ. ${S.me.first}`, dateLine(), G.length ? [ring(Math.round(avg(next.map(n => n.p))), 'إنجازي في التدريب', 'إنجازي في التدريب', 120)] : null)}${journeyCard()}${starsCard()}${iniInvite()}${honorStrip()}
   <section class="kp">${kpi(contrib, 'مشاركاتي في المنصة', 'chat', 'communities')}${kpi(mn.filter(p => p.status === 'approved').length, 'مقترحاتي المعتمدة', 'bulb', 'proposals')}${kpi(certs, 'شهاداتي', 'award', 'training')}${kpi(G.length, 'برامج تدريبية متاحة', 'play', 'training')}</section>
   <section class="g2"><div class="card"><header>${ic('play')}<h2>واصلي التعلم</h2></header>${next.length ? next.slice(0, 3).map(({ g, p }) => h`<a href="#training" data-act="openProgram" data-id="${g.id}" class="pk" style="color:inherit;text-decoration:none"><span><b>${g.title}</b>${bar(p)}<small>${p ? `أنجزتِ ${p}%` : 'لم تبدئي بعد'}</small></span>${ic('go')}</a>`) : h`<p class="mut">ستظهر البرامج هنا فور نشرها.</p>`}</div>
   <div class="card"><header>${ic('bulb')}<h2>مقترحاتي</h2><span class="sp">${btn('newProposal', 'مقترح جديد', 'plus', { cls: 'mini' })}</span></header>${mn.length ? mn.slice(0, 4).map(p => h`<a href="#proposals" class="pk" style="color:inherit;text-decoration:none"><span>${p.title}<small>${ago(p.updated)}</small></span>${tag(...FLOW[p.status])}</a>`) : h`<p class="mut">فكرتك قد تصبح جزءًا من خطة المدرسة. قدّميها وتابعي اعتمادها خطوة بخطوة.</p>`}</div></section>
