@@ -104,3 +104,13 @@ applyPrefs();
     if (me) { if (['pending', 'disabled'].includes(me.role)) return waiting(me); cur = ''; shell(); honorV.checkStage(); return honorV.welcome(); } gate(start);
   } catch (e) { console.error(e); gate(start); fail(e); }
 })();
+// صفحة مفتوحة منذ ما قبل التحديث: تنبيه بزر واحد، ولا تُعاد الصفحة تلقائيًا حتى لا يضيع ما يُكتب
+const VER = document.querySelector('script[type=module][src*="?v="]')?.src.split('?v=')[1];
+let asked = 0;
+async function fresh() {
+  if (!VER || $('#upd') || document.hidden || Date.now() - asked < 60000) return; asked = Date.now();
+  try { const v = /main\.js\?v=(\w+)/.exec(await (await fetch('./?t=' + asked, { cache: 'no-store' })).text())?.[1]; if (!v || v === VER) return; } catch { return; }
+  const d = document.createElement('div'); d.id = 'upd'; d.setAttribute('role', 'status'); put(d, h`<span><b>نزل تحديث جديد للمنصة</b><small>احفظي ما تعملين عليه ثم اضغطي تحديث</small></span><button class="btn gold mini">تحديث الآن</button>`); document.body.append(d);
+  $('button', d).onclick = () => { location.replace(location.pathname + '?n=' + Date.now() + location.hash); };
+}
+setInterval(fresh, 180000); addEventListener('focus', fresh); document.addEventListener('visibilitychange', fresh);
