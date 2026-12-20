@@ -317,3 +317,10 @@ export function suggest(text, score, planType) {
     return { n: i, resp: RESP[r], action: fill(a), evidence: fill(e), measure: `تغيّر ${t.e}`, impact: weak ? `رفع مستوى ${t.f} وسد الفجوة عن المستوى المستهدف` : `استدامة التميز في ${t.f} ونقل الأثر` };
   });
 }
+
+// نافس: الصفوف المختبرة حسب المرحلة، وموادها ومجالاتها الفرعية
+export const GRADES = [['الثالث', 'الابتدائية: الصف الثالث'], ['السادس', 'الابتدائية: الصف السادس'], ['الثالث المتوسط', 'المتوسطة: الصف الثالث']];
+export const gradeName = g => GRADES.find(x => x[0] === g)?.[1] || g || '';
+export const NAFS = { 'القراءة': ['استيعاب المقروء', 'دلالات الألفاظ'], 'الرياضيات': ['الأعداد والعمليات عليها', 'الهندسة والقياس', 'البيانات والاحتمالات', 'الجبر'], 'العلوم': ['علوم الحياة', 'علم الأرض والفلك', 'العلوم الفيزيائية والكيميائية'] };
+export const nafsText = (g, s, k) => `${s}${g ? ' — ' + (g === 'الثالث المتوسط' ? 'الصف الثالث المتوسط' : `الصف ${g} الابتدائي`) : ''}: ${k}`;
+export const nafsRow = (grade, subject, skill, score = null) => ({ code: '', domain: 'نواتج التعلم', standard: 'التحصيل التعليمي', area: 'out', grade, subject, skill, text: nafsText(grade, subject, skill), score, target: null, prev: null, note: '' });

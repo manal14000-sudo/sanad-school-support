@@ -2,6 +2,7 @@
 import { h, raw, ic, put, $, $$, LOGO, field, readForm, sound, pref, setPref, isDark, toast } from './ui.js';
 import { S, api, arErr, remember } from './store.js';
 import { SUBJECTS, ROLES } from './data.js';
+import { loadQuote, quoteBox } from './views/quotes.js';
 // صف أوراق هادئ ينبت من أسفل الصفحة
 export const SCENE = raw('<svg class="scene" viewBox="0 0 1248 800" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><path transform="translate(0 826) rotate(-16) scale(5)" d="M0 0C-13 -11 -13 -29 0 -42C13 -29 13 -11 0 0Z" fill="#5fe0c0" fill-opacity="0.09"/><path transform="translate(96 826) rotate(16) scale(6.4)" d="M0 0C-13 -11 -13 -29 0 -42C13 -29 13 -11 0 0Z" fill="#5fe0c0" fill-opacity="0.15"/><path transform="translate(192 826) rotate(-16) scale(4.2)" d="M0 0C-13 -11 -13 -29 0 -42C13 -29 13 -11 0 0Z" fill="#5fe0c0" fill-opacity="0.11"/><path transform="translate(288 826) rotate(16) scale(5)" d="M0 0C-13 -11 -13 -29 0 -42C13 -29 13 -11 0 0Z" fill="#5fe0c0" fill-opacity="0.09"/><path transform="translate(384 826) rotate(-16) scale(6.4)" d="M0 0C-13 -11 -13 -29 0 -42C13 -29 13 -11 0 0Z" fill="#5fe0c0" fill-opacity="0.15"/><path transform="translate(480 826) rotate(16) scale(4.2)" d="M0 0C-13 -11 -13 -29 0 -42C13 -29 13 -11 0 0Z" fill="#5fe0c0" fill-opacity="0.11"/><path transform="translate(576 826) rotate(-16) scale(5)" d="M0 0C-13 -11 -13 -29 0 -42C13 -29 13 -11 0 0Z" fill="#5fe0c0" fill-opacity="0.09"/><path transform="translate(672 826) rotate(16) scale(6.4)" d="M0 0C-13 -11 -13 -29 0 -42C13 -29 13 -11 0 0Z" fill="#5fe0c0" fill-opacity="0.15"/><path transform="translate(768 826) rotate(-16) scale(4.2)" d="M0 0C-13 -11 -13 -29 0 -42C13 -29 13 -11 0 0Z" fill="#5fe0c0" fill-opacity="0.11"/><path transform="translate(864 826) rotate(16) scale(5)" d="M0 0C-13 -11 -13 -29 0 -42C13 -29 13 -11 0 0Z" fill="#5fe0c0" fill-opacity="0.09"/><path transform="translate(960 826) rotate(-16) scale(6.4)" d="M0 0C-13 -11 -13 -29 0 -42C13 -29 13 -11 0 0Z" fill="#5fe0c0" fill-opacity="0.15"/><path transform="translate(1056 826) rotate(16) scale(4.2)" d="M0 0C-13 -11 -13 -29 0 -42C13 -29 13 -11 0 0Z" fill="#5fe0c0" fill-opacity="0.11"/><path transform="translate(1152 826) rotate(-16) scale(5)" d="M0 0C-13 -11 -13 -29 0 -42C13 -29 13 -11 0 0Z" fill="#5fe0c0" fill-opacity="0.09"/><path transform="translate(1248 826) rotate(16) scale(6.4)" d="M0 0C-13 -11 -13 -29 0 -42C13 -29 13 -11 0 0Z" fill="#5fe0c0" fill-opacity="0.15"/></svg>');
 export const ROLE = {
@@ -20,7 +21,8 @@ const frame = body => {
 const brand = h`<div class="brand">${LOGO}<h1>سَنَد <span>| للدعم المدرسي</span></h1><p>من التشخيص إلى التحسين، ومن الدعم إلى التميز</p></div>`;
 export function gate(done) {
   onEnter = done || onEnter;
-  frame(h`${brand}<div class="roles">${Object.entries(ROLE).map(([k, [a, b, i, c]]) => h`<button class="role ${c}" data-role="${k}"><span class="big">${ic(i)}</span><b>${a}</b><small>${b}</small><em>تسجيل الدخول ${ic('go')}</em></button>`)}</div>`);
+  frame(h`${brand}<div class="roles">${Object.entries(ROLE).map(([k, [a, b, i, c]]) => h`<button class="role ${c}" data-role="${k}"><span class="big">${ic(i)}</span><b>${a}</b><small>${b}</small><em>تسجيل الدخول ${ic('go')}</em></button>`)}</div><div id="dq" aria-live="polite"></div>`);
+  loadQuote().then(q => { const e = $('#dq'); if (e) put(e, quoteBox(q)); });
   $$('.role').forEach(b => { b.onclick = () => { sound('enter'); b.classList.add('go'); b.parentElement.classList.add('going'); setTimeout(() => S.mode === 'preview' ? preview(b.dataset.role) : signIn(b.dataset.role), pref.motion && !matchMedia('(prefers-reduced-motion:reduce)').matches ? 480 : 0); }; });
 }
 const tabs = r => ['supervisor', 'observer'].includes(r) ? h`<div class="seg two" role="group" aria-label="نوع الإشراف">${[['supervisor', 'مشرفة الدعم', 'shield'], ['observer', 'مشرف التنفيذ', 'eye']].map(([k, t, i]) => h`<button type="button" data-tab="${k}" aria-pressed="${String(k === r)}">${ic(i)}${t}</button>`)}</div>` : '';
@@ -46,7 +48,8 @@ function signIn(r) {
   <div class="row"><button class="lnk" id="l-forgot">نسيت كلمة المرور؟</button><button class="lnk sp" id="l-back">رجوع</button></div></section>`);
   submit(async v => {
     remember.choose(v.keep); const me = await api.signIn(v.email, v.password); remember.save(v.email);
-    if (v.keep && globalThis.PasswordCredential) navigator.credentials.store(new PasswordCredential({ id: v.email, password: v.password })).catch(() => {}); // يعرض المتصفح حفظ كلمة المرور if (['pending', 'disabled'].includes(me.role)) return waiting(me);
+    if (v.keep && globalThis.PasswordCredential) navigator.credentials.store(new PasswordCredential({ id: v.email, password: v.password })).catch(() => {}); // يعرض المتصفح حفظ كلمة المرور
+    if (['pending', 'disabled'].includes(me.role)) return waiting(me);
     if (me.role !== r) toast(`حسابك مسجل بصفة ${ROLES[me.role]}، وفُتحت لك لوحتك.`); sound('enter'); onEnter();
   }, 'جارٍ التحقق…');
   if (remember.email()) $('#a-pass').focus();

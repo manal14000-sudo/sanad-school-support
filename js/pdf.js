@@ -52,8 +52,49 @@ function mk(text, score, code, domain, standard, note = '') {
   const t = sure ? m.text : words(text), d = domain || DOMAINS[c?.[0]] || '', s = standard || STANDARDS[c?.slice(0, 3)] || '';
   return { code: c, domain: d, standard: s, area: guessArea(t, d), text: t, score, note: words(note), check: !sure && unknown(words(text)) > 0 };
 }
+// ───── بطاقة نافس (هيئة تقويم التعليم والتدريب): النتائج داخل رسوم بيانية ─────
+const NAFS_SUB = ['الرياضيات', 'العلوم', 'القراءة'], NAFS_SKILL = ['الأعداد والعمليات عليها', 'الأعداد والعمليات', 'الهندسة والقياس', 'الهندسة', 'القياس', 'البيانات والاحتمالات', 'الجبر', 'علوم الحياة', 'علم الأرض والفلك', 'علوم الأرض والفضاء', 'العلوم الفيزيائية والكيميائية', 'العلوم الفيزيائية', 'استيعاب المقروء', 'دلالات الألفاظ', 'فهم المقروء'];
+const glue = it => it.reduce((t, i, k) => t + (k && it[k - 1].x - (i.x + i.w) > 1.8 ? ' ' : '') + i.s, ''); // الحروف مفرقة: نصلها حسب المسافة
+const near = (t, L) => { const f = fp(t), so = x => [...x].sort().join(''); return L.find(x => so(fp(x)) === so(f)) || L.map(x => [dice(fp(x), f), x]).sort((a, b) => b[0] - a[0]).find(x => x[0] > .75)?.[1]; };
+function readNafs(pages) {
+  pages = pages.map(p => { const seen = new Set(); return p.filter(i => { const k = [i.s, Math.round(i.x * 2), Math.round(i.y * 2)].join('|'); return !seen.has(k) && seen.add(k); }); }); // العناوين الثقيلة تُرسم مكررة
+  const head = rowsOf(pages[0]).map(r => ({ y: r.y, t: glue(r.i), f: fp(glue(r.i)) })); if (!head.some(r => r.f.includes(fp('بطاقة نافس')))) return null;
+  const meta = head.find(r => /14\d\d/.test(r.t)), hy = meta?.t.match(/14\d\d/)?.[0], mid = meta?.f.includes(fp('متوسط'));
+  const grade = meta?.f.includes(fp('سادس')) ? 'السادس' : mid ? 'الثالث المتوسط' : meta?.f.includes(fp('ثالث')) ? 'الثالث' : '', gt = grade === 'الثالث المتوسط' ? 'الصف الثالث المتوسط' : grade ? `الصف ${grade} الابتدائي` : '';
+  const rows = []; let sub = '', year = '';
+  const add = (subject, skill, score, x = {}) => rows.push({ code: '', domain: 'نواتج التعلم', standard: 'التحصيل التعليمي', area: 'out', grade, subject, skill, text: `${subject}${gt ? ' — ' + gt : ''}: ${skill}`, score, target: null, prev: null, note: '', check: false, ...x });
+  const val = i => parseFloat(i.s), isP = i => /^\d{1,3}(\.\d+)?%$/.test(i.s.trim()), cx = i => i.x + i.w / 2;
+  for (const items of pages) {
+    for (const r of rowsOf(items)) { const s = near(glue(r.i), NAFS_SUB); if (s && fp(glue(r.i)).length < 10) sub = s; }
+    const yrs = items.filter(i => /^20\d\d$/.test(i.s.trim())), axisY = yrs.length ? Math.max(...yrs.map(i => i.y)) : null, P = items.filter(isP);
+    if (yrs.length) {
+      const right = yrs.filter(i => P.some(p => p.y > i.y && Math.abs(cx(p) - cx(i)) < 22)), by = {}; right.forEach(y => { by[y.s.trim()] = P.filter(p => p.y > y.y && Math.abs(cx(p) - cx(y)) < 22); }); // مرتبة كما رُسمت: المملكة ثم الإدارة ثم المدرسة
+      const Y = Object.keys(by).filter(k => by[k].length).sort().reverse(), y0 = Y[0], y1 = Y[1]; year ||= y0 || '';
+      if (y0 && sub) {
+        const chg = items.filter(i => /^[+-]?\d+(\.\d+)?\s*\*?$/.test(i.s.trim()) && /^[+-]/.test(i.s.trim())).sort((a, b) => b.x - a.x)[0], d = chg ? parseFloat(chg.s) : null;
+        let a = by[y0].at(-1), b = y1 ? by[y1].at(-1) : null; const ok = (m, n) => Math.abs(val(m) - val(n) - d) < .11;
+        if (d != null && b && !ok(a, b)) { const q = by[y0].flatMap(m => by[y1].map(n => [m, n])).filter(([m, n]) => ok(m, n)); if (q.length === 1) [a, b] = q[0]; }
+        const o = by[y0].filter(i => i !== a), all3 = Y.flatMap(k => by[k]).sort((m, n) => val(m) - val(n)), lo = all3[0], hi = all3.at(-1);
+        // المستهدف مقصوص في البطاقة ولا يظهر منه إلا خانة الآحاد، فنستكمله من ارتفاعه في الرسم
+        let target = null; const T = items.find(i => i.s.replace(/\s/g, '') === y0 + '**'), u = T && items.find(i => Math.abs(i.y - T.y) < 2 && /^\d{1,3}\s*%$/.test(i.s.trim()) && i !== a);
+        if (u && val(hi) - val(lo) > 5) { const e = val(lo) + (T.y + 3 - lo.y) * (val(hi) - val(lo)) / (hi.y - lo.y), n = val(u) > 9 ? val(u) : Math.round((e - val(u)) / 10) * 10 + val(u); if (n > 0 && n <= 100 && Math.abs(n - e) < 2.5) target = n; }
+        const left = yrs.filter(i => !right.includes(i)), avgOf = k => { const y = left.find(i => i.s.trim() === k), L = y ? items.filter(i => /^\d{1,3}\.\d+$|^\d{2,3}$/.test(i.s.trim()) && i.y > y.y && i.y < (chg?.y ?? 1e9) - 5 && Math.abs(cx(i) - cx(y)) < 22) : []; return L.at(-1) && val(L.at(-1)); };
+        const lev = chg ? items.filter(i => /^\d{1,3}\.\d$/.test(i.s.trim()) && i.y > chg.y + 20).sort((m, n) => n.x - m.x).map(val) : [], av = avgOf(y0);
+        add(sub, 'نسبة الاجتياز', val(a), { prev: b ? val(b) : null, prevYear: y1 || '', target, note: [o[1] && `إدارة التعليم ${val(o[1])}%`, o[0] && `المملكة ${val(o[0])}%`, av && `متوسط درجة الطالبات ${av}`, lev.length === 4 && `المستويات: مرتفع ${lev[0]}%، متوسط ${lev[1]}%، منخفض ${lev[2]}%، منخفض جدًا ${lev[3]}%`].filter(Boolean).join('، ') });
+      } else if (y0 && !sub) add('المجالات الثلاثة معًا', 'نسبة الاجتياز', val(by[y0].at(-1)), { prev: y1 ? val(by[y1].at(-1)) : null, prevYear: y1 || '' });
+    }
+    // أعمدة المجالات الفرعية: المدرسة ثم الإدارة ثم المملكة
+    const bars = P.filter(p => axisY == null || p.y < axisY - 10), n = bars.length / 3; if (!sub || !bars.length || n % 1) continue;
+    const part = k => bars.slice(k * n, (k + 1) * n).sort((a, b) => a.x - b.x), [A, B, C] = [part(0), part(1), part(2)]; if (A.some((a, i) => !(a.x < B[i].x && B[i].x < C[i].x))) continue;
+    const R = rowsOf(items).filter(r => r.y < Math.min(...bars.map(i => i.y))), leg = R.find(r => { const f = fp(glue(r.i)); return f.includes(fp('المملكة')) && f.includes(fp('إدارة')); }), lab = R.filter(r => !leg || r.y > leg.y + 5);
+    A.forEach((a, i) => { const t = lab.map(r => glue(r.i.filter(g => B.reduce((m, c, j) => Math.abs(cx(g) - cx(c)) < Math.abs(cx(g) - cx(B[m])) ? j : m, 0) === i))).filter(Boolean).join(' '), k = near(t, NAFS_SKILL); add(sub, k || repair(t) || 'مجال فرعي', val(a), { check: !k, note: `إدارة التعليم ${val(B[i])}%، المملكة ${val(C[i])}%` }); });
+  }
+  if (!rows.length) return null;
+  return { rows, overall: null, domains: {}, text: '', scanned: false, type: 'nafs', grade, title: `نتائج الاختبارات الوطنية «نافس» ${year}`.trim(), cycle: [hy && hy + ' هـ', year].filter(Boolean).join(' - '), source: 'بطاقة نافس، هيئة تقويم التعليم والتدريب' };
+}
+
 export async function readReport(file, onProg) {
-  const pages = await lines(file, onProg), rows = []; let overall = null; const domains = {};
+  const pages = await lines(file, onProg), naf = readNafs(pages); if (naf) return naf; const rows = []; let overall = null; const domains = {};
   const plain = pages.map(p => rowsOf(p).map(r => join(r.i)).join('\n'));
   pages.forEach((items, pn) => {
     const R = rowsOf(items); const codes = [];
@@ -124,6 +165,24 @@ async function render(box, name, portrait) {
 export async function exportPdf(spec) { const b = await layout(spec); await render(b, spec.name || spec.title, spec.portrait); }
 export async function printDoc(spec) { await layout(spec); doPrint(); }
 function doPrint() { document.body.classList.add('printing'); const end = () => { document.body.classList.remove('printing'); $('#paper').innerHTML = ''; }; addEventListener('afterprint', end, { once: true }); print(); }
+/** أوراق جاهزة (طولية أو عرضية في الملف نفسه) بأي مقاس [العرض، الطول] بالمليمتر. two: ورقتا A5 في كل A4 */
+export async function sheets(pages, name, { size = [210, 297], two, print, onPage } = {}) {
+  const box = $('#paper'), [w, t] = size; await Promise.all(['800 40px Cairo', '700 20px Cairo', '600 16px Cairo', '400 16px Tajawal', '500 16px Tajawal', '700 16px Tajawal'].map(f => document.fonts.load(f, 'سند a1')));
+  put(box, h`${pages}`);
+  if (print) { const st = document.createElement('style'); st.textContent = `@media print{@page port{size:${w}mm ${t}mm;margin:0}@page land{size:${t}mm ${w}mm;margin:0}.gp{zoom:${(w / 210 * .999).toFixed(4)}}}`; document.head.append(st); addEventListener('afterprint', () => st.remove(), { once: true }); return doPrint(); }
+  const [h2c, js] = await Promise.all([lib(CDN + 'html2canvas-pro@1.5.8/dist/html2canvas-pro.min.js', 'html2canvas'), lib(CDN + 'jspdf@2.5.2/dist/jspdf.umd.min.js', 'jspdf')]); let doc, half = null;
+  const add = (W, H) => { const o = W > H ? 'l' : 'p', f = [Math.min(W, H), Math.max(W, H)]; if (doc) doc.addPage(f, o); else doc = new js.jsPDF({ orientation: o, unit: 'mm', format: f, compress: true }); };
+  const N = [...box.children];
+  for (const [i, p] of N.entries()) {
+    onPage?.(i + 1, N.length); const v = p.classList.contains('port'), c = await h2c(p, { scale: w > 210 ? 3 : 2, backgroundColor: '#ffffff', logging: false }), img = c.toDataURL('image/jpeg', .92);
+    const draw = (x, y, W, H) => { const k = Math.min(W / p.offsetWidth, H / p.offsetHeight), a = p.offsetWidth * k, b = p.offsetHeight * k; doc.addImage(img, 'JPEG', x + (W - a) / 2, y + (H - b) / 2, a, b, 'p' + i, 'FAST'); };
+    if (!two) { add(v ? w : t, v ? t : w); draw(0, 0, v ? w : t, v ? t : w); continue; }
+    // الطولية متجاورتان في A4 عرضية، والعرضية فوق بعضهما في A4 طولية
+    const at = n => v ? draw(n ? 0 : 148.5, 0, 148.5, 210) : draw(0, n ? 148.5 : 0, 210, 148.5);
+    if (half === v) { at(1); half = null; } else { add(v ? 297 : 210, v ? 210 : 297); at(0); half = v; if (N.length === 1) at(1); }
+  }
+  box.innerHTML = ''; await saveBlob(name.replace(/[^\p{L}\p{N} ._-]/gu, ' ').replace(/\s+/g, ' ').trim() + '.pdf', doc.output('blob'));
+}
 export const canPrint = () => S.mode === 'hosted';
 export async function certificate(c, name, print) {
   const s = school(), b = $('#paper'); await Promise.all(['800 40px Cairo', '700 20px Cairo', '400 20px Tajawal'].map(f => document.fonts.load(f, 'سند a1')));
