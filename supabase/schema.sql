@@ -100,7 +100,7 @@ $$ select p.id, p.email, p.phone from public.profiles p where p.id = auth.uid() 
 -- ───────────── جداول المنصة ─────────────
 do $$ declare t text; begin
   foreach t in array array['reports','swot','plans','proposals','programs','progress','certificates',
-                           'communities','posts','comments','links','events','notifications','settings','awards','initiatives','initnotes','quizzes','quizkeys','answers'] loop
+                           'communities','posts','comments','links','events','notifications','settings','awards','initiatives','initnotes','quizzes','quizkeys','answers','bulletins','reads'] loop
     execute format('create table if not exists public.%I (
       id text not null default gen_random_uuid()::text,
       school text not null default ''main'' references public.schools(id),
@@ -276,6 +276,23 @@ begin
   return new;
 end $$;
 
+create or replace function private.on_bulletin() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  if auth.uid() is not null then
+    perform private.notify('role:teacher', 'جديد المكتبة الإثرائية: ' || left(coalesce(new.data->>'title',''), 120), 'bulletins');
+    perform private.notify('role:principal', 'جديد المكتبة الإثرائية: ' || left(coalesce(new.data->>'title',''), 120), 'bulletins');
+  end if; return null;
+end $$;
+create or replace function private.on_read() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  if auth.uid() is null then return new; end if;
+  if not exists (select 1 from public.bulletins where school = public.my_school() and id = new.data->>'bulletin') then raise exception 'النشرة غير موجودة'; end if;
+  new.id := auth.uid()::text || '_' || (new.data->>'bulletin'); new.data := jsonb_build_object('bulletin', new.data->>'bulletin');
+  return new;
+end $$;
+
 -- المبادرات: التبنّي والدعم من المشرفة والمديرة فقط، والتحديث من صاحبة المبادرة أو منهما
 create or replace function private.on_initiative() returns trigger
 language plpgsql security definer set search_path = '' as $$
@@ -301,7 +318,7 @@ begin
 end $$;
 
 do $$ declare t text; begin
-  foreach t in array array['reports','swot','plans','proposals','programs','progress','certificates','communities','posts','comments','links','events','settings','awards','initiatives','initnotes','quizzes','quizkeys','answers'] loop
+  foreach t in array array['reports','swot','plans','proposals','programs','progress','certificates','communities','posts','comments','links','events','settings','awards','initiatives','initnotes','quizzes','quizkeys','answers','bulletins','reads'] loop
     execute format('drop trigger if exists z_stamp on public.%I', t);
     execute format('create trigger z_stamp before insert or update on public.%I for each row execute function private.stamp()', t);
   end loop;
@@ -311,6 +328,8 @@ drop trigger if exists a_flow on public.programs;  create trigger a_flow before 
 drop trigger if exists a_calc on public.progress;  create trigger a_calc before insert or update on public.progress  for each row execute function private.calc_progress();
 drop trigger if exists a_cert on public.certificates; create trigger a_cert before insert on public.certificates for each row execute function private.check_certificate();
 drop trigger if exists a_award on public.awards; create trigger a_award before insert or update on public.awards for each row execute function private.on_award();
+drop trigger if exists n_bul on public.bulletins; create trigger n_bul after insert on public.bulletins for each row execute function private.on_bulletin();
+drop trigger if exists a_read on public.reads; create trigger a_read before insert on public.reads for each row execute function private.on_read();
 drop trigger if exists a_grade on public.answers; create trigger a_grade before insert or update on public.answers for each row execute function private.grade_answer();
 drop trigger if exists n_ini on public.initiatives; create trigger n_ini after insert on public.initiatives for each row execute function private.on_initiative();
 drop trigger if exists a_note on public.initnotes; create trigger a_note before insert on public.initnotes for each row execute function private.on_initnote();
@@ -323,7 +342,7 @@ do $$ declare t text; begin
   foreach t in array array['swot','communities','events','settings'] loop
     execute format('create policy r on public.%I for select to authenticated using (public.is_member())', t);
   end loop;
-  foreach t in array array['reports','swot','plans','communities','events','settings','quizzes','quizkeys'] loop
+  foreach t in array array['reports','swot','plans','communities','events','settings','quizzes','quizkeys','bulletins'] loop
     execute format('create policy i on public.%I for insert to authenticated with check (public.my_role() = ''supervisor'')', t);
     execute format('create policy u on public.%I for update to authenticated using (public.my_role() = ''supervisor'') with check (public.my_role() = ''supervisor'')', t);
     execute format('create policy d on public.%I for delete to authenticated using (public.my_role() = ''supervisor'')', t);
@@ -360,7 +379,7 @@ create policy i on public.awards for insert to authenticated with check (public.
 create policy d on public.awards for delete to authenticated using (public.my_role() = 'supervisor' or (public.my_role() = 'principal' and owner = auth.uid()));
 -- مشرف التنفيذ: قراءة فقط لما يلزمه، ولا سياسة كتابة له في أي جدول
 do $$ declare t text; begin
-  foreach t in array array['initiatives','initnotes','events','settings','communities','posts','comments','awards'] loop
+  foreach t in array array['bulletins','initiatives','initnotes','events','settings','communities','posts','comments','awards'] loop
     execute format('create policy v on public.%I for select to authenticated using (public.my_role() = ''observer'')', t);
   end loop;
 end $$;
@@ -372,6 +391,10 @@ create policy r on public.quizkeys for select to authenticated using (public.my_
 create policy r on public.answers for select to authenticated using (public.is_member() and (owner = auth.uid() or public.my_role() in ('supervisor','principal')));
 create policy i on public.answers for insert to authenticated with check (public.is_member() and owner = auth.uid());
 create policy u on public.answers for update to authenticated using (public.is_member() and owner = auth.uid()) with check (owner = auth.uid());
+-- المكتبة الإثرائية (نشرات وقراءات موجهة): تنشرها المشرفة، وتسجل كل معلمة اطلاعها بنفسها
+create policy r on public.bulletins for select to authenticated using (public.is_member());
+create policy r on public.reads for select to authenticated using (public.is_member() and (owner = auth.uid() or public.my_role() in ('supervisor','principal')));
+create policy i on public.reads for insert to authenticated with check (public.my_role() = 'teacher' and owner = auth.uid());
 -- المبادرات: يطرحها الأعضاء، وتتابعها المشرفة والمديرة
 create policy r on public.initiatives for select to authenticated using (public.is_member());
 create policy i on public.initiatives for insert to authenticated with check (public.is_member() and owner = auth.uid());
@@ -445,6 +468,7 @@ begin
       'certificates', (select count(*) from public.certificates where school = s),
       'communities', (select count(*) from public.communities where school = s),
       'posts', (select count(*) from public.posts where school = s),
+      'bulletins', (select count(*) from public.bulletins where school = s),
       'resources', (select count(*) from public.posts where school = s and (coalesce(jsonb_array_length(case when jsonb_typeof(data->'files') = 'array' then data->'files' end), 0) > 0 or coalesce(data->>'url','') <> '')) + (select count(*) from public.links where school = s),
       'practices', (select count(*) from public.comments where school = s and data->>'kind' = 'doc' and data->>'authorRole' = 'supervisor'),
       'awards', (select count(*) from public.awards where school = s)),
