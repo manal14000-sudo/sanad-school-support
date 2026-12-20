@@ -100,7 +100,7 @@ $$ select p.id, p.email, p.phone from public.profiles p where p.id = auth.uid() 
 -- ───────────── جداول المنصة ─────────────
 do $$ declare t text; begin
   foreach t in array array['reports','swot','plans','proposals','programs','progress','certificates',
-                           'communities','posts','comments','links','events','notifications','settings','awards','initiatives','initnotes','quizzes','quizkeys','answers','bulletins','reads','contribs'] loop
+                           'communities','posts','comments','links','events','notifications','settings','awards','initiatives','initnotes','quizzes','quizkeys','answers','bulletins','reads','contribs','bank'] loop
     execute format('create table if not exists public.%I (
       id text not null default gen_random_uuid()::text,
       school text not null default ''main'' references public.schools(id),
@@ -318,7 +318,7 @@ begin
 end $$;
 
 do $$ declare t text; begin
-  foreach t in array array['reports','swot','plans','proposals','programs','progress','certificates','communities','posts','comments','links','events','settings','awards','initiatives','initnotes','quizzes','quizkeys','answers','bulletins','reads','contribs'] loop
+  foreach t in array array['reports','swot','plans','proposals','programs','progress','certificates','communities','posts','comments','links','events','settings','awards','initiatives','initnotes','quizzes','quizkeys','answers','bulletins','reads','contribs','bank'] loop
     execute format('drop trigger if exists z_stamp on public.%I', t);
     execute format('create trigger z_stamp before insert or update on public.%I for each row execute function private.stamp()', t);
   end loop;
@@ -391,6 +391,20 @@ create policy r on public.quizkeys for select to authenticated using (public.my_
 create policy r on public.answers for select to authenticated using (public.is_member() and (owner = auth.uid() or public.my_role() in ('supervisor','principal')));
 create policy i on public.answers for insert to authenticated with check (public.is_member() and owner = auth.uid());
 create policy u on public.answers for update to authenticated using (public.is_member() and owner = auth.uid()) with check (owner = auth.uid());
+-- بنك الإجراءات: مشترك بين مشرفات الدعم في جميع المدارس. لا يحمل اسم المدرسة ولا درجاتها، ولا تعدّل كل مشرفة إلا ما أضافته
+drop policy if exists tenant on public.bank;
+create policy r on public.bank for select to authenticated using (public.my_role() = 'supervisor');
+create policy i on public.bank for insert to authenticated with check (public.my_role() = 'supervisor' and owner = auth.uid());
+create policy u on public.bank for update to authenticated using (public.my_role() = 'supervisor' and owner = auth.uid()) with check (owner = auth.uid());
+create policy d on public.bank for delete to authenticated using (public.my_role() = 'supervisor' and owner = auth.uid());
+create or replace function public.bank_use(ids text[]) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  if public.my_role() <> 'supervisor' then raise exception 'غير مسموح لدورك'; end if;
+  update public.bank set data = data || jsonb_build_object('uses', case when data->>'uses' ~ '^\d{1,6}$' then (data->>'uses')::int else 0 end + 1) where id = any(ids[1:200]);
+end $$;
+revoke execute on function public.bank_use(text[]) from public, anon;
+grant execute on function public.bank_use(text[]) to authenticated;
 -- المكتبة الإثرائية (نشرات وقراءات موجهة): تنشرها المشرفة، وتسجل كل معلمة اطلاعها بنفسها
 create policy r on public.bulletins for select to authenticated using (public.is_member());
 create policy r on public.reads for select to authenticated using (public.is_member() and (owner = auth.uid() or public.my_role() in ('supervisor','principal')));
