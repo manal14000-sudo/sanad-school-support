@@ -15,7 +15,7 @@ const NAV = {
 const MENU = {
   supervisor: [['المتابعة', 'home', 'reports', 'swot', 'initiatives'], ['التخطيط', 'build-improve', 'build-support', 'plans', 'proposals'], ['التطوير المهني', 'training', 'communities', 'honor', 'links'], ['التنظيم', 'calendar', 'members', 'prefs']],
   principal: [['متابعة الأداء', 'home', 'reports', 'swot', 'initiatives'], ['الخطط والمقترحات', 'plans', 'proposals'], ['التطوير المهني', 'training', 'communities', 'honor', 'links'], ['التنظيم', 'calendar', 'prefs']],
-  teacher: [['يومي', 'home', 'journey', 'honor', 'calendar'], ['تطوري المهني', 'training', 'communities', 'links'], ['مشاركتي في التحسين', 'initiatives', 'proposals', 'plans', 'swot', 'reports'], ['حسابي', 'prefs']],
+  teacher: [['الرئيسية', 'home'], ['تطوري المهني', 'training', 'communities', 'links'], ['مشاركتي في التحسين', 'initiatives', 'proposals', 'plans', 'swot', 'reports'], ['إنجازي وتقديري', 'journey', 'honor'], ['التنظيم', 'calendar', 'prefs']],
   observer: [['المتابعة', 'home'], ['حسابي', 'prefs']],
 };
 const LABEL = { teacher: { home: 'صفحتي', proposals: 'مقترحاتي' }, principal: { proposals: 'مراجعة المقترحات', home: 'لوحة المدرسة' }, observer: { home: 'منجزات المنصة' } };
