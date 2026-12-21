@@ -1,9 +1,9 @@
 // طبقة البيانات: واجهة واحدة، وخلفيتان (Supabase للمنصة المنشورة، وقاعدة العرض داخل Claude لنسخة المعاينة)
 import { CALENDAR } from './cal.js';
 import { SUPABASE_URL, SUPABASE_KEY } from './config.js';
-export const TABLES = ['reports', 'swot', 'plans', 'proposals', 'programs', 'progress', 'certificates', 'communities', 'posts', 'comments', 'links', 'events', 'notifications', 'settings', 'awards', 'initiatives', 'initnotes', 'quizzes', 'quizkeys', 'answers', 'bulletins', 'reads', 'contribs', 'bank', 'quotes', 'tracks', 'goals', 'meetings', 'signs'];
+export const TABLES = ['reports', 'swot', 'plans', 'proposals', 'programs', 'progress', 'certificates', 'communities', 'posts', 'comments', 'links', 'events', 'notifications', 'settings', 'awards', 'initiatives', 'initnotes', 'quizzes', 'quizkeys', 'answers', 'bulletins', 'reads', 'contribs', 'bank', 'quotes', 'tracks', 'goals', 'meetings', 'signs', 'needs', 'needs_ans'];
 // جداول أُضيفت لاحقًا: إن لم يُنفَّذ تحديث قاعدة البيانات بعد، تبقى فارغة ولا تتعطل المنصة
-const LATE = new Set(['goals', 'meetings', 'signs']);
+const LATE = new Set(['goals', 'meetings', 'signs', 'needs', 'needs_ans']);
 export const T = Object.fromEntries(TABLES.map(t => [t, new Map()]));
 T.profiles = new Map();
 export const S = { me: null, mode: null, ready: false };
@@ -95,6 +95,9 @@ function supa() {
     async signInfo(t) { return ok(await sb.rpc('sign_info', { t })); },
     async signByToken(t, name, title, img) { return ok(await sb.rpc('sign_by_token', { t, name, title, img })); },
     async quote() { return (ok(await sb.rpc('quote_today')) || [])[0]; },
+    async needsMine() { try { return ok(await sb.rpc('needs_mine')) || []; } catch { return []; } },
+    async needsSubmit(a) { ok(await sb.rpc('needs_submit', a)); },
+    async reload(t) { await load(t); ping(t); },
     async quoteLog() { return Object.fromEntries((ok(await sb.rpc('quote_log')) || []).map(r => [r.id, r.day])); },
     async bankUse(ids) { if (!ids.length) return; ok(await sb.rpc('bank_use', { ids })); ids.forEach(i => { const b = T.bank.get(i); if (b) b.uses = (b.uses || 0) + 1; }); },
     async achievements() { S.ach = ok(await sb.rpc('achievements')); },
@@ -181,6 +184,9 @@ function preview(db, assets, downloads) {
     async del(t, id) { await db.doc(`${t}/${id}`).delete(); T[t].delete(id); ping(t); },
     async profile(id, part) { Object.assign(T.profiles.get(id), part); const p = T.profiles.get(id); p.name = [p.first, p.father, p.family].filter(Boolean).join(' '); },
     async people() {},
+    async needsMine() { return []; },
+    async needsSubmit() { throw new Error('تعبئة الاستبانة متاحة في المنصة المنشورة'); },
+    async reload() {},
     async quote() { const Q = all('quotes').filter(q => !q.hidden).sort((a, b) => a.created.localeCompare(b.created)); return Q[Math.floor((Date.now() + 108e5) / 864e5) % Q.length]; },
     async quoteLog() { return {}; },
     async bankUse(ids) { for (const i of ids) { const b = get('bank', i); if (b) await this.patch('bank', i, { uses: (b.uses || 0) + 1 }); } },
