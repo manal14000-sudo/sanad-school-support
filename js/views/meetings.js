@@ -6,8 +6,9 @@ import { ROLES } from '../data.js';
 import { refresh } from './home.js';
 
 // النوع: [الاسم، عنوان المحضر، الأيقونة، تسمية من يقود]
-const TYPES = { meeting: ['اجتماع', 'محضر اجتماع', 'users', 'رئيسة الاجتماع'], workshop: ['ورشة عمل', 'تقرير ورشة عمل', 'edit', 'مقدمة الورشة'], plc: ['لقاء مجتمع تعلم', 'محضر لقاء مجتمع تعلم مهني', 'chat', 'ميسّرة اللقاء'], meet: ['لقاء', 'محضر لقاء', 'support', 'مقدمة اللقاء'], visit: ['زيارة', 'محضر زيارة', 'school', 'المشرفة الزائرة'], other: ['أخرى', 'محضر', 'docs', 'المسؤولة'] };
+const TYPES = { meeting: ['اجتماع', 'محضر اجتماع', 'users', 'رئيسة الاجتماع'], workshop: ['ورشة عمل', 'تقرير ورشة عمل', 'edit', 'مقدمة الورشة'], discuss: ['حلقة نقاش', 'محضر حلقة نقاش', 'chat', 'المنفذة'], reading: ['قراءة موجهة', 'تقرير قراءة موجهة', 'docs', 'المنفذة'], training: ['برنامج تدريبي', 'تقرير برنامج تدريبي', 'cap', 'المدربة'], plc: ['لقاء مجتمع تعلم', 'محضر لقاء مجتمع تعلم مهني', 'chat', 'ميسّرة اللقاء'], meet: ['لقاء', 'محضر لقاء', 'support', 'مقدمة اللقاء'], visit: ['زيارة', 'محضر زيارة', 'school', 'المشرفة الزائرة'], other: ['أخرى', 'محضر', 'docs', 'المسؤولة'] };
 const TY = k => TYPES[k] || TYPES.other;
+const GOALS = m => ['discuss', 'reading', 'training'].includes(m.type) ? 'الهدف من التنفيذ' : 'الأهداف';
 const ui = { id: null, f: '' };
 const staff = () => can('supervisor');
 const sees = () => can('supervisor', 'principal'); // المعلمة ترى توقيعها فقط
@@ -49,7 +50,7 @@ function detail(m) {
     ${staff() ? h`<div class="row">${btn('mtOpenSign', m.open ? 'إغلاق التوقيع' : 'فتح التوقيع للحضور', m.open ? 'lock' : 'check', { id: m.id, cls: 'ghost mini' })}${btn('mtExpect', 'قائمة المدعوات', 'users', { id: m.id, cls: 'ghost mini' })}</div><p class="mut sm">${m.open ? 'التوقيع مفتوح: تستطيع كل معلمة التوقيع من جوالها بعد دخولها المنصة، أو على هذا الجهاز من زر «التوقيع على هذا الجهاز».' : 'التوقيع مغلق، ولا تستطيع المعلمات التوقيع من أجهزتهن.'}</p>` : ''}
     ${!sees() ? '' : L.length ? h`<div class="att">${L.map((r, i) => h`<div class="ar"><span class="num">${i + 1}</span><span><b>${r.name}</b><small class="mut">${r.title}</small></span>${r.sign ? h`<img class="sgi" src="${r.sign.img}" alt="توقيع ${r.name}">` : h`<span class="mut sm">لم توقّع بعد</span>`}${r.sign && (staff() || r.sign.who === S.me.id) ? h`<button class="icb" data-act="mtUnsign" data-id="${r.sign.id}" aria-label="حذف توقيع ${r.name}">${ic('x')}</button>` : ''}</div>`)}</div>` : h`<p class="mut">لا أحد في الكشف بعد. ${staff() ? 'حددي المدعوات، أو افتحي التوقيع.' : ''}</p>`}
     ${!sees() ? '' : h`<div class="g2 apv"><div><b>${t[3]}</b>${lead ? h`<img class="sgi" src="${lead.img}" alt="التوقيع">` : staff() ? btn('mtLead', 'توقيعي', 'edit', { id: m.id, cls: 'ghost mini' }) : h`<span class="mut sm">لم يُوقّع بعد</span>`}</div><div><b>اعتماد مديرة المدرسة</b>${pr ? h`<img class="sgi" src="${pr.img}" alt="توقيع المديرة"><small class="mut">${pr.name}</small>` : h`<span class="mut sm">${can('principal') && m.open ? 'اضغطي «اعتماد المديرة وتوقيعها» أعلاه' : 'بانتظار توقيع المديرة'}</span>`}</div></div>`}</section></div>
-  ${sec('الأهداف', m.goals)}${sec(m.type === 'workshop' ? 'محاور الورشة' : 'المحاور', m.axes)}
+  ${sec(GOALS(m), m.goals)}${sec(m.type === 'workshop' ? 'محاور الورشة' : 'المحاور', m.axes)}${sec('الموجهات', m.guides)}
   ${m.recs?.length ? sec('التوصيات', h`<div class="scroll"><table class="tbl"><thead><tr><th>م</th><th>التوصية</th><th>المسؤولية</th><th>موعد التنفيذ</th></tr></thead><tbody>${m.recs.map((r, i) => h`<tr><td>${i + 1}</td><td>${r.text}</td><td>${r.resp}</td><td>${r.due}</td></tr>`)}</tbody></table></div>`, 0) : ''}`;
 }
 const page = () => { const m = ui.id && get('meetings', ui.id); return m ? detail(m) : list(); };
@@ -64,11 +65,12 @@ const F = (m = {}) => [
   { k: 'lead', label: 'رئيسة الاجتماع أو مقدمة الورشة', value: m.lead ?? `أ. ${S.me.name}` },
   { k: 'goals', label: 'الأهداف', type: 'textarea', rows: 3, value: (m.goals || []).join('\n'), hint: 'اكتبي كل هدف في سطر.' },
   { k: 'axes', label: 'المحاور', type: 'textarea', rows: 3, value: (m.axes || []).join('\n'), hint: 'اكتبي كل محور في سطر.' },
+  { k: 'guides', label: 'الموجهات (اختياري)', type: 'textarea', rows: 3, value: (m.guides || []).join('\n'), hint: 'المراجع والأدلة التي يُستند إليها، كل واحد في سطر.' },
   { k: 'recs', label: 'التوصيات', type: 'textarea', rows: 4, value: (m.recs || []).map(r => [r.text, r.resp, r.due].join(' | ').replace(/( \| )+$/, '')).join('\n'), hint: 'كل توصية في سطر. ولإضافة المسؤولة والموعد اكتبي: التوصية | المسؤولة | الموعد' },
   { k: 'notes', label: 'ملاحظات (اختياري)', type: 'textarea', rows: 2, value: m.notes },
   { k: 'open', label: 'فتح التوقيع على بيان الحضور الآن', type: 'checkbox', value: m.open ?? true },
 ];
-const build = v => ({ type: v.type, title: v.title, date: v.date, place: v.place, from: v.from, to: v.to, target: v.target, lead: v.lead, goals: lines(v.goals), axes: lines(v.axes), recs: recsOf(v.recs), notes: v.notes, open: !!v.open });
+const build = v => ({ type: v.type, title: v.title, date: v.date, place: v.place, from: v.from, to: v.to, target: v.target, lead: v.lead, goals: lines(v.goals), axes: lines(v.axes), guides: lines(v.guides), recs: recsOf(v.recs), notes: v.notes, open: !!v.open });
 const dup = e => /duplicate|23505|unique/i.test(e?.message || e?.code || '');
 async function addSign(m, d, id) { try { await api.put('signs', { meeting: m.id, ...d }, id); } catch (e) { if (dup(e)) throw new Error('سبق تسجيل هذا التوقيع. احذفيه أولًا إن رغبتِ في إعادته.'); throw e; } }
 
@@ -94,7 +96,7 @@ const parts = m => {
   const ol = (k, L) => L?.length ? [h`<div class="blk"><h3>${k}</h3><ol class="mtl">${L.map(x => h`<li>${x}</li>`)}</ol></div>`] : [];
   return [
     h`<table class="blk mtm"><tbody>${meta.map(([a, b]) => h`<tr><th>${a}</th><td>${b}</td></tr>`)}</tbody></table>`,
-    ...ol('الأهداف', m.goals), ...ol(m.type === 'workshop' ? 'محاور الورشة' : 'المحاور', m.axes),
+    ...ol(GOALS(m), m.goals), ...ol(m.type === 'workshop' ? 'محاور الورشة' : 'المحاور', m.axes), ...ol('الموجهات', m.guides),
     ...(m.recs?.length ? [h`<h3>التوصيات</h3>`, { head: ['م', 'التوصية', 'المسؤولية', 'موعد التنفيذ'], w: [6, 56, 22, 16], rows: m.recs.map((r, i) => [i + 1, r.text, r.resp, r.due]) }] : []),
     ...(m.notes ? [h`<div class="blk"><h3>ملاحظات</h3><p class="pre">${m.notes}</p></div>`] : []),
     h`<div class="sg two blk"><div><b>${t[3]}</b>${lead ? h`${lead.name}${img(lead)}` : h`${m.lead || raw('&nbsp;')}${img()}`}</div><div><b>مديرة المدرسة</b>${pr ? h`${pr.name}${img(pr)}` : h`${school().principal || raw('&nbsp;')}${img()}`}</div></div>`,
@@ -124,7 +126,7 @@ async function word(m) {
   const rows = (L.length ? L : Array.from({ length: 12 }, () => ({ name: '', title: '' }))).map((r, i) => [String(i + 1), r.name, r.title, r.sign ? new Paragraph({ children: [pic(r.sign, 110)], alignment: AlignmentType.CENTER }) : '']);
   const page = { page: { margin: { top: 900, bottom: 900, left: 900, right: 900 } } };
   const doc = new Document({ creator: 'سَنَد للدعم المدرسي', title: fname(m), styles: { default: { document: { run: { font: FONT, rightToLeft: true } } } }, sections: [
-    { properties: page, children: [...top, metaT, par(''), ...ol('الأهداف', m.goals), ...ol(m.type === 'workshop' ? 'محاور الورشة' : 'المحاور', m.axes), ...(m.recs?.length ? [H3('التوصيات'), table(['م', 'التوصية', 'المسؤولية', 'موعد التنفيذ'], [6, 56, 22, 16], m.recs.map((r, i) => [String(i + 1), r.text, r.resp, r.due])), par('')] : []), ...(m.notes ? [H3('ملاحظات'), ...m.notes.split('\n').map(x => par(x))] : []), par(''), signT] },
+    { properties: page, children: [...top, metaT, par(''), ...ol(GOALS(m), m.goals), ...ol(m.type === 'workshop' ? 'محاور الورشة' : 'المحاور', m.axes), ...ol('الموجهات', m.guides), ...(m.recs?.length ? [H3('التوصيات'), table(['م', 'التوصية', 'المسؤولية', 'موعد التنفيذ'], [6, 56, 22, 16], m.recs.map((r, i) => [String(i + 1), r.text, r.resp, r.due])), par('')] : []), ...(m.notes ? [H3('ملاحظات'), ...m.notes.split('\n').map(x => par(x))] : []), par(''), signT] },
     { properties: page, children: [...top.slice(0, -1), par('بيان الحضور', { center: 1, bold: true, size: 32, color: '0C3B43' }), par(`${t[0]}: ${m.title}، ${wd(m.date)} ${fmt(m.date)}`, { center: 1, after: 200 }), table(['م', 'الاسم', 'التخصص أو الصفة', 'التوقيع'], [7, 41, 26, 26], rows)] },
   ] });
   await saveBlob(fname(m).replace(/[^\p{L}\p{N} ._-]/gu, ' ').replace(/\s+/g, ' ').trim() + '.docx', await Packer.toBlob(doc));
