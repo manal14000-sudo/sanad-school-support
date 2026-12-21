@@ -3,6 +3,7 @@ import { h, raw, ic, $, put, tag, btn, empty, head, formBox, confirmBox, toast, 
 import { all, get, can, S, api, school, uid } from '../store.js';
 import { exportPdf } from '../pdf.js';
 import { ROLES } from '../data.js';
+import { template, readMinutes } from '../tpl.js';
 import { refresh } from './home.js';
 
 // النوع: [الاسم، عنوان المحضر، الأيقونة، تسمية من يقود]
@@ -34,7 +35,7 @@ const card = m => { const L = sheet(m), n = L.filter(r => r.sign).length; return
 
 function list() {
   const A = all('meetings').sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.created || '').localeCompare(a.created || '')), F = [['', 'الكل', A.length], ...Object.entries(TYPES).map(([k, v]) => [k, v[0], A.filter(m => m.type === k).length]).filter(f => f[2])], L = A.filter(m => !ui.f || m.type === ui.f);
-  return h`${head(staff() ? 'اجتماعاتي' : 'الاجتماعات', staff() ? 'محاضر الاجتماعات والورش واللقاءات: الأهداف والمحاور والتوصيات، وبيان حضور توقّع فيه المعلمات من الجوال أو الآيباد، ثم التصدير PDF وWord.' : 'الاجتماعات والورش التي تُدعين إليها. وقّعي حضورك من جوالك أو من الآيباد.', staff() ? btn('mtNew', 'اجتماع جديد', 'plus') : '')}
+  return h`${head(staff() ? 'اجتماعاتي' : 'الاجتماعات', staff() ? 'محاضر الاجتماعات والورش واللقاءات: الأهداف والمحاور والتوصيات، وبيان حضور توقّع فيه المعلمات من الجوال أو الآيباد، ثم التصدير PDF وWord.' : 'الاجتماعات والورش التي تُدعين إليها. وقّعي حضورك من جوالك أو من الآيباد.', staff() ? h`${btn('mtNew', 'اجتماع جديد', 'plus')}${btn('mtTpl', 'تحميل قالب', 'down', { cls: 'ghost' })}${btn('mtUp', 'رفع محضر معبّأ', 'up', { cls: 'ghost' })}` : '')}
   ${A.length ? h`${F.length > 2 ? h`<div class="seg wrap">${F.map(([k, t, c]) => h`<button data-act="mtF" data-id="${k}" aria-pressed="${String(ui.f === k)}">${t} <small>${c}</small></button>`)}</div>` : ''}<div class="g3">${L.map(card)}</div>`
   : empty('users', staff() ? 'لا اجتماعات بعد' : 'لا اجتماعات حتى الآن', staff() ? 'اختاري نوع الاجتماع وتاريخه، ثم أضيفي الأهداف والمحاور والتوصيات وافتحي التوقيع للحضور.' : 'يظهر هنا كل اجتماع تُدعين إليه، ومعه زر توقيع الحضور.', staff() ? btn('mtNew', 'اجتماع جديد', 'plus') : '')}`;
 }
@@ -57,17 +58,17 @@ const page = () => { const m = ui.id && get('meetings', ui.id); return m ? detai
 
 const F = (m = {}) => [
   { k: 'type', label: 'نوع الاجتماع', type: 'select', options: Object.entries(TYPES).map(([k, v]) => [k, v[0]]), value: m.type || 'meeting' },
-  { k: 'title', label: 'الموضوع أو العنوان', req: 1, value: m.title, ph: 'مثل: مناقشة نتائج نافس' },
+  { k: 'title', label: 'الموضوع أو العنوان', req: 1, value: m.title, ph: 'مثل: مناقشة نتائج نافس', mic: 1 },
   { k: 'date', label: 'التاريخ', type: 'date', req: 1, value: m.date || iso(today()) },
   { k: 'place', label: 'المكان', value: m.place, ph: 'مثل: مركز مصادر التعلم' },
   { k: 'from', label: 'من الساعة', type: 'time', value: m.from }, { k: 'to', label: 'إلى الساعة', type: 'time', value: m.to },
   { k: 'target', label: 'الفئة المستهدفة', value: m.target, ph: 'مثل: معلمات الصفوف العليا' },
   { k: 'lead', label: 'رئيسة الاجتماع أو مقدمة الورشة', value: m.lead ?? `أ. ${S.me.name}` },
-  { k: 'goals', label: 'الأهداف', type: 'textarea', rows: 3, value: (m.goals || []).join('\n'), hint: 'اكتبي كل هدف في سطر.' },
-  { k: 'axes', label: 'المحاور', type: 'textarea', rows: 3, value: (m.axes || []).join('\n'), hint: 'اكتبي كل محور في سطر.' },
-  { k: 'guides', label: 'الموجهات (اختياري)', type: 'textarea', rows: 3, value: (m.guides || []).join('\n'), hint: 'المراجع والأدلة التي يُستند إليها، كل واحد في سطر.' },
-  { k: 'recs', label: 'التوصيات', type: 'textarea', rows: 4, value: (m.recs || []).map(r => [r.text, r.resp, r.due].join(' | ').replace(/( \| )+$/, '')).join('\n'), hint: 'كل توصية في سطر. ولإضافة المسؤولة والموعد اكتبي: التوصية | المسؤولة | الموعد' },
-  { k: 'notes', label: 'ملاحظات (اختياري)', type: 'textarea', rows: 2, value: m.notes },
+  { k: 'goals', label: 'الأهداف', type: 'textarea', rows: 3, value: (m.goals || []).join('\n'), hint: 'اكتبي كل هدف في سطر.', mic: 1 },
+  { k: 'axes', label: 'المحاور', type: 'textarea', rows: 3, value: (m.axes || []).join('\n'), hint: 'اكتبي كل محور في سطر.', mic: 1 },
+  { k: 'guides', label: 'الموجهات (اختياري)', type: 'textarea', rows: 3, value: (m.guides || []).join('\n'), hint: 'المراجع والأدلة التي يُستند إليها، كل واحد في سطر.', mic: 1 },
+  { k: 'recs', label: 'التوصيات', type: 'textarea', rows: 4, value: (m.recs || []).map(r => [r.text, r.resp, r.due].join(' | ').replace(/( \| )+$/, '')).join('\n'), hint: 'كل توصية في سطر. ولإضافة المسؤولة والموعد اكتبي: التوصية | المسؤولة | الموعد', mic: 1 },
+  { k: 'notes', label: 'ملاحظات (اختياري)', type: 'textarea', rows: 2, value: m.notes, mic: 1 },
   { k: 'open', label: 'فتح التوقيع على بيان الحضور الآن', type: 'checkbox', value: m.open ?? true },
 ];
 const build = v => ({ type: v.type, title: v.title, date: v.date, place: v.place, from: v.from, to: v.to, target: v.target, lead: v.lead, goals: lines(v.goals), axes: lines(v.axes), guides: lines(v.guides), recs: recsOf(v.recs), notes: v.notes, open: !!v.open });
@@ -137,6 +138,11 @@ export const acts = {
   mtF: e => { ui.f = e.dataset.id; refresh(); }, mtBack: () => { ui.id = null; refresh(); },
   mtOpen: e => { ui.id = e.dataset.id; if (location.hash !== '#meetings') location.hash = 'meetings'; else { refresh(); scrollTo(0, 0); } },
   mtNew: () => formBox('اجتماع جديد', F(), async v => { const x = await api.put('meetings', { ...build(v), expect: [] }); ui.id = x.id; toast('أُضيف الاجتماع. حددي المدعوات، أو اتركي التوقيع مفتوحًا للجميع'); refresh(); }, { wide: true, intro: 'اختاري النوع والتاريخ، ثم أضيفي الأهداف والمحاور والتوصيات. يمكنك إكمالها لاحقًا.' }),
+  mtTpl: () => { const b = modal('تحميل قالب محضر', h`<p class="lead">عبّئي القالب في Word، ثم ارفعيه من «رفع محضر معبّأ» فيُعبّأ الاجتماع تلقائيًا لتراجعيه. لا تغيّري عناوين الجداول.</p><div class="kio">${Object.entries(TYPES).filter(([k]) => k !== 'other').map(([k, v]) => h`<button type="button" class="pk" data-t="${k}"><span><b>قالب ${v[0]}</b><small>Word</small></span>${ic('down')}</button>`)}</div>`, { wide: true }); b.el.addEventListener('click', async ev => { const t = ev.target.closest('[data-t]')?.dataset.t; if (!t) return; toast('جارٍ تجهيز القالب…'); try { await template(t, TYPES); toast('جهز القالب'); } catch (x) { toast(x.message, 'bad'); } }); },
+  mtUp: () => formBox('رفع محضر معبّأ', [{ k: 'f', label: 'ملف المحضر (Word بصيغة docx)', type: 'file', accept: '.docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document', req: 1 }], async (v, say) => {
+    say('جارٍ قراءة الملف…'); const { m, missing, sanad } = await readMinutes(v.f[0], TYPES);
+    setTimeout(() => formBox('مراجعة الاجتماع قبل الحفظ', F({ ...m, open: false }), async x => { const y = await api.put('meetings', { ...build(x), expect: [] }); ui.id = y.id; toast('حُفظ الاجتماع من الملف'); refresh(); }, { wide: true, intro: [sanad ? 'قرأت المنصة قالب سَنَد. راجعي البيانات ثم احفظي.' : 'هذا الملف ليس من قوالب سَنَد، فراجعي البيانات جيدًا قبل الحفظ.', missing.length ? `لم أجد في الملف: ${missing.join('، ')}. أكمليها هنا.` : ''].filter(Boolean).join(' ') }), 50);
+  }, { ok: 'قراءة الملف', intro: 'ارفعي محضرًا من قالب سَنَد، فيُعبّأ الاجتماع تلقائيًا وتراجعينه قبل الحفظ.' }),
   mtEdit: e => { const m = get('meetings', e.dataset.id); formBox('تعديل الاجتماع', F(m), async v => { await api.patch('meetings', m.id, build(v)); toast('حُفظ الاجتماع'); refresh(); }, { wide: true }); },
   mtDel: async e => { const m = get('meetings', e.dataset.id); if (!await confirmBox('حذف الاجتماع', `سيُحذف «${m.title}» وبيان حضوره وتوقيعاته نهائيًا.`, 'حذف نهائي')) return; for (const s of signs(m.id)) await api.del('signs', s.id); await api.del('meetings', m.id); ui.id = null; refresh(); },
   mtOpenSign: async e => { const m = get('meetings', e.dataset.id); await api.patch('meetings', m.id, { open: !m.open }); toast(m.open ? 'أُغلق التوقيع' : 'فُتح التوقيع، ووصل إشعار إلى المعلمات والمديرة'); refresh(); },

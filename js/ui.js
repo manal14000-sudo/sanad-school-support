@@ -22,6 +22,7 @@ const P = {
   tv: 'M3 5h18v12H3zM8 21h8M12 17v4', pause: 'M8 5v14M16 5v14', gift: 'M4 11.500h16V20H4zM3 7.500h18v4H3zM12 7.500V20M12 7.500C9 7.500 7 6.600 7 5.100 7 3.900 7.900 3.200 9 3.200c1.700 0 2.700 2 3 4.300zM12 7.500c3 0 5-.9 5-2.400 0-1.200-.9-1.900-2-1.900-1.700 0-2.700 2-3 4.300z', search: 'M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13zM20 20l-4.8-4.8', sound: 'M4 9v6h4l5 4V5L8 9zM16.5 9a4 4 0 0 1 0 6M19 6.500a8 8 0 0 1 0 11', mute: 'M4 9v6h4l5 4V5L8 9zM17 9.500l5 5M22 9.500l-5 5', moon: 'M20 14A8.5 8.5 0 0 1 10 4a8.5 8.5 0 1 0 10 10z', sun: 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.500M17.5 17.5 19 19M5 19l1.5-1.500M17.5 6.5 19 5',
   out: 'M10 4H4v16h6M14 8l-4 4 4 4M10 12h11', plus: 'M12 5v14M5 12h14', x: 'M6 6l12 12M18 6 6 18', check: 'm5 12.5 4.5 4.500L19 7.5', edit: 'M4 20h4L19 9l-4-4L4 16zM13 7l4 4', trash: 'M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14M10 11v6M14 11v6', up: 'M12 16V4M7 9l5-5 5 5M4 16v4h16v-4', down: 'M12 4v12M7 11l5 5 5-5M4 20h16',
   file: 'M6 3h8l5 5v13H6zM14 3v5h5', print: 'M7 9V3h10v6M7 17H4v-8h16v8h-3M7 14h10v7H7z', sort: 'M7 4v16M3 16l4 4 4-4M17 20V4M13 8l4-4 4 4', chat: 'M4 5h16v12H10l-5 4v-4H4zM8 9h8M8 13h5', eye: 'M2 12s3.5-6.5 10-6.500S22 12 22 12s-3.5 6.5-10 6.500S2 12 2 12zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z', back: 'M5 12h14M13 6l6 6-6 6', go: 'M19 12H5M11 6l-6 6 6 6',
+  mic: 'M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5 11a7 7 0 0 0 14 0M12 18v3M8 21h8',
   menu: 'M4 7h16M4 12h16M4 17h16', clock: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 7v5l3 2', motion: 'M3 8h11a3 3 0 1 0-3-3M3 12h15a3 3 0 1 1-3 3M3 16h7', compass: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM15.5 8.500l-2 5-5 2 2-5z', lock: 'M6 11h12v10H6zM8.5 11V7.500a3.5 3.5 0 0 1 7 0V11M12 15v2', mail: 'M3 6h18v13H3zM3 7l9 7 9-7', pin: 'M9 3h6l-1 7 4 4H6l4-4zM12 14v7',
   ar: 'M18 8c0 5-3 8-8 8-3 0-5-1.5-5-4M14 20h.01M10 20h.01M12 5h.01', math: 'M4 7h6M7 4v6M14 7h6M5 15l4 4M9 15l-4 4M14 15h6M14 19h6', en: 'M4 18 8 6l4 12M5.5 14h5M15 18V6h3a3 3 0 0 1 0 6h-3 3.500a3 3 0 0 1 0 6z', sci: 'M9 3h6M10 3v6l-6 10a1.5 1.5 0 0 0 1.5 2h13a1.5 1.5 0 0 0 1.5-2L14 9V3M7 15h10', all: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18',
 };
@@ -130,6 +131,7 @@ export const field = f => {
   else if (f.type === 'textarea') c = h`<textarea id="${id}" name="${f.k}" rows="${f.rows || 4}" ${rq} placeholder="${f.ph || ''}">${v}</textarea>`;
   else if (f.type === 'file') c = h`<input type="file" id="${id}" name="${f.k}" ${f.multiple ? raw('multiple') : ''} accept="${f.accept || ''}" ${rq}>`;
   else c = h`<input type="${f.type || 'text'}" id="${id}" name="${f.k}" value="${v}" ${rq} placeholder="${f.ph || ''}" ${raw(Object.entries(f.attr || {}).map(([k, x]) => `${k}="${esc(x)}"`).join(' '))}>`;
+  if (f.mic && SR()) c = h`<span class="mc2">${c}<button type="button" class="icb mic" data-mic="${id}" aria-label="إملاء ${f.label} بالصوت" title="إملاء بالصوت">${ic('mic')}</button></span>`;
   if (f.type === 'date') c = h`<span class="dt2">${c}<button type="button" class="icb" data-pick="${id}" aria-label="اختيار ${f.label} من التقويم الهجري والميلادي" title="التقويم الهجري والميلادي">${ic('cal')}</button></span><small class="hj" data-hj="${id}">${dateHint(v)}</small>`;
   return h`<div class="fld ${f.full || f.type === 'textarea' || f.type === 'file' ? 'full' : ''}"><label for="${id}">${f.label}${f.req ? raw('<i> *</i>') : ''}</label>${c}${f.hint ? h`<small>${f.hint}</small>` : ''}</div>`;
 };
@@ -179,6 +181,19 @@ export async function saveBlob(name, blob) {
 export const csv = rows => new Blob(['\ufeff' + rows.map(r => r.map(c => { let s = String(c ?? ''); if (/^[=+\-@]/.test(s) && isNaN(s)) s = "'" + s; return `"${s.replace(/"/g, '""')}"`; }).join(',')).join('\r\n')], { type: 'text/csv' });
 const libs = {};
 export const lib = (u, g) => globalThis[g] ? Promise.resolve(globalThis[g]) : (libs[u] ||= new Promise((ok, no) => { const s = document.createElement('script'); s.src = u; s.onload = () => ok(globalThis[g]); s.onerror = () => { delete libs[u]; no(new Error('تعذر تحميل مكتبة مطلوبة. تحققي من الاتصال.')); }; document.head.append(s); }));
+// ───── الإملاء بالصوت (التعرف على الكلام في Chrome وSafari، يحتاج اتصالًا بالإنترنت) ─────
+const SR = () => globalThis.SpeechRecognition || globalThis.webkitSpeechRecognition;
+let rec = null;
+document.addEventListener('click', e => {
+  const b = e.target.closest?.('[data-mic]'); if (!b) return; e.preventDefault();
+  if (rec) { const same = rec.btn === b; rec.stop(); if (same) return; }
+  const inp = document.getElementById(b.dataset.mic), R = SR(); if (!inp || !R) return;
+  const r = new R(); r.lang = 'ar-SA'; r.continuous = true; r.interimResults = false; r.btn = b; rec = r; b.classList.add('on'); b.setAttribute('aria-pressed', 'true');
+  r.onresult = ev => { for (let i = ev.resultIndex; i < ev.results.length; i++) if (ev.results[i].isFinal) { const t = ev.results[i][0].transcript.trim(); if (!t) continue; const v = inp.value; inp.value = v + (v && !/\s$/.test(v) ? (inp.tagName === 'TEXTAREA' ? '\n' : ' ') : '') + t; inp.dispatchEvent(new Event('input', { bubbles: true })); } };
+  r.onerror = ev => { if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') toast('اسمحي للمتصفح باستخدام الميكروفون لهذا الموقع.', 'bad'); else if (ev.error === 'network') toast('الإملاء يحتاج اتصالًا بالإنترنت.', 'bad'); };
+  r.onend = () => { b.classList.remove('on'); b.setAttribute('aria-pressed', 'false'); if (rec === r) rec = null; };
+  try { r.start(); sound('enter'); } catch { r.onend(); }
+});
 // ───── التوقيع بالإصبع أو القلم (الجوال والآيباد) أو الفأرة ─────
 export const signPad = (title, intro = '') => new Promise(res => {
   let out = null;
