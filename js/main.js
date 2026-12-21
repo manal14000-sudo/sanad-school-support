@@ -4,6 +4,7 @@ import { S, T, all, api, boot, bootTv, onChange, can, school, get } from './stor
 import { ROLES, levelOf } from './data.js';
 import { gate, recovery, waiting, closed, ROLE } from './gate.js';
 import * as home from './views/home.js'; import * as reports from './views/reports.js'; import * as plans from './views/plans.js'; import * as community from './views/community.js'; import * as training from './views/training.js'; import * as admin from './views/admin.js'; import * as honorV from './views/honor.js'; import * as ini from './views/initiatives.js'; import * as sc from './views/screen.js'; import * as gf from './views/gifts.js'; import * as qt from './views/quotes.js'; import * as bank from './views/bank.js'; import * as ct from './views/contribs.js'; import * as bul from './views/bulletins.js'; import * as quiz from './views/quiz.js'; import * as achieve from './views/achieve.js'; import * as goals from './views/goals.js'; import { startReminders, liveCard } from './remind.js'; import * as app from './app.js'; import * as meet from './views/meetings.js'; import * as live from './views/live.js';
+import * as home from './views/home.js'; import * as reports from './views/reports.js'; import * as plans from './views/plans.js'; import * as community from './views/community.js'; import * as training from './views/training.js'; import * as admin from './views/admin.js'; import * as honorV from './views/honor.js'; import * as ini from './views/initiatives.js'; import * as sc from './views/screen.js'; import * as gf from './views/gifts.js'; import * as qt from './views/quotes.js'; import * as bank from './views/bank.js'; import * as ct from './views/contribs.js'; import * as bul from './views/bulletins.js'; import * as quiz from './views/quiz.js'; import * as achieve from './views/achieve.js'; import * as goals from './views/goals.js'; import { startReminders, liveCard } from './remind.js'; import * as meet from './views/meetings.js'; import * as live from './views/live.js'; import * as qr from './views/qrsign.js';
 
 const V = { ...home.views, ...reports.views, ...plans.views, ...community.views, ...training.views, ...admin.views, ...honorV.views, ...ini.views, ...bul.views, ...ct.views, ...bank.views, ...qt.views, ...gf.views, ...sc.views, ...goals.views, ...meet.views, ...live.views };
 const A = { openFile: e => openFile(e.dataset.id), ...app.acts, ...home.acts, ...reports.acts, ...plans.acts, ...community.acts, ...training.acts, ...admin.acts, ...honorV.acts, ...achieve.acts, ...ini.acts, ...quiz.acts, ...bul.acts, ...ct.acts, ...bank.acts, ...qt.acts, ...gf.acts, ...sc.acts, ...goals.acts, ...meet.acts, ...live.acts };
@@ -88,7 +89,7 @@ document.addEventListener('focusout', () => setTimeout(() => { if (dirty && !mod
 const tip = $('#tip');
 document.addEventListener('pointermove', e => { const t = e.target.closest?.('[data-tip]'); if (!t) { tip.hidden = true; return; } tip.hidden = false; tip.textContent = t.dataset.tip; tip.style.left = Math.max(8, Math.min(innerWidth - tip.offsetWidth - 8, e.clientX - tip.offsetWidth / 2)) + 'px'; tip.style.top = Math.max(8, e.clientY - tip.offsetHeight - 14) + 'px'; });
 document.addEventListener('focusin', e => { const t = e.target.closest?.('[data-tip]'); if (!t || !t.matches(':focus-visible')) return; const r = t.getBoundingClientRect(); tip.hidden = false; tip.textContent = t.dataset.tip; tip.style.left = Math.max(8, r.left) + 'px'; tip.style.top = Math.max(8, r.top - tip.offsetHeight - 6) + 'px'; });
-addEventListener('hashchange', () => { if (/^#tv=/.test(location.hash)) return location.reload(); if (S.me && $('#view')) { render(); $('#view').focus({ preventScroll: true }); } });
+addEventListener('hashchange', () => { if (/^#(tv|sign)=/.test(location.hash)) return location.reload(); if (S.me && $('#view')) { render(); $('#view').focus({ preventScroll: true }); } });
 addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key === 'k' && $('#view') && !can('observer') && !modalOpen()) { e.preventDefault(); A.find(); } });
 let hi = greet(); setInterval(() => { if (greet() !== hi) { hi = greet(); render(); } }, 60000); // تتبدل التحية عند دخول المساء والصفحة مفتوحة
 onChange(() => { render(); if (S.me && $('#view')) honorV.checkStage(); });
@@ -98,6 +99,7 @@ startReminders(); app.startApp();
 applyPrefs();
 (async () => {
   try {
+    const sg = /^#sign=(\w{20,})$/.exec(location.hash); if (sg && bootTv()) return qr.signPage(sg[1]);
     const tvt = /^#tv=(\w{20,})(?:&g=([^&]+))?$/.exec(location.hash); if (tvt && bootTv()) return sc.tv(tvt[1], decodeURIComponent(tvt[2] || ''));
     const me = await boot();
     if (S.mode === 'setup' || S.mode === 'closed') return closed(S.mode);

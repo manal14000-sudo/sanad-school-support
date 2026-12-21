@@ -279,3 +279,10 @@ table.tbl{width:100%;border-collapse:collapse}.tbl th,.tbl td{border:1px solid v
 .appc{display:flex;flex-wrap:wrap;gap:14px;align-items:center;position:relative;padding-inline-end:52px}.aci{width:48px;height:48px;border-radius:14px;display:grid;place-items:center;background:light-dark(#e3efec,#1b3b44);color:var(--em);flex:none}.aci .ic{width:24px;height:24px}
 .act{flex:1 1 260px;display:grid;gap:4px}.act b{font-size:16.5px}.act small{line-height:1.7}.act .bad{color:var(--l1)}.acb{display:flex;flex-wrap:wrap;gap:8px}.acx{position:absolute;top:8px;inset-inline-end:8px}
 .appc .ios{margin:6px 0 0;padding-inline-start:20px;display:grid;gap:3px;font-size:14px}.appc .ios .ic{width:17px;height:17px;vertical-align:-3px;color:var(--em)}
+/* رمز الحضور QR */
+.qrw{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:20px;align-items:center}.qrw+.acts{margin-top:16px}.qrb{background:#fff;border-radius:18px;padding:10px;box-shadow:0 0 0 1px var(--line)}.qrb svg{display:block;width:100%;height:auto}.qrb svg rect[fill="#ffffff"],.qrb svg rect[fill="white"]{fill:#fff}
+.qri{display:grid;gap:8px;align-content:center;justify-items:start}.qri>b{font-size:22px}.qrn{font-weight:700;color:var(--em);display:flex;gap:6px;align-items:center}
+.modal.qrfull{width:100vw;max-width:none;height:100dvh;max-height:none;border-radius:0}.modal.qrfull .qrb{max-width:min(78dvh,60vw);justify-self:center;width:100%}.modal.qrfull .qri>b{font-size:34px}.modal.qrfull .qri .lead{font-size:22px}
+.qrp .auth{gap:12px}.qrp .logo{width:64px;height:64px;justify-self:center}.qrh{display:grid;gap:6px;justify-items:start}.qrh h1{margin:0;font-size:24px}.qrh>b{font-size:20px}.qrf{display:grid;gap:12px}.qrf input{min-height:48px;font-size:17px}.qrf .btn{min-height:52px;font-size:18px;justify-content:center}
+.qrok{display:grid;gap:10px;justify-items:center;text-align:center}.qrok>.ic{width:56px;height:56px;color:var(--em)}.qrok h2{margin:0}.qrok .sgi{max-width:260px;background:#fff;border-radius:12px}
+@media(max-width:760px){.qrw{grid-template-columns:minmax(0,1fr)}}
