@@ -41,7 +41,7 @@ const syncDraft = () => { const d = ui.draft, f = $('#dform'); if (!f) return; f
 
 function html() {
   if (ui.draft) return review();
-  if (ui.cmp) return h`${head('مقارنة التقارير', 'الفروق بين نتائج التقويم الخارجي والتقويم الذاتي.', btn('cmpBack', 'العودة إلى التقارير', 'back', { cls: 'ghost' }))}${compare()}`;
+  if (ui.cmp) return h`${head('مقارنة التقارير', 'الفروق بين نتائج التقويم الخارجي والتقويم الذاتي.', btn('cmpBack', 'العودة إلى التقارير', 'back', { cls: 'bk' }))}${compare()}`;
   const L = list(); let r = get('reports', ui.id) || L[0];
   const up = can('supervisor') ? [btn('reportUpload', 'رفع تقرير PDF', 'up'), btn('reportManual', 'إدخال يدوي', 'edit', { cls: 'ghost' })] : '';
   if (!r) return h`${head('تقارير التقويم المدرسي', 'التقويم الخارجي والذاتي ونتائج نافس.', up)}${empty('chart', 'لا توجد تقارير بعد', can('supervisor') ? 'ارفعي ملف PDF لنستخرج المؤشرات والدرجات، ثم راجعيها قبل اعتمادها.' : 'ستظهر هنا التقارير التي تعتمدها مشرفة الدعم.')}${reportSlots()}`;
