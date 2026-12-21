@@ -44,7 +44,7 @@ const sec = (t, L, o = 1) => (o ? L?.length : L) ? h`<section class="card"><head
 function detail(m) {
   const t = TY(m.type), L = sheet(m), n = L.filter(r => r.sign).length, S_ = signs(m.id), lead = S_.find(s => s.kind === 'lead'), pr = S_.find(s => s.kind === 'principal'), me = mySign(m);
   return h`<div class="acts">${btn('mtBack', 'جميع الاجتماعات', 'back', { cls: 'ghost' })}</div>
-  ${head(m.title, `${t[0]}، ${wd(m.date)} ${fmt(m.date)}`, staff() ? h`${btn('mtKiosk', 'التوقيع على هذا الجهاز', 'edit', { id: m.id, cls: 'gold' })}${btn('mtPdf', 'PDF', 'down', { id: m.id, cls: 'ghost' })}${btn('mtWord', 'Word', 'file', { id: m.id, cls: 'ghost' })}` : h`${canSign(m) ? btn('mtSign', can('principal') ? 'اعتماد المديرة وتوقيعها' : 'وقّعي حضورك', 'edit', { id: m.id, cls: 'gold' }) : ''}${me ? tag('تم توقيعك', 'g') : !m.open ? tag('التوقيع مغلق') : ''}`)}
+  ${head(m.title, `${t[0]}، ${wd(m.date)} ${fmt(m.date)}`, staff() ? h`${btn('mtKiosk', 'التوقيع على هذا الجهاز', 'edit', { id: m.id, cls: 'gold' })}${btn('mtAtt', 'بيان الحضور PDF', 'users', { id: m.id, cls: 'ghost' })}${btn('mtPdf', 'PDF', 'down', { id: m.id, cls: 'ghost' })}${btn('mtWord', 'Word', 'file', { id: m.id, cls: 'ghost' })}` : h`${canSign(m) ? btn('mtSign', can('principal') ? 'اعتماد المديرة وتوقيعها' : 'وقّعي حضورك', 'edit', { id: m.id, cls: 'gold' }) : ''}${me ? tag('تم توقيعك', 'g') : !m.open ? tag('التوقيع مغلق') : ''}`)}
   <div class="g2"><section class="card"><header>${ic(t[2])}<h2>بيانات ${t[0]}</h2>${staff() ? h`<span class="sp row">${btn('mtEdit', 'تعديل', 'edit', { id: m.id, cls: 'ghost mini' })}<button class="icb" data-act="mtDel" data-id="${m.id}" aria-label="حذف الاجتماع">${ic('trash')}</button></span>` : ''}</header>
     <dl class="it" style="border:0;padding:0">${[['النوع', t[0]], ['اليوم والتاريخ', `${wd(m.date)} ${fmt(m.date)}`], ['الوقت', when(m)], ['المكان', m.place], ['الفئة المستهدفة', m.target], [t[3], m.lead]].filter(r => r[1]).map(([a, b]) => h`<div><dt>${a}</dt><dd>${b}</dd></div>`)}</dl>${m.notes ? h`<p class="pre mut">${m.notes}</p>` : ''}</section>
   <section class="card"><header>${ic('users')}<h2>بيان الحضور</h2>${sees() ? h`<span class="sp">${tag(`${n}${L.length > n ? ' من ' + L.length : ''} وقّعن`, n && n === L.length ? 'g' : 'b')}</span>` : ''}</header>${sees() ? '' : h`<p class="lead">${me ? 'سُجّل حضورك بهذا التوقيع:' : m.open ? 'لم توقّعي بعد. اضغطي «وقّعي حضورك» أعلاه.' : 'التوقيع على هذا الاجتماع مغلق.'}</p>${me ? h`<img class="sgi" src="${me.img}" alt="توقيعك">` : ''}`}
@@ -101,8 +101,16 @@ const parts = m => {
     ...(m.recs?.length ? [h`<h3>التوصيات</h3>`, { head: ['م', 'التوصية', 'المسؤولية', 'موعد التنفيذ'], w: [6, 56, 22, 16], rows: m.recs.map((r, i) => [i + 1, r.text, r.resp, r.due]) }] : []),
     ...(m.notes ? [h`<div class="blk"><h3>ملاحظات</h3><p class="pre">${m.notes}</p></div>`] : []),
     h`<div class="sg two blk"><div><b>${t[3]}</b>${lead ? h`${lead.name}${img(lead)}` : h`${m.lead || raw('&nbsp;')}${img()}`}</div><div><b>مديرة المدرسة</b>${pr ? h`${pr.name}${img(pr)}` : h`${school().principal || raw('&nbsp;')}${img()}`}</div></div>`,
-    { br: 1 }, h`<div class="blk"><h3>بيان الحضور</h3><p>${t[0]}: ${m.title}، ${wd(m.date)} ${fmt(m.date)}</p></div>`,
+    { br: 1 }, ...attParts(m),
+  ];
+};
+// بيان الحضور: العنوان واليوم والتاريخ، ثم الأسماء والتوقيعات، ثم توقيع المشرفة والمديرة والختم
+const attParts = m => {
+  const t = TY(m.type), L = sheet(m), S_ = signs(m.id), lead = S_.find(s => s.kind === 'lead'), pr = S_.find(s => s.kind === 'principal'), img = s => s ? h`<img class="sgi" src="${s.img}" alt="">` : raw('<br><small>التوقيع: ........................</small>');
+  return [
+    h`<div class="blk"><h3>بيان الحضور</h3><table class="mtm"><tbody><tr><th>${t[0]}</th><td>${m.title}</td></tr><tr><th>اليوم والتاريخ</th><td>${wd(m.date)} ${fmt(m.date)}</td></tr>${when(m) || m.place ? h`<tr><th>الوقت والمكان</th><td>${[when(m), m.place].filter(Boolean).join('، ')}</td></tr>` : ''}</tbody></table></div>`,
     { head: ['م', 'الاسم', 'التخصص أو الصفة', 'التوقيع'], w: [7, 41, 26, 26], rows: (L.length ? L : Array.from({ length: 12 }, () => ({ name: '', title: '' }))).map((r, i) => [i + 1, r.name, r.title, r.sign ? h`<img class="sgi" src="${r.sign.img}" alt="">` : '']) },
+    h`<div class="sg blk"><div><b>${t[3]}</b>${lead ? h`${lead.name}${img(lead)}` : h`${m.lead || raw('&nbsp;')}${img()}`}</div><div><b>مديرة المدرسة</b>${pr ? h`${pr.name}${img(pr)}` : h`${school().principal || raw('&nbsp;')}${img()}`}</div><div><b>الختم</b>${raw('&nbsp;')}</div></div>`,
   ];
 };
 const fname = m => `${TY(m.type)[1]} ${m.title} ${m.date}`;
@@ -124,11 +132,12 @@ async function word(m) {
   const metaT = new Table({ visuallyRightToLeft: true, width: { size: 100, type: WidthType.PERCENTAGE }, rows: meta.map(([a, b]) => new TableRow({ children: [cell(a, { w: 28, bold: true, fill: 'E6F3EE' }), cell(b, { w: 72 })] })) });
   const signCell = (k, s, nm) => new TableCell({ width: { size: 50, type: WidthType.PERCENTAGE }, children: [par(k, { bold: true, center: 1, after: 40 }), par(nm || ' ', { center: 1, after: 40 }), s ? new Paragraph({ children: [pic(s)], alignment: AlignmentType.CENTER }) : par('التوقيع: ....................', { center: 1 })] });
   const signT = new Table({ visuallyRightToLeft: true, width: { size: 100, type: WidthType.PERCENTAGE }, rows: [new TableRow({ children: [signCell(t[3], lead, lead?.name || m.lead), signCell('مديرة المدرسة', pr, pr?.name || school().principal)] })] });
+  const signT2 = new Table({ visuallyRightToLeft: true, width: { size: 100, type: WidthType.PERCENTAGE }, rows: [new TableRow({ children: [signCell(t[3], lead, lead?.name || m.lead), signCell('مديرة المدرسة', pr, pr?.name || school().principal), new TableCell({ width: { size: 20, type: WidthType.PERCENTAGE }, children: [par('الختم', { bold: true, center: 1 })] })] })] });
   const rows = (L.length ? L : Array.from({ length: 12 }, () => ({ name: '', title: '' }))).map((r, i) => [String(i + 1), r.name, r.title, r.sign ? new Paragraph({ children: [pic(r.sign, 110)], alignment: AlignmentType.CENTER }) : '']);
   const page = { page: { margin: { top: 900, bottom: 900, left: 900, right: 900 } } };
   const doc = new Document({ creator: 'سَنَد للدعم المدرسي', title: fname(m), styles: { default: { document: { run: { font: FONT, rightToLeft: true } } } }, sections: [
     { properties: page, children: [...top, metaT, par(''), ...ol(GOALS(m), m.goals), ...ol(m.type === 'workshop' ? 'محاور الورشة' : 'المحاور', m.axes), ...ol('الموجهات', m.guides), ...(m.recs?.length ? [H3('التوصيات'), table(['م', 'التوصية', 'المسؤولية', 'موعد التنفيذ'], [6, 56, 22, 16], m.recs.map((r, i) => [String(i + 1), r.text, r.resp, r.due])), par('')] : []), ...(m.notes ? [H3('ملاحظات'), ...m.notes.split('\n').map(x => par(x))] : []), par(''), signT] },
-    { properties: page, children: [...top.slice(0, -1), par('بيان الحضور', { center: 1, bold: true, size: 32, color: '0C3B43' }), par(`${t[0]}: ${m.title}، ${wd(m.date)} ${fmt(m.date)}`, { center: 1, after: 200 }), table(['م', 'الاسم', 'التخصص أو الصفة', 'التوقيع'], [7, 41, 26, 26], rows)] },
+    { properties: page, children: [...top.slice(0, -1), par('بيان الحضور', { center: 1, bold: true, size: 32, color: '0C3B43' }), par(`${t[0]}: ${m.title}`, { center: 1, bold: true, after: 60 }), par(`${wd(m.date)} ${fmt(m.date)}${when(m) ? '، ' + when(m) : ''}${m.place ? '، ' + m.place : ''}`, { center: 1, after: 200 }), table(['م', 'الاسم', 'التخصص أو الصفة', 'التوقيع'], [7, 41, 26, 26], rows), par(''), signT2] },
   ] });
   await saveBlob(fname(m).replace(/[^\p{L}\p{N} ._-]/gu, ' ').replace(/\s+/g, ' ').trim() + '.docx', await Packer.toBlob(doc));
 }
@@ -157,5 +166,6 @@ export const acts = {
   mtLead: async e => { const m = get('meetings', e.dataset.id); const s = await signPad(`توقيع ${TY(m.type)[3]}`); if (!s) return; await addSign(m, { kind: 'lead', name: S.me.name, title: ROLES[S.me.role], who: S.me.id, img: s }, `${m.id}_lead_${S.me.id}`); toast('حُفظ توقيعك'); refresh(); },
   mtUnsign: async e => { const s = get('signs', e.dataset.id); if (!await confirmBox('حذف التوقيع', `سيُحذف توقيع ${s.name} من بيان الحضور.`, 'حذف')) return; await api.del('signs', s.id); refresh(); },
   mtPdf: async e => { const m = get('meetings', e.dataset.id); toast('جارٍ إعداد ملف PDF…'); await exportPdf({ title: TY(m.type)[1], sub: `${m.title}، ${fmt(m.date)}`, portrait: true, name: fname(m), parts: parts(m) }); toast('جهز ملف PDF'); },
+  mtAtt: async e => { const m = get('meetings', e.dataset.id); toast('جارٍ إعداد بيان الحضور…'); await exportPdf({ title: 'بيان الحضور', sub: `${m.title}، ${fmt(m.date)}`, portrait: true, name: `بيان الحضور ${m.title} ${m.date}`, parts: attParts(m) }); toast('جهز بيان الحضور'); },
   mtWord: async e => { const m = get('meetings', e.dataset.id); toast('جارٍ إعداد ملف Word…'); await word(m); toast('جهز ملف Word'); },
 };
