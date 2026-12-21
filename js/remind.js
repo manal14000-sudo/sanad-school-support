@@ -47,7 +47,7 @@ function show({ e }) {
 }
 /** بطاقة الصفحة الرئيسية: موعد له رابط يبدأ خلال عشر دقائق أو جارٍ الآن */
 export function liveNow(now = Date.now()) { return sessions().filter(e => now >= +startOf(e) - 10 * 6e4 && now <= +endOf(e)).sort((a, b) => startOf(a) - startOf(b)); }
-export const passBox = p => p ? h`<span class="pw">كلمة المرور: <b class="ltr">${p}</b><button type="button" class="icb" data-copy="${p}" aria-label="نسخ كلمة المرور">${ic('docs')}</button></span>` : '';
+export const passBox = p => p ? h`<span class="lpw">كلمة المرور: <b class="ltr">${p}</b><button type="button" class="icb" data-copy="${p}" aria-label="نسخ كلمة المرور">${ic('docs')}</button></span>` : '';
 export const liveCard = () => { const L = liveNow(); return L.length ? h`<section class="live">${L.map(e => { const on = Date.now() >= +startOf(e); return h`<div><span class="dot ${on ? 'on' : ''}"></span><span><b>${on ? 'يوجد بث مباشر الآن' : 'يبدأ ' + until(startOf(e))}</b>${e.title}<small>${tm(e.at)}${e.endAt ? ' إلى ' + tm(e.endAt) : ''}</small>${passBox(e.pass)}</span><a class="btn gold" href="${safeLink(e.link)}" target="_blank" rel="noopener noreferrer">${ic('play')}انضمي الآن</a></div>`; })}</section>` : ''; };
 // نسخ كلمة المرور بضغطة
 document.addEventListener('click', async e => { const b = e.target.closest?.('[data-copy]'); if (!b) return; e.preventDefault(); try { await navigator.clipboard.writeText(b.dataset.copy); b.classList.add('ok'); setTimeout(() => b.classList.remove('ok'), 1500); } catch { /* المتصفح منع النسخ */ } });
