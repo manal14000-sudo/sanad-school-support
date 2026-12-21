@@ -58,9 +58,44 @@ const W = new Intl.DateTimeFormat('ar-EG', { weekday: 'long' });
 export const day = s => { if (s instanceof Date) return s; const m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(s || ''); return m ? new Date(+m[1], m[2] - 1, +m[3]) : new Date(s); };
 export const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 export const today = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d; };
-export const fmt = s => s ? G.format(day(s)) : ''; export const fmtS = s => s ? Gs.format(day(s)) : '';
+// التاريخ يظهر دائمًا هجريًا وميلاديًا معًا (تقويم أم القرى)
+const Hs = new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura-nu-latn', { day: 'numeric', month: 'long' });
 export const hij = s => s ? H.format(day(s)).replace(/\s*هـ?$/, '') + ' هـ' : ''; export const wd = s => W.format(day(s));
+export const greg = s => s ? G.format(day(s)) + ' م' : '';
+export const fmt = s => s ? `${hij(s)}، الموافق ${greg(s)}` : '';
+export const fmtS = s => s ? `${Hs.format(day(s))} (${Gs.format(day(s))})` : '';
+// أجزاء التاريخ الهجري، والتحويل من الهجري إلى الميلادي بالبحث حول تقدير أولي
+const HP = new Intl.DateTimeFormat('en-u-ca-islamic-umalqura-nu-latn', { day: 'numeric', month: 'numeric', year: 'numeric' });
+export const hparts = d => { const p = Object.fromEntries(HP.formatToParts(day(d)).filter(x => x.type !== 'literal').map(x => [x.type, x.value])); return { y: parseInt(p.year), m: +p.month, d: +p.day }; };
+export const HMONTHS = ['محرم', 'صفر', 'ربيع الأول', 'ربيع الآخر', 'جمادى الأولى', 'جمادى الآخرة', 'رجب', 'شعبان', 'رمضان', 'شوال', 'ذو القعدة', 'ذو الحجة'];
+export function fromHijri(y, m, dd) {
+  const n = (y - 1) * 354.36708 + (m - 1) * 29.530588 + dd - 1, g = new Date(622, 6, 19 + Math.round(n)); g.setHours(12, 0, 0, 0);
+  for (let k = 0; k < 80; k++) for (const s of k ? [k, -k] : [0]) { const t = new Date(g); t.setDate(g.getDate() + s); const p = hparts(t); if (p.y === y && p.m === m && p.d === dd) return iso(t); }
+  return null;
+}
 export const hijDay = d => new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura-nu-latn', { day: 'numeric' }).format(d);
+
+export const dateHint = v => v ? `الموافق ${hij(v)}، ${wd(v)}` : '';
+// اختيار التاريخ من تقويم يعرض الهجري والميلادي معًا، أو بكتابة التاريخ الهجري مباشرة
+export function pickDate(cur, onPick, title = 'اختيار التاريخ') {
+  const t0 = cur ? day(cur) : today(); let m = new Date(t0.getFullYear(), t0.getMonth(), 1);
+  const GM = new Intl.DateTimeFormat('ar-EG-u-ca-gregory-nu-latn', { month: 'long', year: 'numeric' }), HMn = new Intl.DateTimeFormat('ar-SA-u-ca-islamic-umalqura-nu-latn', { month: 'long' });
+  const hy = hparts(t0), yrs = Array.from({ length: 9 }, (_, i) => hy.y - 4 + i);
+  const box = modal(title, h`<div class="dp"><header><button type="button" class="icb" data-mv="-1" aria-label="الشهر السابق">${ic('back')}</button><div><b data-gm></b><small data-hm></small></div><button type="button" class="icb" data-mv="1" aria-label="الشهر التالي">${ic('go')}</button></header><div class="dpg" data-grid></div>
+  <form class="dph" data-h><span>أو اكتبي التاريخ الهجري:</span><select aria-label="اليوم الهجري" name="d">${Array.from({ length: 30 }, (_, i) => h`<option ${i + 1 === hy.d ? raw('selected') : ''}>${i + 1}</option>`)}</select><select aria-label="الشهر الهجري" name="m">${HMONTHS.map((x, i) => h`<option value="${i + 1}" ${i + 1 === hy.m ? raw('selected') : ''}>${x}</option>`)}</select><select aria-label="السنة الهجرية" name="y">${yrs.map(y => h`<option ${y === hy.y ? raw('selected') : ''}>${y}</option>`)}</select><button class="btn mini">اختيار</button></form><p class="err" data-e hidden></p></div>`);
+  const el = box.el, done = v => { box.close(); onPick(v); };
+  const draw = () => {
+    const n = new Date(m.getFullYear(), m.getMonth() + 1, 0).getDate(), D = Array.from({ length: n }, (_, i) => new Date(m.getFullYear(), m.getMonth(), i + 1)), sel = cur && iso(day(cur)), now = iso(today());
+    $('[data-gm]', el).textContent = GM.format(m) + ' م'; $('[data-hm]', el).textContent = `${[...new Set([HMn.format(D[0]), HMn.format(D[n - 1])])].join(' – ')} ${hparts(D[n - 1]).y} هـ`;
+    put($('[data-grid]', el), h`${['أحد', 'اثنين', 'ثلاثاء', 'أربعاء', 'خميس', 'جمعة', 'سبت'].map(x => h`<span class="d">${x}</span>`)}${Array.from({ length: m.getDay() }, () => h`<span></span>`)}${D.map(d => { const s = iso(d); return h`<button type="button" data-day="${s}" class="${s === sel ? 'on' : ''} ${s === now ? 'now' : ''}" aria-label="${wd(d)} ${fmt(d)}"><b>${d.getDate()}</b><small>${hparts(d).d}</small></button>`; })}`);
+  };
+  el.addEventListener('click', e => { const b = e.target.closest('[data-mv],[data-day]'); if (!b) return; if (b.dataset.day) return done(b.dataset.day); m = new Date(m.getFullYear(), m.getMonth() + +b.dataset.mv, 1); draw(); });
+  $('[data-h]', el).onsubmit = e => { e.preventDefault(); const f = e.target.elements, v = fromHijri(+f.y.value, +f.m.value, +f.d.value), er = $('[data-e]', el); if (!v || hparts(v).d !== +f.d.value) { er.hidden = false; er.textContent = 'هذا الشهر الهجري لا يحتوي هذا اليوم. اختاري يومًا آخر.'; return; } done(v); };
+  draw();
+}
+// كل حقل تاريخ: زر التقويم، وسطر يعرض المقابل الهجري
+document.addEventListener('click', e => { const b = e.target.closest?.('[data-pick]'); if (!b) return; e.preventDefault(); const inp = document.getElementById(b.dataset.pick); if (!inp) return; pickDate(inp.value, v => { inp.value = v; inp.dispatchEvent(new Event('input', { bubbles: true })); inp.dispatchEvent(new Event('change', { bubbles: true })); inp.focus(); }, inp.labels?.[0]?.textContent.replace('*', '').trim() || 'اختيار التاريخ'); });
+document.addEventListener('input', e => { const t = e.target; if (t?.type !== 'date') return; const s = document.querySelector(`[data-hj="${t.id}"]`); if (s) s.textContent = dateHint(t.value); });
 export const diff = s => Math.round((day(s) - today()) / 864e5);
 export const cnt = (n, one, two, few, many) => n === 1 ? one : n === 2 ? two : n % 100 >= 3 && n % 100 <= 10 ? `${n} ${few}` : `${n} ${many}`;
 export const days = n => cnt(n, 'يوم واحد', 'يومان', 'أيام', 'يومًا');
@@ -95,6 +130,7 @@ export const field = f => {
   else if (f.type === 'textarea') c = h`<textarea id="${id}" name="${f.k}" rows="${f.rows || 4}" ${rq} placeholder="${f.ph || ''}">${v}</textarea>`;
   else if (f.type === 'file') c = h`<input type="file" id="${id}" name="${f.k}" ${f.multiple ? raw('multiple') : ''} accept="${f.accept || ''}" ${rq}>`;
   else c = h`<input type="${f.type || 'text'}" id="${id}" name="${f.k}" value="${v}" ${rq} placeholder="${f.ph || ''}" ${raw(Object.entries(f.attr || {}).map(([k, x]) => `${k}="${esc(x)}"`).join(' '))}>`;
+  if (f.type === 'date') c = h`<span class="dt2">${c}<button type="button" class="icb" data-pick="${id}" aria-label="اختيار ${f.label} من التقويم الهجري والميلادي" title="التقويم الهجري والميلادي">${ic('cal')}</button></span><small class="hj" data-hj="${id}">${dateHint(v)}</small>`;
   return h`<div class="fld ${f.full || f.type === 'textarea' || f.type === 'file' ? 'full' : ''}"><label for="${id}">${f.label}${f.req ? raw('<i> *</i>') : ''}</label>${c}${f.hint ? h`<small>${f.hint}</small>` : ''}</div>`;
 };
 // التحية حسب الساعة بتوقيت السعودية: صباحًا من 4 حتى 12 ظهرًا، ثم مساءً
@@ -143,3 +179,22 @@ export async function saveBlob(name, blob) {
 export const csv = rows => new Blob(['\ufeff' + rows.map(r => r.map(c => { let s = String(c ?? ''); if (/^[=+\-@]/.test(s) && isNaN(s)) s = "'" + s; return `"${s.replace(/"/g, '""')}"`; }).join(',')).join('\r\n')], { type: 'text/csv' });
 const libs = {};
 export const lib = (u, g) => globalThis[g] ? Promise.resolve(globalThis[g]) : (libs[u] ||= new Promise((ok, no) => { const s = document.createElement('script'); s.src = u; s.onload = () => ok(globalThis[g]); s.onerror = () => { delete libs[u]; no(new Error('تعذر تحميل مكتبة مطلوبة. تحققي من الاتصال.')); }; document.head.append(s); }));
+// ───── التوقيع بالإصبع أو القلم (الجوال والآيباد) أو الفأرة ─────
+export const signPad = (title, intro = '') => new Promise(res => {
+  let out = null;
+  const m = modal(title, h`${intro ? h`<p class="lead">${intro}</p>` : ''}<canvas class="sgp" width="900" height="360" aria-label="مساحة التوقيع: وقّعي بإصبعك أو بالقلم"></canvas><p class="mut sm">وقّعي داخل الإطار بإصبعك أو بالقلم.</p><div class="acts"><button class="btn" type="button" data-ok disabled>${ic('check')}حفظ التوقيع</button><button class="btn ghost" type="button" data-clr>مسح وإعادة</button><button class="btn ghost" type="button" data-x>إلغاء</button></div>`, { wide: true, onClose: () => res(out) });
+  const c = $('canvas', m.el), x = c.getContext('2d'), ok = $('[data-ok]', m.el); let on = false, last;
+  const pen = () => { x.lineWidth = 5; x.lineCap = 'round'; x.lineJoin = 'round'; x.strokeStyle = x.fillStyle = '#0c2a4a'; }; pen();
+  const pt = e => { const r = c.getBoundingClientRect(); return [(e.clientX - r.left) * c.width / r.width, (e.clientY - r.top) * c.height / r.height]; };
+  c.addEventListener('pointerdown', e => { e.preventDefault(); on = true; c.setPointerCapture?.(e.pointerId); last = pt(e); x.beginPath(); x.arc(last[0], last[1], 2.5, 0, 7); x.fill(); ok.disabled = false; });
+  c.addEventListener('pointermove', e => { if (!on) return; e.preventDefault(); for (const ev of e.getCoalescedEvents?.() || [e]) { const p = pt(ev); x.beginPath(); x.moveTo(...last); x.lineTo(...p); x.stroke(); last = p; } });
+  ['pointerup', 'pointercancel', 'pointerleave'].forEach(t => c.addEventListener(t, () => { on = false; }));
+  $('[data-clr]', m.el).onclick = () => { x.clearRect(0, 0, c.width, c.height); pen(); ok.disabled = true; };
+  ok.onclick = () => {
+    // قصّ الفراغ حول التوقيع وتصغيره ليبقى الملف خفيفًا
+    const { data, width: W, height: H } = x.getImageData(0, 0, c.width, c.height); let a = W, b = H, r = 0, t = 0;
+    for (let y = 0; y < H; y++) for (let i = 0; i < W; i++) if (data[(y * W + i) * 4 + 3] > 20) { if (i < a) a = i; if (i > r) r = i; if (y < b) b = y; if (y > t) t = y; }
+    if (r <= a) return; const p = 12, w = r - a + 2 * p, hh = t - b + 2 * p, k = Math.min(1, 520 / w, 200 / hh), o = document.createElement('canvas'); o.width = Math.round(w * k); o.height = Math.round(hh * k);
+    o.getContext('2d').drawImage(c, a - p, b - p, w, hh, 0, 0, o.width, o.height); out = o.toDataURL('image/png'); m.close();
+  };
+});

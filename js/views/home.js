@@ -23,7 +23,7 @@ export function upcoming(n = 60) { // المواعيد القادمة: التق�
 export const alertText = e => e.d < 0 ? `جارية الآن: ${e.title}` : e.d === 0 ? `اليوم: ${e.title}` : e.d === 1 ? `غدًا: ${e.title}` : `تبقى ${days(e.d)} على ${e.title}`;
 const alerts = () => { const u = upcoming(), main = u.filter(e => e.kind !== 'day'), a = [...main.slice(0, 3), ...u.filter(e => e.kind === 'day' && e.d <= 14).slice(0, 1)]; return a.length ? h`<div class="alerts">${a.map(e => h`<a href="#${e.route || 'calendar'}">${ic(e.kind === 'holiday' ? 'sun' : e.kind === 'exam' ? 'edit' : 'clock')}<b>${alertText(e)}</b></a>`)}</div>` : ''; };
 const hero = (t, p, side) => h`<section class="hero">${SCENE}<div><h1>${t}</h1><p>${p}</p>${alerts()}</div>${side ? h`<div class="rings">${side}</div>` : ''}</section>`;
-const dateLine = () => { const d = new Date(); return `${wd(d)} ${hij(d)}، الموافق ${fmt(d)}`; };
+const dateLine = () => { const d = new Date(); return `${wd(d)} ${fmt(d)}`; };
 const kpi = (v, l, i, href, suf = '') => h`<a class="kpi hov" href="#${href}"><span class="ib">${ic(i)}</span><span><b>${v == null ? '—' : h`<span data-count="${v}" style="color:inherit;font:inherit;display:inline">${v}</span>${suf}`}</b><span>${l}</span></span></a>`;
 
 // أزواج المؤشرات بين الخارجي والذاتي

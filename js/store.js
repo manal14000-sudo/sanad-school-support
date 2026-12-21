@@ -1,7 +1,9 @@
 // طبقة البيانات: واجهة واحدة، وخلفيتان (Supabase للمنصة المنشورة، وقاعدة العرض داخل Claude لنسخة المعاينة)
 import { CALENDAR } from './cal.js';
 import { SUPABASE_URL, SUPABASE_KEY } from './config.js';
-export const TABLES = ['reports', 'swot', 'plans', 'proposals', 'programs', 'progress', 'certificates', 'communities', 'posts', 'comments', 'links', 'events', 'notifications', 'settings', 'awards', 'initiatives', 'initnotes', 'quizzes', 'quizkeys', 'answers', 'bulletins', 'reads', 'contribs', 'bank', 'quotes', 'tracks'];
+export const TABLES = ['reports', 'swot', 'plans', 'proposals', 'programs', 'progress', 'certificates', 'communities', 'posts', 'comments', 'links', 'events', 'notifications', 'settings', 'awards', 'initiatives', 'initnotes', 'quizzes', 'quizkeys', 'answers', 'bulletins', 'reads', 'contribs', 'bank', 'quotes', 'tracks', 'goals', 'meetings', 'signs'];
+// جداول أُضيفت لاحقًا: إن لم يُنفَّذ تحديث قاعدة البيانات بعد، تبقى فارغة ولا تتعطل المنصة
+const LATE = new Set(['goals', 'meetings', 'signs']);
 export const T = Object.fromEntries(TABLES.map(t => [t, new Map()]));
 T.profiles = new Map();
 export const S = { me: null, mode: null, ready: false };
@@ -37,7 +39,7 @@ function supa() {
   const PF = 'id,name,first,father,family,subject,requested,role,seen_at,created_at';
   async function load(t) {
     const out = [];
-    for (let a = 0; ; a += 1000) { const d = ok(await sb.from(t).select('*').order('created_at').range(a, a + 999)); out.push(...d); if (d.length < 1000) break; }
+    for (let a = 0; ; a += 1000) { const r = await sb.from(t).select('*').order('created_at').range(a, a + 999); if (r.error && LATE.has(t)) { console.warn('جدول غير موجود بعد:', t); break; } const d = ok(r); out.push(...d); if (d.length < 1000) break; }
     T[t] = new Map(out.map(r => [r.id, row(r)]));
   }
   async function people() {
