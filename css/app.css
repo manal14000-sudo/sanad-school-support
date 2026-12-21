@@ -237,3 +237,14 @@ img.sgi{max-height:54px;max-width:170px;object-fit:contain;background:#fff;borde
 table.tbl{width:100%;border-collapse:collapse}.tbl th,.tbl td{border:1px solid var(--line);padding:8px 10px;text-align:start;vertical-align:top}.tbl th{background:var(--card2)}
 .pg .mtm{width:100%;border-collapse:collapse;font-size:14.5px}.pg .mtm th{width:26%;text-align:start}.pg .mtm td{font-weight:500}
 @media(max-width:640px){.gsum{grid-template-columns:minmax(0,1fr);justify-items:center}.att .ar{grid-template-columns:26px minmax(0,1fr) auto}.att .ar img.sgi{grid-column:2/-1;justify-self:start}}
+/* ── التذكيرات والبث المباشر ── */
+#rems{position:fixed;top:12px;inset-inline:12px;z-index:70;display:grid;gap:8px;justify-items:center;pointer-events:none}
+.rem{pointer-events:auto;width:min(720px,100%);background:#0c3b43;color:#fff;border-radius:18px;padding:12px 14px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;align-items:center;box-shadow:0 10px 30px #04181f66;animation:rise .3s both}
+.rem .ri{width:42px;height:42px;border-radius:14px;background:var(--goldf);display:grid;place-items:center;grid-row:span 2}.rem .ri .ic{color:#20160a}
+.rem .rt{display:grid}.rem .rt b{font:700 17px Cairo}.rem .rt small{color:#cfe3e0}
+.rem .ra{display:flex;gap:6px;flex-wrap:wrap;align-items:center}.rem .ra .btn.ghost{color:#fff;border-color:#ffffff55}.rem .icb{color:#fff}
+.live{display:grid;gap:10px;margin-bottom:18px}.live>div{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:center;background:linear-gradient(120deg,#0c3b43,#0d7a60);color:#fff;border-radius:var(--r);padding:16px 18px}
+.live b{display:block;font:800 19px Cairo}.live small{display:block;color:#cfe3e0}
+.live .dot{width:14px;height:14px;border-radius:50%;background:var(--goldf)}.live .dot.on{background:#ff5b5b;box-shadow:0 0 0 0 #ff5b5b99;animation:pulse 1.6s infinite}
+@keyframes pulse{70%{box-shadow:0 0 0 12px #ff5b5b00}100%{box-shadow:0 0 0 0 #ff5b5b00}}
+@media(max-width:640px){.live>div{grid-template-columns:auto minmax(0,1fr)}.live .btn{grid-column:1/-1}}

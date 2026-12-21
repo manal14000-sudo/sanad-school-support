@@ -3,7 +3,7 @@ import { h, raw, ic, put, $, $$, LOGO, sound, pref, setPref, applyPrefs, isDark,
 import { S, T, all, api, boot, bootTv, onChange, can, school, get } from './store.js';
 import { ROLES, levelOf } from './data.js';
 import { gate, recovery, waiting, closed, ROLE } from './gate.js';
-import * as home from './views/home.js'; import * as reports from './views/reports.js'; import * as plans from './views/plans.js'; import * as community from './views/community.js'; import * as training from './views/training.js'; import * as admin from './views/admin.js'; import * as honorV from './views/honor.js'; import * as ini from './views/initiatives.js'; import * as sc from './views/screen.js'; import * as gf from './views/gifts.js'; import * as qt from './views/quotes.js'; import * as bank from './views/bank.js'; import * as ct from './views/contribs.js'; import * as bul from './views/bulletins.js'; import * as quiz from './views/quiz.js'; import * as achieve from './views/achieve.js'; import * as goals from './views/goals.js'; import * as meet from './views/meetings.js';
+import * as home from './views/home.js'; import * as reports from './views/reports.js'; import * as plans from './views/plans.js'; import * as community from './views/community.js'; import * as training from './views/training.js'; import * as admin from './views/admin.js'; import * as honorV from './views/honor.js'; import * as ini from './views/initiatives.js'; import * as sc from './views/screen.js'; import * as gf from './views/gifts.js'; import * as qt from './views/quotes.js'; import * as bank from './views/bank.js'; import * as ct from './views/contribs.js'; import * as bul from './views/bulletins.js'; import * as quiz from './views/quiz.js'; import * as achieve from './views/achieve.js'; import * as goals from './views/goals.js'; import { startReminders, liveCard } from './remind.js'; import * as meet from './views/meetings.js';
 
 const V = { ...home.views, ...reports.views, ...plans.views, ...community.views, ...training.views, ...admin.views, ...honorV.views, ...ini.views, ...bul.views, ...ct.views, ...bank.views, ...qt.views, ...gf.views, ...sc.views, ...goals.views, ...meet.views };
 const A = { openFile: e => openFile(e.dataset.id), ...home.acts, ...reports.acts, ...plans.acts, ...community.acts, ...training.acts, ...admin.acts, ...honorV.acts, ...achieve.acts, ...ini.acts, ...quiz.acts, ...bul.acts, ...ct.acts, ...bank.acts, ...qt.acts, ...gf.acts, ...sc.acts, ...goals.acts, ...meet.acts };
@@ -19,7 +19,7 @@ const MENU = {
   observer: [['المتابعة', 'home'], ['الخطط والمبادرات', 'plans', 'initiatives', 'contribs'], ['التطوير المهني', 'training', 'bulletins', 'communities'], ['التنظيم', 'calendar', 'gifts', 'prefs']],
 };
 // مشرف التنفيذ يشاهد فقط: تُزال من الشاشة كل أداة ليست للتصفح، والخادم يرفض الكتابة أصلًا
-const VIEW = new Set(['menu', 'goPrefs', 'sound', 'theme', 'logout', 'asRole', 'openFile', 'achRefresh', 'plType', 'openPlan', 'planPdf', 'planPrint', 'iniOpen', 'iniBack', 'iniF', 'openProgram', 'pickVid', 'openCommunity', 'postKind', 'toggleCom', 'calMove', 'calToday', 'calDay', 'pSound', 'pMotion', 'pTheme', 'meEdit', 'mePass', 'bulKind', 'bulOpen', 'bulPdf', 'ctRole', 'ctInd', 'ctSt', 'ctPdf', 'giftName', 'giftTheme', 'giftSize', 'giftMonth', 'giftPdf', 'giftPrint', 'giftPack', 'goGift']);
+const VIEW = new Set(['menu', 'pNotify', 'goPrefs', 'sound', 'theme', 'logout', 'asRole', 'openFile', 'achRefresh', 'plType', 'openPlan', 'planPdf', 'planPrint', 'iniOpen', 'iniBack', 'iniF', 'openProgram', 'pickVid', 'openCommunity', 'postKind', 'toggleCom', 'calMove', 'calToday', 'calDay', 'pSound', 'pMotion', 'pTheme', 'meEdit', 'mePass', 'bulKind', 'bulOpen', 'bulPdf', 'ctRole', 'ctInd', 'ctSt', 'ctPdf', 'giftName', 'giftTheme', 'giftSize', 'giftMonth', 'giftPdf', 'giftPrint', 'giftPack', 'goGift']);
 const barred = a => can('observer') && !VIEW.has(a);
 const LABEL = { teacher: { home: 'صفحتي', proposals: 'مقترحاتي', meetings: 'الاجتماعات' }, principal: { proposals: 'مراجعة المقترحات', home: 'لوحة المدرسة', meetings: 'الاجتماعات' }, observer: { home: 'منجزات المنصة' } };
 const allowed = r => MENU[S.me.role].some(g => g.slice(1).includes(r));
@@ -43,7 +43,7 @@ export function render(nav) {
   if (!moved && (modalOpen() || V[r].lock?.() || (v.contains(document.activeElement) && /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName)))) { dirty = true; badges(); return; }
   dirty = false; const old = cur; cur = r; if (moved && old) V[old]?.leave?.(); const y = scrollY;
   const f = document.activeElement?.closest?.('[data-act]'), fk = f && v.contains(f) && [f.dataset.act, f.dataset.id, f.dataset.v];
-  try { put(v, V[r].html()); } catch (e) { console.error(e); put(v, h`<div class="err">تعذر عرض هذه الصفحة. أعيدي التحميل، وإن تكرر الأمر فأخبري مشرفة الدعم.</div>`); }
+  try { put(v, r === 'home' ? h`${liveCard()}${V[r].html()}` : V[r].html()); } catch (e) { console.error(e); put(v, h`<div class="err">تعذر عرض هذه الصفحة. أعيدي التحميل، وإن تكرر الأمر فأخبري مشرفة الدعم.</div>`); }
   v.classList.toggle('enter', !!moved); if (moved) { scrollTo(0, 0); setTimeout(() => v.classList.remove('enter'), 900); animate(v); document.title = `${label(r)} | سَنَد`; } else { scrollTo(0, y); if (fk) $$('[data-act]', v).find(b => b.dataset.act === fk[0] && b.dataset.id === fk[1] && b.dataset.v === fk[2])?.focus({ preventScroll: true }); }
   if (can('observer')) $$('[data-act],[data-ch],[data-sub]', v).forEach(b => { if (barred(b.dataset.act || b.dataset.ch || b.dataset.sub)) b.remove(); });
   V[r].ready?.(v); $$('#side a').forEach(a => a.toggleAttribute('aria-current', a.dataset.r === r)); $('#side').classList.remove('open'); badges();
@@ -94,6 +94,7 @@ let hi = greet(); setInterval(() => { if (greet() !== hi) { hi = greet(); render
 onChange(() => { render(); if (S.me && $('#view')) honorV.checkStage(); });
 function start() { cur = ''; shell(); honorV.checkStage(); honorV.welcome(true); }
 addEventListener('sanad:render', () => render()); // تطلبه الصفحات بعد تغيير حالة العرض
+startReminders();
 applyPrefs();
 (async () => {
   try {
