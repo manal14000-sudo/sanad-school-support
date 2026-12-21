@@ -258,9 +258,9 @@ table.tbl{width:100%;border-collapse:collapse}.tbl th,.tbl td{border:1px solid v
 .lk{display:flex;gap:10px;align-items:center;background:var(--card2);border-radius:14px;padding:10px 12px}.lk>span{flex:1;display:grid;gap:4px}
 .lvc.on{border:2px solid #ff5b5b}.lvc .lvh{font:700 16px Cairo;display:block;margin-bottom:4px}
 /* زر الخروج الذهبي تحت الاسم: ظاهر دائمًا */
-.mewr{display:grid;justify-items:start;align-content:center}.mewr .me{min-height:40px;padding-bottom:0}
-.lo{display:inline-flex;align-items:center;gap:5px;background:none;border:0;color:var(--gold);font:700 13.5px Cairo,Tahoma;padding:1px 8px;min-height:26px;border-radius:9px;margin-inline-start:47px;cursor:pointer}.lo .ic{width:18px;height:18px;stroke-width:2.2}.lo:hover,.lo:focus-visible{background:light-dark(#8a641414,#e2bd6a1f)}
-@media(max-width:760px){.mewr{display:flex;align-items:center}.lo{margin:0;min-height:44px;min-width:44px;justify-content:center;padding:0 6px}.lo span{display:none}.lo .ic{width:22px;height:22px}}
+.mewr{display:grid;justify-items:start;align-content:center}.mewr .me{min-height:0;padding:0 8px}
+.lo{display:inline-flex;align-items:center;gap:5px;background:none;border:0;color:var(--gold);font:700 13.5px Cairo,Tahoma;padding:0 8px;min-height:22px;border-radius:9px;margin-inline-start:47px;margin-top:-1px;cursor:pointer}.lo .ic{width:18px;height:18px;stroke-width:2.2}.lo:hover,.lo:focus-visible{background:light-dark(#8a641414,#e2bd6a1f)}
+@media(max-width:760px){.mewr{display:flex;align-items:center}.mewr .me{min-height:44px}.lo{margin:0;min-height:44px;min-width:44px;justify-content:center;padding:0 6px}.lo span{display:none}.lo .ic{width:22px;height:22px}}
 /* عبارة اليوم في صفحة الدخول: إطار ذهبي رفيع تمر عليه لمعة من اليمين إلى اليسار كل ست ثوانٍ */
 #gate .dq{position:relative;isolation:isolate;overflow:hidden;border:1.5px solid #e2bd6a99;box-shadow:0 0 0 1px #e2bd6a1f,0 8px 28px #e2bd6a14}
 #gate .dq::before,#gate .dq::after{content:'';position:absolute;inset:0;border-radius:inherit;pointer-events:none;background-repeat:no-repeat;background-size:250% 100%;background-position:0 0;animation:dqshine 6s ease-in-out 1s infinite}
