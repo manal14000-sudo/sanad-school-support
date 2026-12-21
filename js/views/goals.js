@@ -3,7 +3,9 @@ import { h, raw, ic, tag, btn, bar, ring, empty, head, formBox, confirmBox, toas
 import { all, get, S, api } from '../store.js';
 import { exportPdf } from '../pdf.js';
 import { refresh } from './home.js';
+import { gridTemplate, readGrid, pick, review as reviewRows, dateOf, num, AR, infoOf, DOCX } from '../forms.js';
 
+export const GOAL_SPEC = { key: 'goals', title: 'أهداف ميثاق الأداء الوظيفي', file: 'قالب أهداف الميثاق', info: ['العام الدراسي (هـ)'], intro: 'اكتبي كل هدف في صف. الوزن والمستهدف أرقام، ومجموع الأوزان 100. موعد الإنجاز بالهجري أو الميلادي مثل 15/3/1448، ويمكن تركه فارغًا.', sections: [{ title: 'الأهداف', rows: 6, cols: [['م', 5], ['الهدف', 50], ['معيار المقياس', 13], ['الوزن (%)', 10], ['المستهدف', 10], ['موعد الإنجاز', 12]] }] };
 const ui = { y: null };
 const year = () => ui.y || String(hparts(today()).y);
 const mineAll = () => all('goals').filter(g => g.owner === S.me.id);
@@ -34,7 +36,7 @@ const card = (g, i) => {
 function page() {
   const y = year(), G = goals(y), ch = charter(y), w = weights(G), t = total(G), yrs = [...new Set([...mineAll().map(g => g.year).filter(Boolean), String(hparts(today()).y)])].sort();
   const next = G.filter(g => g.due && pct(g) < 100 && g.due >= iso(today())).sort((a, b) => a.due.localeCompare(b.due))[0];
-  return h`${head('أهدافي', `ميثاق الأداء الوظيفي للعام ${y} هـ: أهدافك ومقاييسها وأوزانها، ومتابعة إنجازها بالشواهد. لا يرى أهدافك أحد غيرك.`, [btn('goalNew', 'إضافة هدف', 'plus'), G.length ? btn('goalPdf', 'تصدير الميثاق PDF', 'down', { cls: 'ghost' }) : '', G.length ? btn('goalReport', 'تقرير الإنجاز PDF', 'chart', { cls: 'ghost' }) : ''])}
+  return h`${head('أهدافي', `ميثاق الأداء الوظيفي للعام ${y} هـ: أهدافك ومقاييسها وأوزانها، ومتابعة إنجازها بالشواهد. لا يرى أهدافك أحد غيرك.`, [btn('goalNew', 'إضافة هدف', 'plus'), btn('goalSheet', 'قالب Word', 'down', { cls: 'ghost' }), btn('goalUp', 'رفع القالب', 'up', { cls: 'ghost' }), G.length ? btn('goalPdf', 'تصدير الميثاق PDF', 'down', { cls: 'ghost' }) : '', G.length ? btn('goalReport', 'تقرير الإنجاز PDF', 'chart', { cls: 'ghost' }) : ''])}
   ${yrs.length > 1 ? h`<div class="seg wrap">${yrs.map(x => h`<button data-act="goalYear" data-id="${x}" aria-pressed="${String(x === y)}">${x} هـ</button>`)}</div>` : ''}
   ${G.length ? h`<section class="card gsum">${ring(t, 'نسبة تحقيق الأهداف', 'محسوبة بالأوزان')}<div class="kp">
     <div class="kpi"><span class="ib">${ic('target')}</span><span><b>${G.length}</b><span>أهداف في الميثاق</span></span></div>
@@ -70,6 +72,15 @@ export const acts = {
   goalYear: e => { ui.y = e.dataset.id; refresh(); },
   goalNew: () => formBox('إضافة هدف', F(), async v => { const G = goals(); await api.put('goals', { kind: 'goal', year: year(), n: G.length ? Math.max(...G.map(g => g.n || 0)) + 1 : 1, done: 0, ...clean(v) }); toast('أُضيف الهدف'); refresh(); }, { wide: true }),
   goalTpl: async e => { e.disabled = true; try { const y = year(); for (const [i, text] of TPL(y).entries()) await api.put('goals', { kind: 'goal', year: y, n: i + 1, text, measure: 'تقرير', weight: 25, target: 1, done: 0, due: '' }); toast('أُضيفت أهداف الميثاق الأربعة، وعدّلي ما شئت منها'); } finally { e.disabled = false; refresh(); } },
+  // قالب Word لأهداف الميثاق: يُعبّأ ثم يُرفع فتضاف الأهداف لعامها
+  goalSheet: async () => { toast('جارٍ تجهيز القالب…'); await gridTemplate(GOAL_SPEC); toast('جهز القالب'); },
+  goalUp: () => formBox('رفع قالب الأهداف', [{ k: 'f', label: 'ملف القالب المعبّأ (Word أو PDF)', type: 'file', accept: DOCX, req: 1 }], async (v, say) => {
+    say('جارٍ قراءة الملف…'); const g = await readGrid(v.f[0], GOAL_SPEC, say), yy = /1[45]\d\d/.exec(AR(infoOf(g, 'العام الدراسي')))?.[0] || year(), had = new Set(goals(yy).map(x => x.text.replace(/\s+/g, ' ').trim())), R = [];
+    for (const t of g.tables) for (const r of pick(t, { text: ['الهدف'], measure: ['معيار المقياس', 'المقياس'], weight: ['الوزن'], target: ['المستهدف', 'الناتج'], due: ['موعد'] })) { const text = r.text.replace(/\s+/g, ' ').trim(); if (!text || had.has(text)) continue; had.add(text); R.push(clean({ text, measure: r.measure || 'تقرير', weight: num(r.weight) ?? 0, target: num(r.target) ?? 1, due: dateOf(r.due) })); }
+    if (!R.length) throw new Error('لم أجد أهدافًا جديدة في الملف. ارفعي قالب سَنَد لأهداف الميثاق بعد تعبئته.');
+    const W = R.reduce((s, x) => s + x.weight, 0) + goals(yy).reduce((s, x) => s + (+x.weight || 0), 0);
+    setTimeout(() => reviewRows(`مراجعة أهداف ${yy} هـ`, `قرأت المنصة ${cnt(R.length, 'هدفًا واحدًا', 'هدفين', 'أهداف', 'هدفًا')}.${W !== 100 ? ` مجموع الأوزان بعد الإضافة ${W}% وليس 100%، ويمكنك تعديله بعد الحفظ.` : ''}`, ['الهدف', 'المقياس', 'الوزن', 'المستهدف', 'الموعد'], R.map(x => ({ x, cells: [x.text, x.measure, `${x.weight}%`, String(x.target), x.due ? fmt(x.due) : '—'] })), async P => { const G = goals(yy); let n = G.length ? Math.max(...G.map(x => x.n || 0)) : 0; for (const { x } of P) await api.put('goals', { kind: 'goal', year: yy, n: ++n, done: 0, ...x }); ui.y = yy; toast('أُضيفت الأهداف'); refresh(); }, 'إضافة الأهداف'), 50);
+  }, { ok: 'قراءة الملف', intro: 'ارفعي قالب الأهداف بعد تعبئته، وتراجعين الأهداف قبل إضافتها.' }),
   goalEdit: e => { const g = get('goals', e.dataset.id); formBox('تعديل الهدف', F(g), async v => { await api.patch('goals', g.id, clean(v)); toast('حُفظ الهدف'); refresh(); }, { wide: true }); },
   goalDel: async e => { const g = get('goals', e.dataset.id); if (!await confirmBox('حذف الهدف', 'سيُحذف الهدف وسجل إنجازه وشواهده نهائيًا.', 'حذف نهائي')) return; await api.del('goals', g.id); for (const f of g.files || []) await api.removeFile(f); refresh(); },
   goalDo: e => {

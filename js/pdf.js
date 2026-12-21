@@ -33,8 +33,8 @@ async function lines(file, onProg) {
   if (!pdfjs.GlobalWorkerOptions.workerSrc) { const t = await (await fetchLib(CDN + 'pdfjs-dist@3.11.174/build/pdf.worker.min.js')); pdfjs.GlobalWorkerOptions.workerSrc = t; }
   const doc = await pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()), isEvalSupported: false }).promise, out = [];
   for (let n = 1; n <= doc.numPages; n++) {
-    onProg?.(`قراءة الصفحة ${n} من ${doc.numPages}`); const c = await (await doc.getPage(n)).getTextContent();
-    out.push(c.items.filter(i => i.str.trim()).map(i => ({ s: i.str.normalize('NFKC'), x: i.transform[4], y: i.transform[5], w: i.width })));
+    onProg?.(`قراءة الصفحة ${n} من ${doc.numPages}`); const pg = await doc.getPage(n), c = await pg.getTextContent();
+    const it = c.items.filter(i => i.str.trim()).map(i => ({ s: i.str.normalize('NFKC'), x: i.transform[4], y: i.transform[5], w: i.width })); it.W = pg.view[2]; out.push(it);
   }
   return out;
 }
@@ -47,6 +47,7 @@ function nums(items) { // تجميع أرقام متجاورة كُتبت كقط
   return G;
 }
 const join = it => repair(it.map(i => i.s).join(' '));
+export const mkRow = (...a) => mk(...a);
 function mk(text, score, code, domain, standard, note = '') {
   const b = bag(text), same = CF.find(c => c.bag === b), m = same ? { s: 1, ...same } : best(text), sure = !!same, c = code || (m.s >= .82 ? m.code : '');
   const t = sure ? m.text : words(text), d = domain || DOMAINS[c?.[0]] || '', s = standard || STANDARDS[c?.slice(0, 3)] || '';
@@ -130,6 +131,9 @@ export async function readReport(file, onProg) {
   const chars = plain.join('').replace(/\s/g, '').length, txt = plain.join(' ');
   return { rows, overall: rows.length ? overall : null, domains, text: plain.join('\n\n'), scanned: chars < 60 * pages.length, type: /الخارجي/.test(txt) && !/الذاتي/.test(plain[0]) ? 'external' : /نافس/.test(plain[0]) ? 'nafs' : /الذاتي/.test(txt) ? 'self' : 'external' };
 }
+/** صفحات PDF: لكل صفحة قطع النص بمواضعها، وعرض الصفحة في it.W */
+export const pdfPages = (file, onProg) => lines(file, onProg);
+export const fixText = s => repair(s);
 export async function readText(file, onProg) { const p = await lines(file, onProg); return p.flatMap(i => rowsOf(i).map(r => join(r.i))).filter(t => t.length > 6); }
 export function parsePaste(t) { // لصق من Excel: مؤشر ثم درجة (بأي ترتيب للأعمدة)
   return t.split('\n').map(l => l.split(/\t|\|/).map(c => c.trim()).filter(Boolean)).filter(c => c.length).map(c => {

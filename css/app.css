@@ -295,3 +295,5 @@ table.tbl{width:100%;border-collapse:collapse}.tbl th,.tbl td{border:1px solid v
 .ndok{display:grid;gap:8px;justify-items:center;text-align:center;padding:30px}.ndok>.ic{width:54px;height:54px;color:var(--em)}
 @media(max-width:760px){.ndr li{grid-template-columns:28px minmax(0,1fr)}.ndr li>.pr{grid-column:2}}
 .ndg{display:grid;gap:6px}.ndg p{margin:0;line-height:1.8}.ndg .ic,.ndf~p .ic{width:16px;height:16px;vertical-align:-3px}
+/* مراجعة ما قُرئ من قوالب Word قبل الحفظ */
+.rvw{max-height:58vh;overflow:auto;border:1px solid var(--line);border-radius:14px;margin:6px 0 12px}.rvt{font-size:15px}.rvt th{position:sticky;top:0;z-index:1}.rvt td{padding:8px 10px;border-top:1px solid var(--line);vertical-align:top;line-height:1.7}.rvt td:first-child,.rvt th:first-child{width:40px;text-align:center}.rvt input{width:18px;height:18px;accent-color:var(--em)}
