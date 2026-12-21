@@ -1,5 +1,5 @@
 // أهدافي: ميثاق الأداء الوظيفي لمشرفة الدعم المدرسي، أهدافه ومقاييسه وأوزانه، ومتابعة إنجازها بالشواهد
-import { h, raw, ic, tag, btn, bar, ring, empty, head, formBox, confirmBox, toast, fileLink, fmt, iso, today, hparts, celebrate, cnt, signPad } from '../ui.js';
+import { h, raw, ic, tag, btn, bar, ring, empty, head, formBox, confirmBox, toast, fileLink, fmt, iso, today, hparts, celebrate, cnt, signPad, expBtns, upBtn } from '../ui.js';
 import { all, get, S, api } from '../store.js';
 import { exportPdf } from '../pdf.js';
 import { refresh } from './home.js';
@@ -36,7 +36,7 @@ const card = (g, i) => {
 function page() {
   const y = year(), G = goals(y), ch = charter(y), w = weights(G), t = total(G), yrs = [...new Set([...mineAll().map(g => g.year).filter(Boolean), String(hparts(today()).y)])].sort();
   const next = G.filter(g => g.due && pct(g) < 100 && g.due >= iso(today())).sort((a, b) => a.due.localeCompare(b.due))[0];
-  return h`${head('أهدافي', `ميثاق الأداء الوظيفي للعام ${y} هـ: أهدافك ومقاييسها وأوزانها، ومتابعة إنجازها بالشواهد. لا يرى أهدافك أحد غيرك.`, [btn('goalNew', 'إضافة هدف', 'plus'), btn('goalSheet', 'قالب Word', 'down', { cls: 'ghost' }), btn('goalUp', 'رفع القالب', 'up', { cls: 'ghost' }), G.length ? btn('goalPdf', 'تصدير الميثاق PDF', 'down', { cls: 'ghost' }) : '', G.length ? btn('goalReport', 'تقرير الإنجاز PDF', 'chart', { cls: 'ghost' }) : ''])}
+  return h`${head('أهدافي', `ميثاق الأداء الوظيفي للعام ${y} هـ: أهدافك ومقاييسها وأوزانها، ومتابعة إنجازها بالشواهد. لا يرى أهدافك أحد غيرك.`, [btn('goalNew', 'إضافة هدف', 'plus'), btn('goalSheet', 'قالب Word', 'down', { cls: 'ghost' }), upBtn('goalUp', 'رفع القالب'), G.length ? expBtns('goalPdf', 'تصدير الميثاق') : '', G.length ? expBtns('goalReport', 'تقرير الإنجاز') : ''])}
   ${yrs.length > 1 ? h`<div class="seg wrap">${yrs.map(x => h`<button data-act="goalYear" data-id="${x}" aria-pressed="${String(x === y)}">${x} هـ</button>`)}</div>` : ''}
   ${G.length ? h`<section class="card gsum">${ring(t, 'نسبة تحقيق الأهداف', 'محسوبة بالأوزان')}<div class="kp">
     <div class="kpi"><span class="ib">${ic('target')}</span><span><b>${G.length}</b><span>أهداف في الميثاق</span></span></div>

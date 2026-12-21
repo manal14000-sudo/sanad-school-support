@@ -1,6 +1,6 @@
 // الاحتياج التدريبي: تبني المشرفة استبانة ببرامج تدريبية، وتعبئها المعلمات مرة واحدة باسمهن أو دون اسم،
 // وتظهر النتائج للمشرفة مرتبة من الأكثر طلبًا إلى الأقل، مجمّعة حتى لا تُعرف معلمة من تخصصها وخبرتها
-import { h, ic, tag, btn, bar, empty, head, formBox, confirmBox, toast, fmt, today, hparts, cnt, $ } from '../ui.js';
+import { h, ic, tag, btn, bar, empty, head, formBox, confirmBox, toast, fmt, today, hparts, cnt, $, expBtns } from '../ui.js';
 import { all, get, can, S, api, uid } from '../store.js';
 import { exportPdf } from '../pdf.js';
 import { refresh } from './home.js';
@@ -67,7 +67,7 @@ function setup(s) {
 function detail(s) {
   const n = answers(s.id).length;
   return h`<div class="acts">${btn('ndBack', 'جميع الاستبانات', 'back', { cls: 'bk' })}</div>
-  ${head(s.title, s.intro || 'استبانة تحديد الاحتياج التدريبي للمعلمات', [btn('ndToggle', s.open ? 'إغلاق الاستبانة' : 'فتح الاستبانة للمعلمات', s.open ? 'lock' : 'check', { id: s.id, cls: s.open ? 'ghost' : 'gold' }), btn('ndPreview', 'معاينة كما تراها المعلمة', 'eye', { id: s.id, cls: 'ghost' }), n ? btn('ndPdf', 'تقرير النتائج PDF', 'down', { id: s.id, cls: 'ghost' }) : '', btn('ndReload', 'تحديث النتائج', 'refresh', { id: s.id, cls: 'ghost' })])}
+  ${head(s.title, s.intro || 'استبانة تحديد الاحتياج التدريبي للمعلمات', [btn('ndToggle', s.open ? 'إغلاق الاستبانة' : 'فتح الاستبانة للمعلمات', s.open ? 'lock' : 'check', { id: s.id, cls: s.open ? 'ghost' : 'gold' }), btn('ndPreview', 'معاينة كما تراها المعلمة', 'eye', { id: s.id, cls: 'ghost' }), n ? expBtns('ndPdf', 'تقرير النتائج', { id: s.id }) : '', btn('ndReload', 'تحديث النتائج', 'refresh', { id: s.id, cls: 'ghost' })])}
   <div class="row">${s.open ? tag('مفتوحة للتعبئة', 'gold') : tag('مغلقة')}${tag(cnt(n, 'رد واحد', 'ردان', 'ردود', 'ردًا'), 'b')}<span class="sp row">${btn('ndEdit', 'تعديل العنوان والمقدمة والهدف', 'edit', { id: s.id, cls: 'ghost mini' })}<button class="icb" data-act="ndDel" data-id="${s.id}" aria-label="حذف الاستبانة">${ic('trash')}</button></span></div>
   ${s.goal ? h`<p class="mut"><b>الهدف:</b> ${s.goal}</p>` : ''}
   <div class="seg"><button data-act="ndTab" data-id="res" aria-pressed="${String(ui.tab === 'res')}">${ic('chart')}النتائج</button><button data-act="ndTab" data-id="set" aria-pressed="${String(ui.tab === 'set')}">${ic('docs')}البرامج</button></div>

@@ -149,7 +149,7 @@ export const SIGN = () => signs([['مشرفة الدعم المدرسي', school
 async function layout({ title, sub, parts, portrait }) {
   const box = $('#paper'); box.innerHTML = ''; await Promise.all(['800 20px Cairo', '700 16px Cairo', '400 16px Tajawal', '500 16px Tajawal', '700 16px Tajawal'].map(f => document.fonts.load(f, 'سند a1')));
   const H = portrait ? 1123 : 794; let pc;
-  const page = () => { const p = document.createElement('div'); p.className = 'pg' + (portrait ? ' port' : ''); put(p, h`<div class="ph"><div><b>${title}</b><small>${sub || ''}</small></div><div class="br">${LOGO}<div><b>سَنَد | للدعم المدرسي</b><small>${school().name || ''}</small></div></div></div><div class="pc"></div><div class="pf"><span>© أ. منال محمود النمري</span><span>${fmt(new Date())}</span><span class="pn"></span></div>`); box.append(p); pc = $('.pc', p); };
+  const page = () => { const p = document.createElement('div'); p.className = 'pg' + (portrait ? ' port' : ''); put(p, h`<div class="ph"><div><b>${title}</b><small>${sub || ''}</small></div><div class="br">${logoOn() ? h`${LOGO}<div><b>سَنَد | للدعم المدرسي</b><small>${school().name || ''}</small></div>` : h`<div><b>${school().name || ''}</b></div>`}</div></div><div class="pc"></div><div class="pf"><span>© أ. منال محمود النمري</span><span>${fmt(new Date())}</span><span class="pn"></span></div>`); box.append(p); pc = $('.pc', p); };
   const over = () => pc.offsetTop + pc.offsetHeight > H - 50; page();
   for (const x of parts) {
     if (x?.br) { if (pc.children.length) page(); continue; } // بداية صفحة جديدة
@@ -167,7 +167,39 @@ async function render(box, name, portrait) {
   for (const [i, p] of [...box.children].entries()) { if (i) doc.addPage(); const c = await h2c(p, { scale: 2, backgroundColor: '#ffffff', logging: false }); doc.addImage(c.toDataURL('image/jpeg', .9), 'JPEG', 0, 0, W, H); }
   box.innerHTML = ''; await saveBlob(name.replace(/[^\p{L}\p{N} ._-]/gu, ' ').replace(/\s+/g, ' ').trim() + '.pdf', doc.output('blob'));
 }
-export async function exportPdf(spec) { const b = await layout(spec); await render(b, spec.name || spec.title, spec.portrait); }
+// إظهار شعار سَنَد في الملفات المصدّرة (يُحفظ في المتصفح)
+export const logoOn = () => { try { return localStorage.getItem('sanad-logo') !== '0'; } catch { return true; } };
+export const setLogo = on => { try { localStorage.setItem('sanad-logo', on ? '1' : '0'); } catch {} };
+// صيغة التصدير المطلوبة للمرة القادمة: pdf أو word أو image، يحددها زر التصدير ثم تعود pdf
+let want = 'pdf'; export const exportAs = f => { want = ['word', 'image'].includes(f) ? f : 'pdf'; };
+const fname = (n, ext) => n.replace(/[^\p{L}\p{N} ._-]/gu, ' ').replace(/\s+/g, ' ').trim() + ext;
+export async function exportPdf(spec) { const f = want; want = 'pdf'; if (f === 'word') return exportWord(spec); if (f === 'image') return exportImage(spec); const b = await layout(spec); await render(b, spec.name || spec.title, spec.portrait); }
+/** الملف نفسه صورة PNG: صفحات التقرير متتابعة في صورة واحدة */
+export async function exportImage(spec) {
+  const box = await layout(spec), h2c = await lib(CDN + 'html2canvas-pro@1.5.8/dist/html2canvas-pro.min.js', 'html2canvas'), C = [];
+  try { for (const p of box.children) C.push(await h2c(p, { scale: 2, backgroundColor: '#ffffff', logging: false })); } finally { box.innerHTML = ''; }
+  const out = document.createElement('canvas'), gap = 24; out.width = Math.max(...C.map(c => c.width)); out.height = C.reduce((a, c) => a + c.height, 0) + gap * (C.length - 1);
+  const x = out.getContext('2d'); x.fillStyle = '#e9eef0'; x.fillRect(0, 0, out.width, out.height); let y = 0; for (const c of C) { x.drawImage(c, 0, y); y += c.height + gap; }
+  const blob = await new Promise(r => out.toBlob(r, 'image/png')); await saveBlob(fname(spec.name || spec.title, '.png'), blob);
+}
+/** الملف نفسه Word قابل للتعديل: العناوين والفقرات والجداول بالترتيب */
+export async function exportWord(spec) {
+  const D = await lib(CDN + 'docx@8.5.0/build/index.umd.js', 'docx'), { Document, Packer, Paragraph, TextRun, Table, TableRow, TableCell, WidthType, AlignmentType, ShadingType, PageOrientation, TableLayoutType } = D;
+  const land = !spec.portrait, CW = land ? 15438 : 10506, F = 'Arial';
+  const run = (t, o = {}) => new TextRun({ text: String(t ?? ''), font: F, size: o.size || 22, bold: o.bold, color: o.color, rightToLeft: true });
+  const par = (t, o = {}) => new Paragraph({ children: [run(t, o)], bidirectional: true, alignment: o.center ? AlignmentType.CENTER : undefined, spacing: { after: o.after ?? 80 } });
+  const tx = x => { const d = document.createElement('div'); put(d, x); return d.textContent.replace(/\s+/g, ' ').trim(); };
+  const table = (head, rows, w) => { const sum = w.reduce((a, b) => a + b, 0), cw = w.map(x => Math.round(CW * x / sum)); const cell = (t, j, o = {}) => new TableCell({ children: String(t).split('\n').map(l => par(l, { size: 18, bold: o.b, color: o.c, center: o.center, after: 0 })), width: { size: cw[j], type: WidthType.DXA }, shading: o.fill ? { type: ShadingType.CLEAR, color: 'auto', fill: o.fill } : undefined });
+    return new Table({ visuallyRightToLeft: true, width: { size: CW, type: WidthType.DXA }, columnWidths: cw, layout: TableLayoutType.FIXED, rows: [...(head ? [new TableRow({ tableHeader: true, children: head.map((t, j) => cell(t, j, { b: 1, c: 'FFFFFF', fill: '0C3B43', center: 1 })) })] : []), ...rows.map(r => new TableRow({ children: r.map((t, j) => cell(t, j)) }))] }); };
+  // جزء HTML: كل جدول جدول، وكل كتلة نصية فقرة (العناوين بخط عريض)
+  const walk = (el, out) => { for (const n of el.children) { if (n.tagName === 'TABLE') { const R = [...n.rows].map(r => [...r.cells].map(c => c.innerText ?? c.textContent).map(t => (t || '').trim())); const k = Math.max(...R.map(r => r.length)); if (k) out.push(table(null, R.map(r => [...r, ...Array(k - r.length).fill('')]), Array(k).fill(1)), par('')); continue; }
+    const blockKids = [...n.children].some(c => /^(DIV|P|H\d|UL|OL|LI|TABLE|SECTION)$/.test(c.tagName)); if (blockKids) { walk(n, out); continue; } const t = (n.textContent || '').replace(/\s+/g, ' ').trim(); if (t) out.push(par(t, /^H\d$/.test(n.tagName) || n.tagName === 'B' ? { bold: 1, color: '0D7A60', size: 24 } : {})); } };
+  const kids = [...(logoOn() ? [par('سَنَد | للدعم المدرسي', { center: 1, bold: 1, color: '0D7A60' })] : []), ...(school().name ? [par(school().name, { center: 1, size: 20 })] : []), par(spec.title, { center: 1, bold: 1, size: 30, color: '0C3B43' }), ...(spec.sub ? [par(spec.sub, { center: 1, size: 20, color: '5B6B73', after: 160 })] : [])];
+  for (const x of spec.parts) { if (!x || x.br) continue; if (x.rows) { kids.push(table(x.head, x.rows.map(r => r.map(tx)), x.w || x.head.map(() => 1)), par('')); continue; } const d = document.createElement('div'); put(d, x); const before = kids.length; walk(d, kids); if (kids.length === before) { const t = d.textContent.replace(/\s+/g, ' ').trim(); if (t) kids.push(par(t)); } }
+  kids.push(par(`© أ. منال محمود النمري، ${fmt(new Date())}`, { size: 16, color: '7A8A93' }));
+  const doc = new Document({ creator: 'سَنَد للدعم المدرسي', title: spec.title, styles: { default: { document: { run: { font: F, rightToLeft: true } } } }, sections: [{ properties: { page: { size: land ? { orientation: PageOrientation.LANDSCAPE } : undefined, margin: { top: 700, bottom: 700, left: 700, right: 700 } } }, children: kids }] });
+  await saveBlob(fname(spec.name || spec.title, '.docx'), await Packer.toBlob(doc));
+}
 export async function printDoc(spec) { await layout(spec); doPrint(); }
 function doPrint() { document.body.classList.add('printing'); const end = () => { document.body.classList.remove('printing'); $('#paper').innerHTML = ''; }; addEventListener('afterprint', end, { once: true }); print(); }
 /** أوراق جاهزة (طولية أو عرضية في الملف نفسه) بأي مقاس [العرض، الطول] بالمليمتر. two: ورقتا A5 في كل A4 */
