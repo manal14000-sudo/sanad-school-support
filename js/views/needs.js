@@ -68,7 +68,8 @@ function detail(s) {
   const n = answers(s.id).length;
   return h`<div class="acts">${btn('ndBack', 'جميع الاستبانات', 'back', { cls: 'bk' })}</div>
   ${head(s.title, s.intro || 'استبانة تحديد الاحتياج التدريبي للمعلمات', [btn('ndToggle', s.open ? 'إغلاق الاستبانة' : 'فتح الاستبانة للمعلمات', s.open ? 'lock' : 'check', { id: s.id, cls: s.open ? 'ghost' : 'gold' }), btn('ndPreview', 'معاينة كما تراها المعلمة', 'eye', { id: s.id, cls: 'ghost' }), n ? btn('ndPdf', 'تقرير النتائج PDF', 'down', { id: s.id, cls: 'ghost' }) : '', btn('ndReload', 'تحديث النتائج', 'refresh', { id: s.id, cls: 'ghost' })])}
-  <div class="row">${s.open ? tag('مفتوحة للتعبئة', 'gold') : tag('مغلقة')}${tag(cnt(n, 'رد واحد', 'ردان', 'ردود', 'ردًا'), 'b')}<span class="sp row">${btn('ndEdit', 'تعديل العنوان والمقدمة', 'edit', { id: s.id, cls: 'ghost mini' })}<button class="icb" data-act="ndDel" data-id="${s.id}" aria-label="حذف الاستبانة">${ic('trash')}</button></span></div>
+  <div class="row">${s.open ? tag('مفتوحة للتعبئة', 'gold') : tag('مغلقة')}${tag(cnt(n, 'رد واحد', 'ردان', 'ردود', 'ردًا'), 'b')}<span class="sp row">${btn('ndEdit', 'تعديل العنوان والمقدمة والهدف', 'edit', { id: s.id, cls: 'ghost mini' })}<button class="icb" data-act="ndDel" data-id="${s.id}" aria-label="حذف الاستبانة">${ic('trash')}</button></span></div>
+  ${s.goal ? h`<p class="mut"><b>الهدف:</b> ${s.goal}</p>` : ''}
   <div class="seg"><button data-act="ndTab" data-id="res" aria-pressed="${String(ui.tab === 'res')}">${ic('chart')}النتائج</button><button data-act="ndTab" data-id="set" aria-pressed="${String(ui.tab === 'set')}">${ic('docs')}البرامج</button></div>
   ${ui.tab === 'set' ? setup(s) : results(s)}`;
 }
@@ -81,6 +82,7 @@ function fill(s, preview) {
   return h`<div class="acts">${btn(preview ? 'ndClosePv' : 'ndBack', preview ? 'رجوع إلى الاستبانة' : 'جميع الاستبانات', 'back', { cls: 'bk' })}</div>
   ${head(s.title, s.intro || 'حرصًا على تطوير الأداء المهني وتقديم برامج تدريبية توافق احتياجك الفعلي، نأمل تعبئة هذه الاستبانة بموضوعية.')}
   ${preview ? h`<p class="okm">هذه معاينة لما تراه المعلمة، ولا يُحفظ منها شيء.</p>` : ''}
+  ${s.goal ? h`<section class="card ndg"><b>هدف الاستبانة</b><p>${s.goal}</p><small class="mut">${ic('eye')} يمكنك إخفاء اسمك، ونتائج الاستبانة تُعرض مجمّعة.</small></section>` : h`<p class="mut">${ic('eye')} يمكنك إخفاء اسمك، ونتائج الاستبانة تُعرض مجمّعة.</p>`}
   <form class="ndf" data-sub="${preview ? 'ndNoop' : 'ndSend'}" data-id="${s.id}" novalidate>
     <section class="card"><header>${ic('users')}<h2>أولًا: البيانات العامة</h2></header>
       <div class="fld"><b>هل ترغبين بإظهار اسمك مع إجاباتك؟</b>${radios('show', ['لا', 'نعم'], 'لا')}<small class="mut">${NOTE}</small><small class="mut">اسمك في المنصة: ${S.me.name}</small></div>
@@ -123,14 +125,15 @@ export const acts = {
   ndNoop: () => toast('هذه معاينة، ولا يُحفظ منها شيء'),
   ndReload: async () => { await api.reload('needs_ans'); toast('حُدّثت النتائج'); refresh(); },
   ndNew: () => formBox('استبانة احتياج تدريبي جديدة', [
-    { k: 'title', label: 'عنوان الاستبانة', req: 1, full: 1, value: `استبانة تحديد الاحتياج التدريبي للمعلمات ${hparts(today()).y} هـ` },
-    { k: 'intro', label: 'المقدمة', type: 'textarea', rows: 3, value: 'حرصًا على تطوير الأداء المهني للمعلمات، وتقديم برامج تدريبية توافق الاحتياجات الفعلية، نأمل منكن تعبئة هذه الاستبانة بموضوعية، بما يسهم في بناء خطة تدريبية تلبي احتياجاتكن.' },
+    { k: 'title', label: 'عنوان الاستبانة', req: 1, full: 1, value: 'استبانة تحديد الاحتياج التدريبي للمعلمات' },
+    { k: 'intro', label: 'المقدمة', type: 'textarea', rows: 3, value: 'حرصًا على دعمك وتطوير أدائك المهني، نسعد بمشاركتك في هذه الاستبانة. إجاباتك تساعدنا نصمم ورشًا ودورات تلبي احتياجك الفعلي في الميدان.' },
+    { k: 'goal', label: 'هدف الاستبانة', type: 'textarea', rows: 2, value: `التعرف على أولويات الاحتياج التدريبي لدى المعلمات، لبناء خطة الورش والبرامج التدريبية للعام الدراسي ${hparts(today()).y}هـ.` },
     { k: 'starter', label: 'إضافة البرامج المقترحة الآن (تعدّلينها بعد ذلك)', type: 'checkbox', value: true }], async v => {
     const programs = v.starter ? STARTER.map(([name, cat]) => ({ id: uid(), name, cat })) : [];
-    const s = await api.put('needs', { kind: 'survey', title: v.title.trim(), intro: v.intro.trim(), programs, open: false });
+    const s = await api.put('needs', { kind: 'survey', title: v.title.trim(), intro: v.intro.trim(), goal: (v.goal || '').trim(), programs, open: false });
     ui.id = s.id; ui.tab = 'set'; toast('أُنشئت الاستبانة. راجعي البرامج ثم افتحيها للمعلمات.'); refresh();
   }),
-  ndEdit: e => { const s = get('needs', e.dataset.id); formBox('تعديل الاستبانة', [{ k: 'title', label: 'العنوان', req: 1, full: 1, value: s.title }, { k: 'intro', label: 'المقدمة', type: 'textarea', rows: 3, value: s.intro }], async v => { await api.patch('needs', s.id, { title: v.title.trim(), intro: v.intro.trim() }); refresh(); }); },
+  ndEdit: e => { const s = get('needs', e.dataset.id); formBox('تعديل الاستبانة', [{ k: 'title', label: 'العنوان', req: 1, full: 1, value: s.title }, { k: 'intro', label: 'المقدمة', type: 'textarea', rows: 3, value: s.intro }, { k: 'goal', label: 'هدف الاستبانة', type: 'textarea', rows: 2, value: s.goal }], async v => { await api.patch('needs', s.id, { title: v.title.trim(), intro: v.intro.trim(), goal: (v.goal || '').trim() }); refresh(); }); },
   ndDel: async e => { const s = get('needs', e.dataset.id); if (!await confirmBox('حذف الاستبانة', `ستُحذف «${s.title}» وجميع ردودها (${answers(s.id).length}) نهائيًا.`, 'حذف نهائي')) return; await api.del('needs', s.id); await api.reload('needs_ans').catch(() => {}); ui.id = null; toast('حُذفت الاستبانة وردودها'); refresh(); },
   ndToggle: async e => { const s = get('needs', e.dataset.id); if (!s.open && !(s.programs || []).length) return toast('أضيفي برنامجًا واحدًا على الأقل قبل فتح الاستبانة', 'bad'); if (!s.open && !await confirmBox('فتح الاستبانة', 'ستظهر الاستبانة للمعلمات، ويصلهن إشعار بأنها مفتوحة لتعبئتها.', 'فتح الاستبانة', false)) return; await api.patch('needs', s.id, { open: !s.open }); toast(s.open ? 'أُغلقت الاستبانة' : 'فُتحت الاستبانة، ووصل إشعار للمعلمات'); refresh(); },
   ndProg: e => prog(get('needs', e.dataset.id)),
