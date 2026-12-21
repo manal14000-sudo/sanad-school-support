@@ -5,7 +5,7 @@ import { all, get, can, S, api, uid } from '../store.js';
 import { exportPdf } from '../pdf.js';
 import { refresh } from './home.js';
 
-const LEVELS = ['لا أحتاج', 'منخفض', 'متوسط', 'مرتفع', 'مرتفع جدًا'];
+const LEVELS = ['لا يوجد احتياج', 'احتياج منخفض', 'احتياج متوسط', 'احتياج عالٍ', 'احتياج عالٍ جدًا'];
 export const SPECS = ['لغة عربية', 'رياضيات', 'علوم', 'دراسات إسلامية', 'لغة إنجليزية', 'مهارات رقمية', 'دراسات اجتماعية', 'تربية فنية', 'تربية بدنية', 'مهارات حياتية وأسرية', 'صفوف أولية', 'تخصص آخر'];
 const GRADES = ['الصف الأول', 'الصف الثاني', 'الصف الثالث', 'الصف الرابع', 'الصف الخامس', 'الصف السادس'];
 const YEARS = ['من سنة إلى 3 سنوات', 'من 4 إلى 7 سنوات', 'من 8 إلى 10 سنوات', 'أكثر من 10 سنوات'];
@@ -28,7 +28,7 @@ const answers = id => all('needs_ans').filter(a => a.survey === id);
 const done = id => (mine || []).includes(id);
 export const needsBadge = () => { if (!can('teacher')) return 0; loadMine(); return mine ? surveys().filter(s => s.open && !done(s.id)).length : 0; };
 
-// ترتيب البرامج: متوسط الاحتياج من 4، ونسبة من اختارت مرتفع أو مرتفع جدًا
+// ترتيب البرامج: متوسط الاحتياج من 4، ونسبة من اختارت عالٍ أو عالٍ جدًا
 function rank(s, A) {
   return (s.programs || []).map(p => {
     const v = A.map(a => a.r?.[p.id]).filter(x => Number.isInteger(x)), n = v.length, hi = v.filter(x => x >= 3).length;
@@ -52,8 +52,8 @@ function results(s) {
   if (!A0.length) return h`<section class="card">${empty('users', 'لا ردود بعد', s.open ? 'الاستبانة مفتوحة، وستظهر النتائج هنا مع أول رد. اضغطي «تحديث النتائج» لرؤية الجديد.' : 'افتحي الاستبانة للمعلمات من «فتح الاستبانة» ليبدأ وصول الردود.')}</section>`;
   return h`<section class="card"><header>${ic('chart')}<h2>البرامج من الأكثر طلبًا إلى الأقل</h2><span class="sp">${tag(cnt(A.length, 'رد واحد', 'ردان', 'ردود', 'ردًا'), 'b')}</span></header>
     ${okSpec.length ? h`<div class="seg wrap"><button data-act="ndSpec" data-id="" aria-pressed="${String(!sp)}">كل التخصصات</button>${okSpec.map(k => h`<button data-act="ndSpec" data-id="${k}" aria-pressed="${String(sp === k)}">${k}</button>`)}</div>` : ''}
-    <p class="mut sm">النسبة متوسط مستوى الاحتياج (لا أحتاج 0، منخفض 1، متوسط 2، مرتفع 3، مرتفع جدًا 4). ويظهر التخصص وحده متى وصلت ردوده ${MIN} فأكثر، حتى لا تُعرف معلمة من تخصصها.</p>
-    <ol class="ndr">${R.map((p, i) => h`<li class="${i < 3 && p.score >= 50 ? 'top' : ''}"><span class="num">${i + 1}</span><span class="nm"><b>${p.name}</b>${p.cat ? h`<small class="mut">${p.cat}</small>` : ''}</span><span class="pr two">${bar(p.score, p.score >= 70 ? 'ok' : '')}<b class="num">${p.score}%</b></span><small class="mut">${p.hi} من ${p.n} احتياجهن مرتفع${i < 3 && p.score >= 50 ? '، من الأكثر طلبًا' : ''}</small></li>`)}</ol></section>
+    <p class="mut sm">النسبة متوسط مستوى الاحتياج (لا يوجد احتياج 0، منخفض 1، متوسط 2، عالٍ 3، عالٍ جدًا 4). ويظهر التخصص وحده متى وصلت ردوده ${MIN} فأكثر، حتى لا تُعرف معلمة من تخصصها.</p>
+    <ol class="ndr">${R.map((p, i) => h`<li class="${i < 3 && p.score >= 50 ? 'top' : ''}"><span class="num">${i + 1}</span><span class="nm"><b>${p.name}</b>${p.cat ? h`<small class="mut">${p.cat}</small>` : ''}</span><span class="pr two">${bar(p.score, p.score >= 70 ? 'ok' : '')}<b class="num">${p.score}%</b></span><small class="mut">${p.hi} من ${p.n} احتياجهن عالٍ${i < 3 && p.score >= 50 ? '، من الأكثر طلبًا' : ''}</small></li>`)}</ol></section>
   <div class="g2"><section class="card"><header>${ic('users')}<h2>من أجاب</h2></header>
     ${[['التخصص', specs], ['سنوات الخبرة', count(A0, 'years')], ['المؤهل العلمي', count(A0, 'qual')], ['الصفوف', count(A0, 'grades')]].map(([t, L]) => L.length ? h`<div class="ndd"><b>${t}</b><div class="row">${L.map(([k, n]) => tag(`${k}: ${n}`))}</div></div>` : '')}</section>
     <section class="card"><header>${ic('eye')}<h2>الأسماء</h2></header><p class="mut">${cnt(named.length, 'معلمة واحدة أظهرت اسمها', 'معلمتان أظهرتا اسميهما', 'معلمات أظهرن أسماءهن', 'معلمة أظهرن أسماءهن')}، و${cnt(A0.length - named.length, 'رد واحد', 'ردان', 'ردود', 'ردًا')} دون اسم.</p>
@@ -155,7 +155,7 @@ export const acts = {
     const s = get('needs', e.dataset.id), A = answers(s.id), R = rank(s, A); toast('جارٍ إعداد تقرير النتائج…');
     await exportPdf({ title: s.title, sub: `نتائج الاحتياج التدريبي، ${cnt(A.length, 'رد واحد', 'ردان', 'ردود', 'ردًا')}، ${fmt(today())}`, portrait: true, name: `نتائج ${s.title}`, parts: [
       h`<div class="mini blk"><div><b>${A.length}</b>عدد الردود</div><div><b>${(s.programs || []).length}</b>البرامج</div><div><b>${R[0]?.name || '—'}</b>الأكثر طلبًا</div></div>`,
-      { head: ['الترتيب', 'البرنامج', 'المجال', 'نسبة الاحتياج', 'احتياج مرتفع', 'مرتفع جدًا', 'مرتفع', 'متوسط', 'منخفض', 'لا أحتاج'], w: [7, 30, 15, 9, 9, 6, 6, 6, 6, 6], rows: R.map((p, i) => [i + 1, p.name, p.cat || '', `${p.score}%`, `${p.hi} من ${p.n}`, p.dist[4], p.dist[3], p.dist[2], p.dist[1], p.dist[0]]) },
+      { head: ['الترتيب', 'البرنامج', 'المجال', 'نسبة الاحتياج', 'احتياج عالٍ', 'عالٍ جدًا', 'عالٍ', 'متوسط', 'منخفض', 'لا يوجد'], w: [7, 30, 15, 9, 9, 6, 6, 6, 6, 6], rows: R.map((p, i) => [i + 1, p.name, p.cat || '', `${p.score}%`, `${p.hi} من ${p.n}`, p.dist[4], p.dist[3], p.dist[2], p.dist[1], p.dist[0]]) },
       { head: ['البيان', 'التوزيع'], w: [20, 80], rows: [['التخصص', count(A, 'spec')], ['سنوات الخبرة', count(A, 'years')], ['المؤهل العلمي', count(A, 'qual')], ['الصفوف', count(A, 'grades')]].map(([t, L]) => [t, L.map(([k, n]) => `${k}: ${n}`).join('، ') || '—']) }] });
   },
 };
