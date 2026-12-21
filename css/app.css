@@ -257,3 +257,7 @@ table.tbl{width:100%;border-collapse:collapse}.tbl th,.tbl td{border:1px solid v
 .lpw{display:inline-flex;gap:6px;align-items:center;background:var(--card2);border-radius:10px;padding:2px 10px;font-size:15px}.live .lpw{background:#ffffff22;color:#fff;margin-top:4px}.live .lpw .icb{color:#fff}.lpw .icb{width:32px;height:32px;min-height:32px}.lpw .icb.ok{color:var(--em)}
 .lk{display:flex;gap:10px;align-items:center;background:var(--card2);border-radius:14px;padding:10px 12px}.lk>span{flex:1;display:grid;gap:4px}
 .lvc.on{border:2px solid #ff5b5b}.lvc .lvh{font:700 16px Cairo;display:block;margin-bottom:4px}
+/* زر الخروج الذهبي تحت الاسم: ظاهر دائمًا */
+.mewr{display:grid;justify-items:start;align-content:center}.mewr .me{min-height:40px;padding-bottom:0}
+.lo{display:inline-flex;align-items:center;gap:5px;background:none;border:0;color:var(--gold);font:700 13.5px Cairo,Tahoma;padding:1px 8px;min-height:26px;border-radius:9px;margin-inline-start:47px;cursor:pointer}.lo .ic{width:18px;height:18px;stroke-width:2.2}.lo:hover,.lo:focus-visible{background:light-dark(#8a641414,#e2bd6a1f)}
+@media(max-width:760px){.mewr{display:flex;align-items:center}.lo{margin:0;min-height:44px;min-width:44px;justify-content:center;padding:0 6px}.lo span{display:none}.lo .ic{width:22px;height:22px}}
