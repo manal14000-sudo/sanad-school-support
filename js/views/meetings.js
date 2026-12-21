@@ -39,7 +39,7 @@ function list() {
   : empty('users', staff() ? 'لا اجتماعات بعد' : 'لا اجتماعات حتى الآن', staff() ? 'اختاري نوع الاجتماع وتاريخه، ثم أضيفي الأهداف والمحاور والتوصيات وافتحي التوقيع للحضور.' : 'يظهر هنا كل اجتماع تُدعين إليه، ومعه زر توقيع الحضور.', staff() ? btn('mtNew', 'اجتماع جديد', 'plus') : '')}`;
 }
 
-const sec = (t, L, o = 1) => L?.length ? h`<section class="card"><header><h2>${t}</h2></header>${o ? h`<ol class="mtl">${L.map(x => h`<li>${x}</li>`)}</ol>` : L}</section>` : '';
+const sec = (t, L, o = 1) => (o ? L?.length : L) ? h`<section class="card"><header><h2>${t}</h2></header>${o ? h`<ol class="mtl">${L.map(x => h`<li>${x}</li>`)}</ol>` : L}</section>` : '';
 function detail(m) {
   const t = TY(m.type), L = sheet(m), n = L.filter(r => r.sign).length, S_ = signs(m.id), lead = S_.find(s => s.kind === 'lead'), pr = S_.find(s => s.kind === 'principal'), me = mySign(m);
   return h`<div class="acts">${btn('mtBack', 'جميع الاجتماعات', 'back', { cls: 'ghost' })}</div>
