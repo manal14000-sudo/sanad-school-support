@@ -4,6 +4,7 @@ import { all, get, can, S, api, school, uid } from '../store.js';
 import { exportPdf } from '../pdf.js';
 import { ROLES } from '../data.js';
 import { template, readMinutes } from '../tpl.js';
+import { safeLink, passBox } from '../remind.js';
 import { refresh } from './home.js';
 
 // النوع: [الاسم، عنوان المحضر، الأيقونة، تسمية من يقود، الجمع، اللون]
@@ -46,7 +47,7 @@ function detail(m) {
   return h`<div class="acts">${btn('mtBack', 'جميع الاجتماعات', 'back', { cls: 'ghost' })}</div>
   ${head(m.title, `${t[0]}، ${wd(m.date)} ${fmt(m.date)}`, staff() ? h`${btn('mtKiosk', 'التوقيع على هذا الجهاز', 'edit', { id: m.id, cls: 'gold' })}${btn('mtAtt', 'بيان الحضور PDF', 'users', { id: m.id, cls: 'ghost' })}${btn('mtPdf', 'PDF', 'down', { id: m.id, cls: 'ghost' })}${btn('mtWord', 'Word', 'file', { id: m.id, cls: 'ghost' })}` : h`${canSign(m) ? btn('mtSign', can('principal') ? 'اعتماد المديرة وتوقيعها' : 'وقّعي حضورك', 'edit', { id: m.id, cls: 'gold' }) : ''}${me ? tag('تم توقيعك', 'g') : !m.open ? tag('التوقيع مغلق') : ''}`)}
   <div class="g2"><section class="card"><header>${ic(t[2])}<h2>بيانات ${t[0]}</h2>${staff() ? h`<span class="sp row">${btn('mtEdit', 'تعديل', 'edit', { id: m.id, cls: 'ghost mini' })}<button class="icb" data-act="mtDel" data-id="${m.id}" aria-label="حذف الاجتماع">${ic('trash')}</button></span>` : ''}</header>
-    <dl class="it" style="border:0;padding:0">${[['النوع', t[0]], ['اليوم والتاريخ', `${wd(m.date)} ${fmt(m.date)}`], ['الوقت', when(m)], ['المكان', m.place], ['الفئة المستهدفة', m.target], [t[3], m.lead]].filter(r => r[1]).map(([a, b]) => h`<div><dt>${a}</dt><dd>${b}</dd></div>`)}</dl>${m.notes ? h`<p class="pre mut">${m.notes}</p>` : ''}</section>
+    ${safeLink(m.link) ? h`<div class="lk">${ic('play')}<span><b>بث مباشر</b>${passBox(m.pass)}</span><a class="btn gold mini" href="${safeLink(m.link)}" target="_blank" rel="noopener noreferrer">انضمي</a></div>` : ''}<dl class="it" style="border:0;padding:0">${[['النوع', t[0]], ['اليوم والتاريخ', `${wd(m.date)} ${fmt(m.date)}`], ['الوقت', when(m)], ['المكان', m.place], ['الفئة المستهدفة', m.target], [t[3], m.lead]].filter(r => r[1]).map(([a, b]) => h`<div><dt>${a}</dt><dd>${b}</dd></div>`)}</dl>${m.notes ? h`<p class="pre mut">${m.notes}</p>` : ''}</section>
   <section class="card"><header>${ic('users')}<h2>بيان الحضور</h2>${sees() ? h`<span class="sp">${tag(`${n}${L.length > n ? ' من ' + L.length : ''} وقّعن`, n && n === L.length ? 'g' : 'b')}</span>` : ''}</header>${sees() ? '' : h`<p class="lead">${me ? 'سُجّل حضورك بهذا التوقيع:' : m.open ? 'لم توقّعي بعد. اضغطي «وقّعي حضورك» أعلاه.' : 'التوقيع على هذا الاجتماع مغلق.'}</p>${me ? h`<img class="sgi" src="${me.img}" alt="توقيعك">` : ''}`}
     ${staff() ? h`<div class="row">${btn('mtOpenSign', m.open ? 'إغلاق التوقيع' : 'فتح التوقيع للحضور', m.open ? 'lock' : 'check', { id: m.id, cls: 'ghost mini' })}${btn('mtExpect', 'قائمة المدعوات', 'users', { id: m.id, cls: 'ghost mini' })}</div><p class="mut sm">${m.open ? 'التوقيع مفتوح: تستطيع كل معلمة التوقيع من جوالها بعد دخولها المنصة، أو على هذا الجهاز من زر «التوقيع على هذا الجهاز».' : 'التوقيع مغلق، ولا تستطيع المعلمات التوقيع من أجهزتهن.'}</p>` : ''}
     ${!sees() ? '' : L.length ? h`<div class="att">${L.map((r, i) => h`<div class="ar"><span class="num">${i + 1}</span><span><b>${r.name}</b><small class="mut">${r.title}</small></span>${r.sign ? h`<img class="sgi" src="${r.sign.img}" alt="توقيع ${r.name}">` : h`<span class="mut sm">لم توقّع بعد</span>`}${r.sign && (staff() || r.sign.who === S.me.id) ? h`<button class="icb" data-act="mtUnsign" data-id="${r.sign.id}" aria-label="حذف توقيع ${r.name}">${ic('x')}</button>` : ''}</div>`)}</div>` : h`<p class="mut">لا أحد في الكشف بعد. ${staff() ? 'حددي المدعوات، أو افتحي التوقيع.' : ''}</p>`}
@@ -63,6 +64,8 @@ const F = (m = {}) => [
   { k: 'place', label: 'المكان', value: m.place, ph: 'مثل: مركز مصادر التعلم' },
   { k: 'from', label: 'من الساعة', type: 'time', value: m.from }, { k: 'to', label: 'إلى الساعة', type: 'time', value: m.to },
   { k: 'target', label: 'الفئة المستهدفة', value: m.target, ph: 'مثل: معلمات الصفوف العليا' },
+  { k: 'link', label: 'رابط البث المباشر (اختياري)', type: 'url', value: m.link, ph: 'https://zoom.us/j/…', attr: { dir: 'ltr' }, hint: 'زوم أو تيمز. مع وقت البداية يظهر في «البث المباشر» وفي الصفحة الرئيسية.' },
+  { k: 'pass', label: 'كلمة مرور البث (اختياري)', value: m.pass, attr: { dir: 'ltr', autocomplete: 'off' } },
   { k: 'lead', label: 'رئيسة الاجتماع أو مقدمة الورشة', value: m.lead ?? `أ. ${S.me.name}` },
   { k: 'goals', label: 'الأهداف', type: 'textarea', rows: 3, value: (m.goals || []).join('\n'), hint: 'اكتبي كل هدف في سطر.', mic: 1 },
   { k: 'axes', label: 'المحاور', type: 'textarea', rows: 3, value: (m.axes || []).join('\n'), hint: 'اكتبي كل محور في سطر.', mic: 1 },
@@ -71,7 +74,7 @@ const F = (m = {}) => [
   { k: 'notes', label: 'ملاحظات (اختياري)', type: 'textarea', rows: 2, value: m.notes, mic: 1 },
   { k: 'open', label: 'فتح التوقيع على بيان الحضور الآن', type: 'checkbox', value: m.open ?? true },
 ];
-const build = v => ({ type: v.type, title: v.title, date: v.date, place: v.place, from: v.from, to: v.to, target: v.target, lead: v.lead, goals: lines(v.goals), axes: lines(v.axes), guides: lines(v.guides), recs: recsOf(v.recs), notes: v.notes, open: !!v.open });
+const build = v => { if (v.link && !safeLink(v.link)) throw new Error('رابط البث يجب أن يبدأ بـ https://'); if (v.link && !v.from) throw new Error('حددي وقت البداية حتى يظهر البث في وقته.'); return { type: v.type, title: v.title, date: v.date, place: v.place, from: v.from, to: v.to, target: v.target, link: v.link, pass: v.pass, lead: v.lead, goals: lines(v.goals), axes: lines(v.axes), guides: lines(v.guides), recs: recsOf(v.recs), notes: v.notes, open: !!v.open }; };
 const dup = e => /duplicate|23505|unique/i.test(e?.message || e?.code || '');
 async function addSign(m, d, id) { try { await api.put('signs', { meeting: m.id, ...d }, id); } catch (e) { if (dup(e)) throw new Error('سبق تسجيل هذا التوقيع. احذفيه أولًا إن رغبتِ في إعادته.'); throw e; } }
 
