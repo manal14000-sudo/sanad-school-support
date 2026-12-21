@@ -1,6 +1,7 @@
 // تذكيرات المواعيد قبل وقتها، وبطاقة «يوجد بث مباشر الآن». تعمل والمنصة مفتوحة في المتصفح أو مثبتة كتطبيق
 import { h, ic, $, put, sound, fmt, wd, cnt } from './ui.js';
 import { all, S } from './store.js';
+import { notifyState, askNotify, notifyNow } from './app.js';
 
 export const REMS = [['r4320', 'قبل 3 أيام', 4320], ['r1440', 'قبل يوم', 1440], ['rday', 'صباح يوم الموعد', 'day'], ['r60', 'قبل ساعة', 60], ['r5', 'قبل 5 دقائق', 5], ['r1', 'قبل دقيقة', 1]];
 export const AUD = { all: 'الجميع: المديرة والمعلمات وأنا', principal: 'أنا والمديرة فقط', me: 'أنا فقط' };
@@ -34,16 +35,14 @@ export function due(now = Date.now()) {
   }
   return out;
 }
-const canNotify = () => 'Notification' in globalThis && typeof Notification === 'function';
-export const notifyState = () => canNotify() ? Notification.permission : 'unsupported';
-export async function askNotify() { if (!canNotify()) return 'unsupported'; try { return await Notification.requestPermission(); } catch { return Notification.permission; } }
+export { notifyState, askNotify } from './app.js';
 function show({ e }) {
   let box = $('#rems'); if (!box) { box = document.createElement('div'); box.id = 'rems'; box.setAttribute('role', 'alert'); document.body.append(box); }
   const s = startOf(e), link = safeLink(e.link), d = document.createElement('div'); d.className = 'rem';
   put(d, h`<span class="ri">${ic('bell')}</span><span class="rt"><b>تذكير: ${e.title}</b><small>${until(s)}، ${wd(e.start)} ${fmt(e.start)}، الساعة ${tm(e.at)}</small>${passBox(e.pass)}</span><span class="ra">${link ? h`<a class="btn gold mini" href="${link}" target="_blank" rel="noopener noreferrer">${ic('play')}انضمي</a>` : ''}<a class="btn ghost mini" href="#calendar">التقويم</a>${notifyState() === 'default' ? h`<button class="btn ghost mini" data-rn>تنبيهات الجهاز</button>` : ''}<button class="icb" data-rx aria-label="إغلاق التذكير">${ic('x')}</button></span>`);
   d.addEventListener('click', async ev => { if (ev.target.closest('[data-rx],a')) d.remove(); if (ev.target.closest('[data-rn]')) { await askNotify(); ev.target.closest('[data-rn]')?.remove(); } });
   box.prepend(d); sound('enter');
-  if (notifyState() === 'granted') try { new Notification(`تذكير: ${e.title}`, { body: `${until(s)}، الساعة ${tm(e.at)}${link ? '، وفيه رابط للانضمام' : ''}`, icon: 'icons/icon-192.png', tag: key(e, 'n'), lang: 'ar', dir: 'rtl' }); } catch { /* بعض الأجهزة لا تدعم التنبيه من الصفحة */ }
+  notifyNow(`تذكير: ${e.title}`, `${until(s)}، الساعة ${tm(e.at)}${link ? '، وفيه رابط للانضمام' : ''}`, { tag: key(e, 'n'), route: e.mid ? 'meetings' : 'calendar' });
 }
 /** بطاقة الصفحة الرئيسية: موعد له رابط يبدأ خلال عشر دقائق أو جارٍ الآن */
 export function liveNow(now = Date.now()) { return sessions().filter(e => now >= +startOf(e) - 10 * 6e4 && now <= +endOf(e)).sort((a, b) => startOf(a) - startOf(b)); }

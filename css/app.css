@@ -272,3 +272,10 @@ table.tbl{width:100%;border-collapse:collapse}.tbl th,.tbl td{border:1px solid v
 .bk,.btn.bk{display:inline-flex;align-items:center;gap:8px;min-height:46px;padding:8px 22px;border-radius:999px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font:700 16px Cairo,Tahoma;text-decoration:none;cursor:pointer;box-shadow:0 2px 10px #0000000f;transition:border-color .16s,background .16s,transform .16s}
 .bk .ic{width:20px;height:20px;color:var(--em)}.bk:hover,.bk:focus-visible{border-color:var(--em);background:light-dark(#e3efec,#1b3b44)}.bk:active{transform:scale(.98)}
 .auth .bk{justify-self:start}
+.mewr{display:grid;justify-items:start;align-content:center}.mewr .me{min-height:40px;padding-bottom:0}
+.lo{display:inline-flex;align-items:center;gap:5px;background:none;border:0;color:var(--gold);font:700 13.5px Cairo,Tahoma;padding:1px 8px;min-height:26px;border-radius:9px;margin-inline-start:47px;cursor:pointer}.lo .ic{width:18px;height:18px;stroke-width:2.2}.lo:hover,.lo:focus-visible{background:light-dark(#8a641414,#e2bd6a1f)}
+@media(max-width:760px){.mewr{display:flex;align-items:center}.lo{margin:0;min-height:44px;min-width:44px;justify-content:center;padding:0 6px}.lo span{display:none}.lo .ic{width:22px;height:22px}}
+/* بطاقة تحويل المنصة إلى تطبيق وتفعيل التنبيهات */
+.appc{display:flex;flex-wrap:wrap;gap:14px;align-items:center;position:relative;padding-inline-end:52px}.aci{width:48px;height:48px;border-radius:14px;display:grid;place-items:center;background:light-dark(#e3efec,#1b3b44);color:var(--em);flex:none}.aci .ic{width:24px;height:24px}
+.act{flex:1 1 260px;display:grid;gap:4px}.act b{font-size:16.5px}.act small{line-height:1.7}.act .bad{color:var(--l1)}.acb{display:flex;flex-wrap:wrap;gap:8px}.acx{position:absolute;top:8px;inset-inline-end:8px}
+.appc .ios{margin:6px 0 0;padding-inline-start:20px;display:grid;gap:3px;font-size:14px}.appc .ios .ic{width:17px;height:17px;vertical-align:-3px;color:var(--em)}
