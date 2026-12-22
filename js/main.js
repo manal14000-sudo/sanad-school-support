@@ -11,14 +11,14 @@ const A = { navG: e => { const g = e.closest('.ng'); if (g.classList.contains('o
 const pend = () => all('proposals').concat(all('programs')).filter(p => p.status === (can('principal') ? 'submitted' : 'forwarded')).length;
 const NAV = {
   templates: ['القوالب', 'docs'], export: ['تصدير الخطة', 'book'], results: ['تحليل النتائج', 'chart'], needs: ['الاحتياج التدريبي', 'target'], tools: ['أدوات الدعم', 'compass'], cv: ['السيرة الذاتية', 'award'], home: ['لوحة التحكم', 'home'], reports: ['تقارير التقويم', 'chart'], swot: ['تحليل سوات', 'grid'], 'build-improve': ['إعداد خطة التحسين', 'edit'], 'build-support': ['إعداد خطة الدعم', 'support'],
-  journey: ['رحلتي', 'trend'], honor: ['لوحة التميز', 'star'], initiatives: ['مبادرات المدرسة', 'bulb'], plans: ['استعراض الخطط', 'plan'], proposals: ['مقترحات المعلمات', 'edit'], training: ['التدريب غير المتزامن', 'play'], communities: ['مجتمعات التعلم المهنية', 'chat'], contribs: ['سجل المساهمات', 'layers'], bank: ['بنك الإجراءات', 'star'], quotes: ['العبارة الملهمة', 'bulb'], gifts: ['هديتي', 'gift'], screen: ['شاشة العرض', 'tv'], bulletins: ['المكتبة الإثرائية', 'docs'], links: ['المواقع الإثرائية', 'link'], calendar: ['التقويم الدراسي', 'cal'], meetings: ['اجتماعاتي', 'users'], live: ['البث المباشر', 'play'], goals: ['أهدافي', 'target'], members: ['الأعضاء والتواصل', 'users'], prefs: ['الحساب والتفضيلات', 'gear'],
+  journey: ['رحلتي', 'trend'], honor: ['لوحة التميز', 'star'], initiatives: ['مبادرات المدرسة', 'bulb'], plans: ['استعراض الخطط', 'plan'], proposals: ['مقترحات المعلمات', 'edit'], training: ['التدريب غير المتزامن', 'play'], communities: ['مجتمعات التعلم المهنية', 'chat'], contribs: ['سجل المساهمات', 'layers'], bank: ['بنك الإجراءات', 'star'], quotes: ['العبارة الملهمة', 'bulb'], gifts: ['هديتي', 'gift'], screen: ['شاشة العرض', 'tv'], bulletins: ['المكتبة والمواقع الإثرائية', 'docs'], links: ['المواقع الإثرائية', 'link'], calendar: ['التقويم الدراسي', 'cal'], meetings: ['اجتماعاتي', 'users'], live: ['البث المباشر', 'play'], goals: ['أهدافي', 'target'], members: ['الأعضاء والتواصل', 'users'], prefs: ['الحساب والتفضيلات', 'gear'],
 };
 // اسم قسم مهام مشرفة الدعم في القائمة (يُغيَّر من هنا)
 const TASKS = 'أداء مهامي';
 const MENU = {
-  supervisor: [['المتابعة', 'home', 'reports', 'results', 'screen', 'swot', 'initiatives', 'contribs'], ['التخطيط', 'build-improve', 'build-support', 'bank', 'plans', 'proposals'], ['التطوير المهني', 'training', 'needs', 'bulletins', 'communities', 'links'], [TASKS, 'goals', 'tools', 'meetings', 'live'], ['التنظيم', 'calendar', 'members', 'templates', 'export', 'honor', 'quotes', 'gifts', 'prefs', 'cv']],
-  principal: [['متابعة الأداء', 'home', 'reports', 'results', 'screen', 'swot', 'initiatives', 'contribs'], ['الخطط والمقترحات', 'plans', 'proposals'], ['التطوير المهني', 'training', 'bulletins', 'communities', 'links'], ['التنظيم', 'meetings', 'live', 'calendar', 'export', 'honor', 'gifts', 'prefs', 'cv']],
-  teacher: [['الرئيسية', 'home'], ['تطوري المهني', 'training', 'needs', 'bulletins', 'communities', 'links'], ['مشاركتي في التحسين', 'results', 'initiatives', 'contribs', 'proposals', 'plans', 'swot', 'reports'], ['إنجازي وتقديري', 'journey', 'honor'], ['التنظيم', 'meetings', 'live', 'calendar', 'gifts', 'prefs', 'cv']],
+  supervisor: [['المتابعة', 'home', 'reports', 'results', 'screen', 'swot', 'initiatives', 'contribs'], ['التخطيط', 'build-improve', 'build-support', 'bank', 'plans', 'proposals'], ['التطوير المهني', 'training', 'needs', 'bulletins', 'communities'], [TASKS, 'goals', 'tools', 'meetings', 'live'], ['التنظيم', 'calendar', 'members', 'templates', 'export', 'honor', 'quotes', 'gifts', 'prefs', 'cv']],
+  principal: [['متابعة الأداء', 'home', 'reports', 'results', 'screen', 'swot', 'initiatives', 'contribs'], ['الخطط والمقترحات', 'plans', 'proposals'], ['التطوير المهني', 'training', 'bulletins', 'communities'], ['التنظيم', 'meetings', 'live', 'calendar', 'export', 'honor', 'gifts', 'prefs', 'cv']],
+  teacher: [['الرئيسية', 'home'], ['تطوري المهني', 'training', 'needs', 'bulletins', 'communities'], ['مشاركتي في التحسين', 'results', 'initiatives', 'contribs', 'proposals', 'plans', 'swot', 'reports'], ['إنجازي وتقديري', 'journey', 'honor'], ['التنظيم', 'meetings', 'live', 'calendar', 'gifts', 'prefs', 'cv']],
   observer: [['المتابعة', 'home', 'tools'], ['الخطط والمبادرات', 'plans', 'initiatives', 'contribs'], ['التطوير المهني', 'training', 'bulletins', 'communities'], ['التنظيم', 'calendar', 'gifts', 'prefs', 'cv']],
 };
 // مشرف التنفيذ يشاهد فقط: تُزال من الشاشة كل أداة ليست للتصفح، والخادم يرفض الكتابة أصلًا
@@ -29,7 +29,9 @@ const LABEL = { teacher: { home: 'صفحتي', proposals: 'مقترحاتي', me
 const GI = { 'المتابعة': 'chart', 'متابعة الأداء': 'chart', 'التخطيط': 'plan', 'الخطط والمقترحات': 'plan', 'الخطط والمبادرات': 'plan', 'التطوير المهني': 'school', 'تطوري المهني': 'school', 'أداء مهامي': 'target', 'التنظيم': 'cal', 'الرئيسية': 'home', 'مشاركتي في التحسين': 'bulb', 'إنجازي وتقديري': 'award' };
 const navOpen = i => $$('#side .ng').forEach(g => { const on = g.dataset.g === String(i); g.classList.toggle('open', on); g.querySelector('.nh').setAttribute('aria-expanded', String(on)); });
 const navFor = r => { const g = $(`#side .ng a[data-r="${r}"]`)?.closest('.ng'); if (g && !g.classList.contains('open')) navOpen(g.dataset.g); };
-const allowed = r => MENU[S.me.role].some(g => g.slice(1).includes(r));
+// صفحات تفتح من داخل صفحة أخرى في القائمة: المواقع الإثرائية تبويب داخل «المكتبة والمواقع الإثرائية»
+const ALIAS = { links: 'bulletins' };
+const allowed = r => MENU[S.me.role].some(g => g.slice(1).includes(r)) || (ALIAS[r] && !can('observer') && allowed(ALIAS[r]));
 const route = () => { const r = location.hash.slice(1); return S.me && allowed(r) ? r : 'home'; };
 const label = r => LABEL[S.me.role]?.[r] || NAV[r][0];
 const notes = () => all('notifications').filter(n => n.to === S.me.id || n.to === 'role:' + S.me.role).sort((a, b) => (b.created || '').localeCompare(a.created || ''));
@@ -53,7 +55,7 @@ export function render(nav) {
   try { put(v, r === 'home' ? h`${liveCard()}${app.appCard()}${V[r].html()}` : V[r].html()); } catch (e) { console.error(e); put(v, h`<div class="err">تعذر عرض هذه الصفحة. أعيدي التحميل، وإن تكرر الأمر فأخبري مشرفة الدعم.</div>`); }
   v.classList.toggle('enter', !!moved); if (moved) { scrollTo(0, 0); setTimeout(() => v.classList.remove('enter'), 900); animate(v); document.title = `${label(r)} | سَنَد`; } else { scrollTo(0, y); if (fk) $$('[data-act]', v).find(b => b.dataset.act === fk[0] && b.dataset.id === fk[1] && b.dataset.v === fk[2])?.focus({ preventScroll: true }); }
   if (can('observer')) $$('[data-act],[data-ch],[data-sub]', v).forEach(b => { if (barred(b.dataset.act || b.dataset.ch || b.dataset.sub)) b.remove(); });
-  V[r].ready?.(v); $$('#side a').forEach(a => a.toggleAttribute('aria-current', a.dataset.r === r)); navFor(r); $('#side').classList.remove('open'); badges();
+  V[r].ready?.(v); $$('#side a').forEach(a => a.toggleAttribute('aria-current', a.dataset.r === (ALIAS[r] || r))); navFor(ALIAS[r] || r); $('#side').classList.remove('open'); badges();
   $$('table.stack', v).forEach(t => { const hs = [...t.tHead.rows[0].cells].map(c => c.textContent.trim()); for (const tr of t.tBodies[0].rows) [...tr.cells].forEach((c, i) => { c.dataset.l = hs[i] || ''; }); });
 }
 function badges() {

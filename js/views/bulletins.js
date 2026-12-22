@@ -3,7 +3,7 @@ import { h, raw, ic, tag, btn, empty, head, formBox, confirmBox, toast, fileLink
 import { all, get, can, S, api } from '../store.js';
 import { SUBJECTS, AREAS, areaName } from '../data.js';
 import { refresh } from './home.js';
-import { media, safeUrl } from './community.js';
+import { media, safeUrl, libTabs } from './community.js';
 import { quizBar, quizOf, passed } from './quiz.js';
 const KIND = { news: ['نشرة تربوية', 'docs'], read: ['قراءة موجهة', 'board'], paper: ['ورقة إثرائية', 'file'], sheet: ['ورقة عمل أو قالب', 'edit'], media: ['فيديو أو صوت', 'play'] };
 const ui = { k: '', id: null, q: '' };
@@ -25,7 +25,7 @@ function detail(b) {
 function page() {
   const b = ui.id && get('bulletins', ui.id); if (b) return detail(b);
   const A = all('bulletins').sort((x, y) => y.created.localeCompare(x.created)), L = A.filter(x => !ui.k || (ui.k === 'new' ? !didRead(x.id) : x.kind === ui.k));
-  return h`${head('المكتبة الإثرائية', can('supervisor') ? 'نشرات وقراءات موجهة وأوراق عمل بأي صيغة. انشريها وتابعي من اطلعت عليها.' : 'نشرات وقراءات موجهة وأوراق عمل تدعم تطورك المهني.', can('supervisor') ? btn('bulNew', 'إضافة إثراء', 'plus') : '')}
+  return h`${head('المكتبة والمواقع الإثرائية', can('supervisor') ? 'نشرات وقراءات موجهة وأوراق عمل بأي صيغة. انشريها وتابعي من اطلعت عليها.' : 'نشرات وقراءات موجهة وأوراق عمل تدعم تطورك المهني.', can('supervisor') ? btn('bulNew', 'إضافة إثراء', 'plus') : '')}${libTabs('bulletins')}
   ${A.length ? h`<div class="seg wrap">${[['', 'الكل'], ...(can('teacher') ? [['new', 'لم أطلع عليها']] : []), ...Object.entries(KIND).map(([k, v]) => [k, v[0]])].map(([k, t]) => h`<button data-act="bulKind" data-id="${k}" aria-pressed="${String(ui.k === k)}">${t}</button>`)}</div>${L.length ? h`<div class="g3">${L.map(card)}</div>` : empty('docs', 'لا إثراءات هنا', 'اختاري تصنيفًا آخر.')}` : empty('docs', 'المكتبة تنتظر أول إثراء', can('supervisor') ? 'ارفعي أول ملف: PDF أو فيديو أو صوت أو صورة أو Word أو PowerPoint.' : 'تظهر هنا الإثراءات فور نشرها، ويصلك إشعار بها.')}`;
 }
 const F = (b = {}) => [{ k: 'title', label: 'العنوان', req: 1, full: 1, value: b.title }, { k: 'kind', label: 'النوع', type: 'select', options: Object.entries(KIND).map(([k, v]) => [k, v[0]]), value: b.kind }, { k: 'area', label: 'المجال', type: 'select', options: AREAS.map(a => [a.id, a.name]), value: b.area }, { k: 'subject', label: 'التخصص', type: 'select', options: SUBJECTS, value: b.subject || 'عام' }, { k: 'url', label: 'رابط، مثل يوتيوب (اختياري)', value: b.url, attr: { dir: 'ltr', inputmode: 'url' } }, { k: 'text', label: 'النص أو نبذة عنها (اختياري)', type: 'textarea', rows: 5, value: b.text }, { k: 'files', label: b.id ? 'إضافة ملفات' : 'الملفات', type: 'file', multiple: 1, hint: 'PDF، Word، PowerPoint، Excel، صور، فيديو، صوت، وأي صيغة أخرى. حتى 10 ملفات، وكل ملف حتى 50 م.ب. للفيديو الأكبر ضعي رابطه.' }];
