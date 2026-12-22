@@ -609,3 +609,7 @@ table.tbl{width:100%;border-collapse:collapse}.tbl th,.tbl td{border:1px solid v
 .pg .bkgm small{display:block;font-size:12px;color:#4f6475;font-weight:700}.pg .bkgm b{display:block;font:800 20px Cairo;color:var(--qc)}
 .pg .bkgm p{margin:2px 0 0;font-size:12.5px;line-height:1.6}
 .pg .bkg .mut2{font-weight:700;color:#0d7a60}
+.bko select{width:auto;min-width:190px}
+.bko.rk{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px 10px}
+.bko.rk select{width:100%;min-width:0}
+.bkf{display:grid;gap:3px}.bkf small{font-size:12px;color:var(--mut,#5b6b78);font-weight:700}

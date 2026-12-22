@@ -147,8 +147,8 @@ const sel = (k, L, v, attrs) => h`<select data-ch="bkOpt" data-k="${k}" ${attrs 
 function page() {
   const s = st(), L = sections(), on = L.filter(x => isOn(s, x));
   const row = x => { const o = isOn(s, x); return h`<div class="bkx${o ? ' on' : ''}${x.has ? '' : ' off'}" style="--tc:${x.c}"><label class="bkck"><input type="checkbox" data-ch="bkOn" data-id="${x.id}" ${o ? raw('checked') : ''} ${x.has ? '' : raw('disabled')}><span class="tpi">${ic(x.icon)}</span><span><b>${x.t}</b><small>${x.has ? x.sub : 'لا توجد بيانات معتمدة لهذا القسم بعد'}</small></span></label>
-    ${x.modes && x.has ? h`<div class="bko">${sel('m:' + x.id, x.modes, modeOf(s, x), o ? '' : raw('disabled'))}</div>` : ''}
-    ${x.id === 'rank' && x.has ? h`<div class="bko rk">${['src', 'unit', 'order', 'n', 'pos'].map(k => sel('rk:' + k, RK[k], s.rk[k], o ? '' : raw('disabled')))}</div>` : ''}</div>`; };
+    ${x.modes && x.has ? h`<div class="bko"><label class="bkf"><small>${x.id === 'swot' ? 'شكل العرض' : 'التفصيل'}</small>${sel('m:' + x.id, x.modes, modeOf(s, x), o ? '' : raw('disabled'))}</label></div>` : ''}
+    ${x.id === 'rank' && x.has ? h`<div class="bko rk">${[['src', 'من أي تقويم؟'], ['unit', 'ماذا نرتب؟'], ['order', 'اتجاه الترتيب'], ['n', 'العدد'], ['pos', 'مكانه في الملف']].map(([k, t]) => h`<label class="bkf"><small>${t}</small>${sel('rk:' + k, RK[k], s.rk[k], o ? '' : raw('disabled'))}</label>`)}</div>` : ''}</div>`; };
   return h`${head('تصدير الخطة', 'اختاري الأقسام وطريقة عرض كل قسم، ويطلع ملف PDF واحد مرتب بغلاف وبسملة ومقدمة وفهرس وختام، وعبارة تحفيزية أسفل كل صفحة.')}
   <section class="card bkpage"><header>${ic('layers')}<h2>أقسام الملف</h2><span class="tag">${cnt(on.length, 'قسم واحد', 'قسمان', 'أقسام', 'قسمًا')}</span></header>
     <div class="bkxs">${L.map(row)}</div></section>
