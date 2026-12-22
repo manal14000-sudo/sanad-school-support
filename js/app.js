@@ -1,10 +1,10 @@
 // تحويل المنصة إلى تطبيق على الجوال والكمبيوتر، وتفعيل تنبيهات الجهاز
 // أندرويد وكروم وإيدج: زر تثبيت بضغطة. آيفون وآيباد: خطوات «إضافة إلى الشاشة الرئيسية» لأن سفاري لا يسمح بالتثبيت الآلي.
 // التنبيهات تصل والمنصة مفتوحة أو تعمل في الخلفية، وتمر عبر عامل الخدمة لأن جوالات أندرويد لا تعرض التنبيه من الصفحة مباشرة.
-import { h, ic, toast } from './ui.js';
+import { h, raw, ic, toast } from './ui.js';
 import { all, S, onChange } from './store.js';
 
-let bip = null, reg = null;
+let bip = globalThis.__bip || null, reg = null;
 const KEY = 'sanad-app-card';
 const local = (k, v) => { try { if (v === undefined) return localStorage.getItem(k) || ''; localStorage.setItem(k, v); } catch { return ''; } };
 export const standalone = () => !!(globalThis.matchMedia?.('(display-mode: standalone)').matches || navigator.standalone === true);
@@ -23,8 +23,12 @@ export async function notifyNow(title, body, { tag = '', route = '' } = {}) {
 }
 
 export function startApp() {
-  addEventListener('beforeinstallprompt', e => { e.preventDefault(); bip = e; rerender(); });
-  addEventListener('appinstalled', () => { bip = null; toast('ثُبّت تطبيق سَنَد على جهازك'); rerender(); });
+  // الإشارة تُلتقط مبكرًا في رأس الصفحة (إيدج يرسلها قبل تحميل المنصة)، وهنا نلتقط ما يصل بعدها
+  bip = globalThis.__bip || bip;
+  addEventListener('beforeinstallprompt', e => { e.preventDefault(); bip = e; rerender(); fab(); });
+  addEventListener('sanad:bip', () => { bip = globalThis.__bip || bip; rerender(); fab(); });
+  addEventListener('appinstalled', () => { bip = null; globalThis.__bip = null; local(FAB, 'done'); toast('ثُبّت تطبيق سَنَد على جهازك'); rerender(); fab(); });
+  addEventListener('hashchange', fab); fab();
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').then(r => { reg = r; }).catch(() => {});
   navigator.serviceWorker?.addEventListener?.('message', e => { if (e.data?.route) location.hash = e.data.route; });
   // إشعارات المنصة الجديدة تظهر تنبيهًا على الجهاز إن كانت الصفحة في الخلفية
@@ -50,8 +54,36 @@ export function appCard(inPrefs = false) {
     ${inPrefs ? '' : h`<button class="icb acx" data-act="appHide" aria-label="إخفاء البطاقة">${ic('x')}</button>`}</section>`;
 }
 
+// ───── الزر الذهبي العائم «ثبّتي سَنَد تطبيقًا» أسفل يسار الشاشة ─────
+const FAB = 'sanad-fab';
+const fabHidden = () => { const v = local(FAB); return v === 'done' || (v && Date.now() - +v < 7 * 864e5); };
+export function fab() {
+  if (typeof document === 'undefined' || !document.body) return;
+  let el = document.getElementById('appfab'); const off = standalone() || fabHidden() || /^#(tv|sign)=/.test(location.hash);
+  if (off) { el?.remove(); return; }
+  if (!el) { el = document.createElement('div'); el.id = 'appfab'; el.setAttribute('role', 'group'); el.setAttribute('aria-label', 'تثبيت سَنَد'); document.body.append(el);
+    el.innerHTML = `<button class="fabb" data-act="appFab">${ic('phone').toString()}<span>ثبّتي سَنَد تطبيقًا</span></button><button class="fabx" data-act="appFabHide" aria-label="إخفاء زر التثبيت أسبوعًا" title="إخفاء أسبوعًا">${ic('x').toString()}</button>`; }
+}
+const device = () => { const u = navigator.userAgent || ''; return isIos() ? 'ios' : /android/i.test(u) ? 'android' : /edg\//i.test(u) ? 'edge' : /chrome|crios/i.test(u) ? 'chrome' : /firefox/i.test(u) ? 'firefox' : /safari/i.test(u) ? 'mac' : 'other'; };
+const STEPS = {
+  ios: ['افتحي سَنَد في متصفح <b>Safari</b>.', `اضغطي زر المشاركة ${'SHARE'} أسفل الشاشة (أو أعلاها في الآيباد).`, 'مرّري للأسفل واختاري <b>«إضافة إلى الشاشة الرئيسية»</b>.', 'اضغطي <b>«إضافة»</b>، وتظهر أيقونة سَنَد على الشاشة.'],
+  android: ['اضغطي قائمة المتصفح <b>⋮</b> أعلى الشاشة.', 'اختاري <b>«تثبيت التطبيق»</b> أو <b>«إضافة إلى الشاشة الرئيسية»</b>.', 'اضغطي <b>«تثبيت»</b>، وتظهر أيقونة سَنَد مع تطبيقاتك.'],
+  edge: ['اضغطي قائمة المتصفح <b>…</b> أعلى اليمين أو اليسار.', 'اختاري <b>«التطبيقات»</b> ثم <b>«تثبيت هذا الموقع كتطبيق»</b>.', 'اضغطي <b>«تثبيت»</b>، ويفتح سَنَد في نافذة مستقلة.', 'لتثبيته في شريط المهام: اضغطي بزر الماوس الأيمن على أيقونة سَنَد في الشريط واختاري <b>«تثبيت على شريط المهام»</b>.'],
+  chrome: ['اضغطي أيقونة التثبيت ⊕ في نهاية شريط العنوان، أو قائمة المتصفح <b>⋮</b>.', 'اختاري <b>«حفظ ومشاركة»</b> ثم <b>«تثبيت الصفحة كتطبيق»</b> (أو «تثبيت سَنَد»).', 'اضغطي <b>«تثبيت»</b>، ويفتح سَنَد في نافذة مستقلة.', 'لتثبيته في شريط المهام: اضغطي بزر الماوس الأيمن على أيقونة سَنَد في الشريط واختاري <b>«تثبيت على شريط المهام»</b>.'],
+  mac: ['في Safari على الماك: اضغطي <b>ملف</b> ثم <b>«إضافة إلى Dock»</b>.', 'اضغطي <b>«إضافة»</b>، وتظهر أيقونة سَنَد في الـ Dock.'],
+  firefox: ['متصفح Firefox لا يثبّت المواقع تطبيقات.', 'افتحي سَنَد في <b>Edge</b> أو <b>Chrome</b>، ثم اضغطي هذا الزر مرة أخرى.'],
+  other: ['افتحي سَنَد في <b>Edge</b> أو <b>Chrome</b> على الكمبيوتر والأندرويد، أو <b>Safari</b> على الآيفون والآيباد.', 'اضغطي هذا الزر مرة أخرى، أو اختاري «تثبيت التطبيق» من قائمة المتصفح.'],
+};
+async function fabSteps() {
+  const { modal } = await import('./ui.js'); const d = device(), L = STEPS[d].map(x => x.replace('SHARE', ic('share').toString()));
+  const t = { ios: 'الآيفون والآيباد', android: 'الأندرويد', edge: 'متصفح Edge', chrome: 'متصفح Chrome', mac: 'الماك', firefox: 'هذا المتصفح', other: 'هذا الجهاز' }[d];
+  const m = modal('تثبيت سَنَد تطبيقًا', h`<p class="lead">${d === 'ios' ? 'أبل لا تسمح بالتثبيت بضغطة، والطريقة سهلة:' : `خطوات التثبيت على ${t}:`}</p><ol class="fabs">${L.map(x => h`<li>${raw(x)}</li>`)}</ol><p class="mut sm">بعدها تفتحين سَنَد من أيقونته مثل أي تطبيق، ويختفي هذا الزر.</p><div class="acts"><button class="btn" data-x>تم</button></div>`);
+  return m;
+}
 export const acts = {
-  appInstall: async () => { if (!bip) return toast('افتحي قائمة المتصفح واختاري «تثبيت التطبيق»'); const e = bip; bip = null; await e.prompt(); const c = await e.userChoice.catch(() => ({})); if (c.outcome !== 'accepted') bip = e; rerender(); },
+  appFab: async () => { if (bip) return acts.appInstall(); await fabSteps(); },
+  appFabHide: () => { local(FAB, String(Date.now())); fab(); toast('أخفيت زر التثبيت أسبوعًا. تجدينه أيضًا في «تفضيلاتي».'); },
+  appInstall: async () => { if (!bip) return fabSteps(); const e = bip; bip = null; globalThis.__bip = null; await e.prompt(); const c = await e.userChoice.catch(() => ({})); if (c.outcome !== 'accepted') bip = e; rerender(); },
   appNotify: async () => { const r = await askNotify(); if (r === 'granted') { toast('فُعّلت التنبيهات على هذا الجهاز', 'ok'); notifyNow('سَنَد', 'هكذا تصلك التنبيهات من المنصة', { tag: 'test' }); } else if (r === 'denied') toast('رفض المتصفح التنبيهات. يمكن السماح بها من إعداداته.', 'bad'); else if (r === 'unsupported') toast(isIos() ? 'ثبّتي المنصة على الشاشة الرئيسية أولًا، ثم فعّلي التنبيهات من الأيقونة.' : 'هذا المتصفح لا يدعم التنبيهات', 'bad'); rerender(); },
   appHide: () => { local(KEY, 'x'); toast('أُخفيت البطاقة. تجدين التثبيت والتنبيهات في «تفضيلاتي».'); rerender(); }
 };
