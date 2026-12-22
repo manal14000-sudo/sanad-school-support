@@ -151,20 +151,26 @@ export function parsePaste(t) { // لصق من Excel: مؤشر ثم درجة (ب
 // ───── إنشاء PDF ─────
 const signs = list => h`<div class="sg blk">${list.map(([a, b]) => h`<div><b>${a}</b>${b || raw('&nbsp;')}<br><small>التوقيع: ........................</small></div>`)}</div>`;
 export const SIGN = () => signs([['مشرفة الدعم المدرسي', school().supervisor || 'أ. منال محمود النمري'], ['الختم', ''], ['مديرة المدرسة', school().principal]]);
-async function layout({ title, sub, parts, portrait }) {
+async function layout({ title, sub, parts, portrait, book }) {
   const box = $('#paper'); box.innerHTML = ''; await Promise.all(['800 20px Cairo', '700 16px Cairo', '400 16px Tajawal', '500 16px Tajawal', '700 16px Tajawal'].map(f => document.fonts.load(f, 'سند a1')));
-  const H = portrait ? 1123 : 794; let pc;
-  const page = () => { const p = document.createElement('div'); p.className = 'pg' + (portrait ? ' port' : ''); put(p, h`<div class="ph"><div><b>${title}</b><small>${sub || ''}</small></div><div class="br">${logoOn() ? h`${LOGO}<div><b>سَنَد | للدعم المدرسي</b><small>${school().name || ''}</small></div>` : h`<div><b>${school().name || ''}</b></div>`}</div></div><div class="pc"></div><div class="pf"><span>© أ. منال محمود النمري</span><span>${fmt(new Date())}</span><span class="pn"></span></div>`); box.append(p); pc = $('.pc', p); };
-  const over = () => pc.offsetTop + pc.offsetHeight > H - 50; page();
+  const H = portrait ? 1123 : 794; let pc, nq = 0; const secs = [], full = html => { const p = document.createElement('div'); p.className = 'pg bk' + (portrait ? ' port' : ''); put(p, html); box.append(p); return p; };
+  // وضع الكتاب: غلاف وافتتاح ومقدمة وفهرس قبل المحتوى، وعبارة تحفيزية أسفل كل صفحة
+  if (book) { (book.front || []).forEach(full); if (book.toc) book.tocEl = full(h`<div class="bktoc"><h2>الفهرس</h2><ol></ol></div>`); }
+  const page = () => { const p = document.createElement('div'); p.className = 'pg' + (portrait ? ' port' : ''); put(p, h`<div class="ph"><div><b>${title}</b><small>${sub || ''}</small></div><div class="br">${logoOn() ? h`${LOGO}<div><b>سَنَد | للدعم المدرسي</b><small>${school().name || ''}</small></div>` : h`<div><b>${school().name || ''}</b></div>`}</div></div><div class="pc"></div><div class="pf"><span>© أ. منال محمود النمري</span><span>${fmt(new Date())}</span><span class="pn"></span></div>`); box.append(p); pc = $('.pc', p); if (book?.quotes?.length) { const q = document.createElement('div'); q.className = 'pq'; q.textContent = book.quotes[nq++ % book.quotes.length]; $('.pf', p).before(q); } };
+  const over = () => pc.offsetTop + pc.offsetHeight > H - (book?.quotes ? 86 : 50); page();
   for (const x of parts) {
     if (x?.br) { if (pc.children.length) page(); continue; } // بداية صفحة جديدة
+    if (x?.sec) { if (pc.children.length) page(); secs.push([x.sec, box.children.length]); continue; } // بداية قسم في الكتاب
     if (x.rows) {
       let tb; const tbl = () => { const t = document.createElement('table'); t.className = 'blk'; put(t, h`<colgroup>${x.w.map(w => h`<col style="width:${w}%">`)}</colgroup><thead><tr>${x.head.map(c => h`<th>${c}</th>`)}</tr></thead><tbody></tbody>`); pc.append(t); tb = t.tBodies[0]; return t; };
       let t = tbl(); if (over()) { t.remove(); page(); t = tbl(); }
       for (const r of x.rows) { const tr = document.createElement('tr'); put(tr, r.map(c => h`<td>${c}</td>`)); tb.append(tr); if (over() && tb.rows.length > 1) { tr.remove(); page(); tbl(); tb.append(tr); } else if (over()) { const pt = tb.closest('table'); tr.remove(); pt.remove(); page(); tbl(); tb.append(tr); } }
     } else { const d = document.createElement('div'); d.className = 'blk'; put(d, x); pc.append(d); if (over() && pc.children.length > 1) { const last = pc.children[pc.children.length - 2], carry = last.querySelector?.(':scope>h3') && !last.querySelector('table') ? last : null; d.remove(); carry?.remove(); page(); if (carry) pc.append(carry); pc.append(d); } }
   }
-  const P = $$('.pn', box); P.forEach((e, i) => { e.textContent = `صفحة ${i + 1} من ${P.length}`; }); return box;
+  if (book) (book.back || []).forEach(full);
+  const all = [...box.children], P = $$('.pn', box); P.forEach((e, i) => { e.textContent = book ? `صفحة ${all.indexOf(e.closest('.pg')) + 1} من ${all.length}` : `صفحة ${i + 1} من ${P.length}`; });
+  if (book?.tocEl) put($('ol', book.tocEl), h`${secs.map(([t, n], i) => h`<li><span class="n">${String(i + 1).padStart(2, '0')}</span><b>${t}</b><i></i><span class="p">${n}</span></li>`)}`);
+  return box;
 }
 async function render(box, name, portrait) {
   const [h2c, js] = await Promise.all([lib(CDN + 'html2canvas-pro@1.5.8/dist/html2canvas-pro.min.js', 'html2canvas'), lib(CDN + 'jspdf@2.5.2/dist/jspdf.umd.min.js', 'jspdf')]);
@@ -188,6 +194,8 @@ export const setLogo = on => { try { localStorage.setItem('sanad-logo', on ? '1'
 // صيغة التصدير المطلوبة للمرة القادمة: pdf أو word أو image، يحددها زر التصدير ثم تعود pdf
 let want = 'pdf'; export const exportAs = f => { want = ['word', 'image'].includes(f) ? f : 'pdf'; };
 const fname = (n, ext) => n.replace(/[^\p{L}\p{N} ._-]/gu, ' ').replace(/\s+/g, ' ').trim() + ext;
+/** كتاب PDF موحد: spec.book = { front, back, quotes, toc } */
+export async function exportBook(spec) { const b = await layout(spec); await render(b, spec.name || spec.title, spec.portrait); }
 export async function exportPdf(spec) { const f = want; want = 'pdf'; if (f === 'word') return exportWord(spec); if (f === 'image') return exportImage(spec); const b = await layout(spec); await render(b, spec.name || spec.title, spec.portrait); }
 /** الملف نفسه صورة PNG: صفحات التقرير متتابعة في صورة واحدة */
 export async function exportImage(spec) {
