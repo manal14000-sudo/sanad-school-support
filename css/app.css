@@ -414,7 +414,7 @@ table.tbl{width:100%;border-collapse:collapse}.tbl th,.tbl td{border:1px solid v
 /* وسام الرخصة المهنية */
 .cvmed{display:inline-flex;flex-direction:column;align-items:center;gap:2px;flex:none;line-height:1.1;text-align:center}.cvmed svg{width:58px;height:76px;filter:drop-shadow(0 4px 8px rgba(0,0,0,.18))}.cvmed small{font-weight:800;font-size:15px}.cvmed em{font-style:normal;font-size:11px;color:var(--mut)}
 .cvmed.s small{color:#8a96a3}.cvmed.g small{color:#c9a24a}.cvmed.d small{color:#3fa9d1}
-.cvh .cvmed{margin-inline-start:auto}
+.cvh{position:relative}.cvh .cvmed{position:absolute;top:16px;inset-inline-end:22px}.cvh .cvmed svg{width:66px;height:86px}.cvh .cvmed small{font-size:17px}
 .cvmed.sm{position:absolute;top:10px;inset-inline-end:10px}.cvmed.sm svg{width:34px;height:44px}.cvmed.sm small{font-size:11.5px}.cvmed.sm em{display:none}.cvcard{position:relative}
 .cvmed.ig{position:absolute;top:20px;inset-inline-end:22px;z-index:2}.cvmed.ig svg{width:74px;height:96px}.cvmed.ig small{font-size:19px}.cvmed.ig em{color:rgba(255,255,255,.8);font-size:12px}.cvmed.ig.s small{color:#e6ebf0}.cvmed.ig.g small{color:#f3d98e}.cvmed.ig.d small{color:#a9ecff}
 .cvsti{display:grid;place-items:center;width:40px;height:40px;margin-bottom:2px}.cvsti .ic{width:28px;height:28px;fill:none;stroke:#0d7a60;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}.cvstat .warn .cvsti .ic{stroke:#c47a1e}.cvstat .gold .cvsti .ic{stroke:#c9a24a}
