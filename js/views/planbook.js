@@ -189,7 +189,7 @@ export function sections() {
     { id: 'gaps', t: 'مناقشة الفجوات', icon: 'search', c: '#8a3b8f', sub: 'متى يكون التقدير الذاتي أعلى من الأثر في الطالبات، وكيف نعالجه، مع فجوات مدرستنا من البيانات', has: P.some(p => p.self != null) },
     { id: 'swot', t: 'تحليل سوات', icon: 'grid', c: '#b2434b', sub: pk ? `العبارات التي اخترتِها فقط (${pk} من ${sw.length})` : `كل العبارات (${sw.length})، لأنك ما اخترتِ عبارات بعد`, has: sw.length > 0, modes: [['ig', 'إنفوجرافيك'], ['tbl', 'جدول مكتوب']] },
     { id: 'prio', t: 'أولويات التحسين', icon: 'target', c: '#d0612a', sub: 'المؤشرات المختارة في شاشة العرض ونسبها', has: P.some(p => p.main != null && p.main < 90), modes: [['b', 'صفحة الأولويات بنسبها'], ['f', 'مع صفحة لكل أولوية']] },
-    ...plansOf().map(p => ({ id: 'p:' + p.id, t: PLAN[p.type] || 'خطة', icon: { improve: 'trend', support: 'support', operational: 'gear' }[p.type] || 'plan', c: '#0c3b43', sub: `${p.title}، ${cnt(p.items.length, 'إجراء واحد', 'إجراءان', 'إجراءات', 'إجراءً')}`, has: true, p }))]; }
+    ...plansOf().map(p => ({ id: 'p:' + p.id, t: PLAN[p.type] || 'خطة', icon: { improve: 'trend', support: 'support', operational: 'gear' }[p.type] || 'plan', c: '#0d7a60', sub: `${p.title}، ${cnt(p.items.length, 'إجراء واحد', 'إجراءان', 'إجراءات', 'إجراءً')}`, has: true, p }))]; }
 
 // اختيارات المشرفة تُحفظ في المتصفح
 const BK = 'sanad-book', DEF = { on: { vision: 1, vm: 1, gaps: 1, rank: 1, external: 1, self: 1, nafs: 1, swot: 1, prio: 1 }, m: {}, rk: { src: 'external', unit: 'ind', order: 'both', n: '5', pos: 'start' }, or: 'l', title: 'الخطة المدرسية' };
