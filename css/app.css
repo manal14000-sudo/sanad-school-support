@@ -521,3 +521,91 @@ table.tbl{width:100%;border-collapse:collapse}.tbl th,.tbl td{border:1px solid v
 .tpc{display:grid;gap:10px;align-content:start;padding:14px;border-radius:16px;background:var(--card);border:1px solid var(--line);border-top:4px solid var(--tc)}.tpc header{display:flex;align-items:center;gap:10px}.tpc header b{display:block}.tpc header small{color:var(--mut)}
 .tpi{flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:12px;background:color-mix(in srgb,var(--tc) 16%,transparent);color:var(--tc)}.tpi .ic{width:22px;height:22px}
 .tpa{display:flex;gap:8px;flex-wrap:wrap}.tpinfo .tpa{margin-inline-start:56px}
+/* أولويات التحسين: سابقًا وحاليًا والهدف 100% */
+.scr .g1{background:var(--q1)!important}.scr .g2{background:var(--q2)!important}.scr .g3{background:var(--q3)!important}.scr .g4{background:var(--q4)!important}
+.lgd i.k0{background:color-mix(in srgb,var(--sm) 55%,transparent)}.lgd i.k5{background:linear-gradient(90deg,var(--q1),var(--q2),var(--q3),var(--q4))}
+.scr .pgw{gap:1.2em}
+.scr .pgc{flex:1;min-height:0;display:grid;grid-template-columns:3em minmax(0,1fr);gap:.6em;position:relative}
+.scr .pgc .ax{position:relative;margin-bottom:6.6em;font-size:1.1em;color:var(--sm)}
+.scr .pgc .ax span{position:absolute;inset-inline-end:0;transform:translateY(50%)}
+.scr .pgc .pl{position:relative;display:flex;justify-content:space-around;gap:1.2em;border-bottom:.15em solid var(--sl);padding-bottom:0;margin-bottom:6.6em;background:repeating-linear-gradient(to top,var(--sl) 0 .08em,transparent .08em 25%)}
+.scr .pgc .pl>s{position:absolute;inset-inline:0;border-top:.22em dashed var(--si);text-decoration:none;opacity:.7}
+.scr .pgc .g{flex:1;max-width:12em;display:flex;flex-direction:column;position:relative}
+.scr .pgc .cs{flex:1;display:flex;align-items:flex-end;justify-content:center;gap:.5em}
+.scr .pgc .cs span{position:relative;width:38%;border-radius:.6em .6em 0 0;min-height:.2em}
+.scr .pgc .cs .c0{background:color-mix(in srgb,var(--sm) 45%,transparent)}
+.scr .pgc .cs b{position:absolute;bottom:100%;inset-inline:-.6em;text-align:center;font:800 1.25em Cairo;padding-bottom:.15em;white-space:nowrap}
+.scr .pgc .cs .c1 b{font-size:1.5em}
+.scr .pgc .g>small{position:absolute;top:calc(100% + .5em);inset-inline:-.4em;display:flex;gap:.4em;align-items:flex-start;font-size:1.05em;line-height:1.35;color:var(--si);height:5.6em;overflow:hidden}
+.scr .pgc .g>small i{flex:none;display:grid;place-items:center;width:1.7em;height:1.7em;border-radius:50%;background:var(--dc);color:#fff;font:800 .9em Cairo;font-style:normal}
+.scr .pr1 .pg2{display:grid;gap:.6em;width:min(100%,34em);font-size:1.25em}
+.scr .pr1 .pg2>div{display:grid;grid-template-columns:4.2em minmax(0,1fr) 4.2em;align-items:center;gap:.7em}
+.scr .pr1 .pg2 span{color:var(--sm);font-weight:700}
+.scr .pr1 .pg2 i{position:relative;height:1em;border-radius:1em;background:var(--sl);overflow:hidden}
+.scr .pr1 .pg2 u{position:absolute;inset-block:0;right:0;border-radius:1em;background:color-mix(in srgb,var(--sm) 60%,transparent)}
+.scr .pr1 .pg2 b{font:800 1.2em Cairo}
+.prnow{display:grid;gap:8px;margin-bottom:14px;padding:12px;border-radius:14px;background:color-mix(in srgb,var(--em,#0d7a60) 6%,transparent)}
+.prnow h3{display:flex;align-items:center;gap:6px;margin:0}
+.prnow .it{display:flex;align-items:center;gap:12px;border-inline-start:4px solid var(--dc)}
+.prnow .it>span{flex:1;min-width:0}
+.pn2{display:flex;align-items:center;gap:6px;font-weight:700}
+.pn2 input{width:84px;text-align:center;font:700 16px Cairo}
+/* صفحة تصدير الخطة */
+.bkxs{display:grid;gap:10px}
+.bkx{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;padding:12px 14px;border-radius:14px;border:1px solid var(--line);border-inline-start:5px solid var(--tc);background:var(--card)}
+.bkx.on{background:color-mix(in srgb,var(--tc) 7%,var(--card))}
+.bkx.off{opacity:.55}
+.bkck{flex:1 1 280px;display:flex;align-items:center;gap:12px;cursor:pointer}
+.bkck input{width:20px;height:20px;accent-color:var(--tc)}
+.bkck small{display:block;color:var(--mut,#5b6b78);font-size:13px}
+.bko{display:flex;flex-wrap:wrap;gap:8px}
+.bko select{max-width:100%}
+.bko.rk{flex-basis:100%;padding-inline-start:32px}
+/* صفحات الكتاب المصوّرة */
+.pg .bkfig{display:flex;justify-content:center;align-items:flex-start}
+.pg .bkpv{container-type:inline-size;border-radius:14px;overflow:hidden;box-shadow:0 0 0 1px #d6e3df}
+.pg .bkpv>.scr{font-size:1cqw}
+.pg .bkig{overflow:hidden;border-radius:12px;direction:ltr}
+.pg .bkig>div{transform-origin:top left}.pg .bkig .igs{direction:rtl}
+.pg .bkkp{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin:4px 0 12px}
+.pg .bkkp>div{background:#f2f7f5;border-radius:12px;padding:10px;text-align:center;border-top:3px solid #0d7a60}
+.pg .bkkp b{display:block;font:800 22px Cairo;color:#0c3b43}.pg .bkkp span{font-size:13px;color:#4f6475}
+.pg .bkrk h3{display:flex;align-items:center;gap:8px;font:800 17px Cairo;margin:6px 0 8px;color:#0c3b43}
+.pg .bkrk.lo h3 .ic{color:#c4660c}.pg .bkrk.hi h3 .ic{color:#12875a}
+.pg .bkrk .rl{display:grid;gap:6px;margin-bottom:8px}
+.pg .bkrk .r{display:grid;grid-template-columns:30px minmax(0,1fr) 26% 64px 72px;align-items:center;gap:10px;padding:6px 10px;border-radius:10px;background:color-mix(in srgb,var(--dc) 8%,#fff);border-inline-start:4px solid var(--dc)}
+.pg .bkrk .n{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--dc);color:#fff;font:800 13px Cairo}
+.pg .bkrk .t{font-size:13.5px;line-height:1.45}.pg .bkrk .t small{display:block;color:#5b6b78;font-size:11.5px}
+.pg .bkrk .br{position:relative;height:10px;border-radius:10px;background:#e3ece9}
+.pg .bkrk .br i{position:absolute;inset-block:0;right:0;border-radius:10px;background:var(--dc)}
+.pg .bkrk .br s{position:absolute;top:-4px;bottom:-4px;width:2px;background:#b97f16;text-decoration:none}
+.pg .bkrk .r>b{font:800 16px Cairo;text-align:center;color:#0c3b43}
+.pg .bkrk em{font-style:normal;font-size:12px;font-weight:700;text-align:center;border-radius:20px;padding:2px 6px;background:#eef2f4}
+.pg .bkrk em.l4{background:#d9f2e6;color:#12875a}.pg .bkrk em.l3{background:#dde9f7;color:#2f6fb0}.pg .bkrk em.l2{background:#fbe7d3;color:#c4660c}.pg .bkrk em.l1{background:#f8dcdb;color:#c8342f}
+/* ثقافة تحليل سوات في الكتاب */
+.pg .bkg h3{display:flex;align-items:center;gap:8px;font:800 18px Cairo;color:#0c3b43;margin:4px 0 6px}
+.pg .bkg h3 .ic{color:#c9a24a}
+.pg .bkg p{margin:0 0 6px;font-size:14.5px;line-height:1.8}
+.pg .bkg .rule{background:#f2f7f5;border-radius:12px;padding:10px 14px;border-inline-start:4px solid #0d7a60}
+.pg .bkg.warn{background:#fff6ea;border-radius:14px;padding:10px 16px;border:1px solid #f2d3a8}
+.pg .bkg.warn h3 .ic{color:#c4660c}
+.pg .bkgq{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:6px 0 10px}
+.pg.port .bkgq{grid-template-columns:repeat(2,1fr)}
+.pg .bkgq>div{border-radius:14px;padding:10px 12px;background:color-mix(in srgb,var(--qc) 7%,#fff);border-top:4px solid var(--qc)}
+.pg .bkgq header{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.pg .bkgq header>span{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:var(--qc);color:#fff}
+.pg .bkgq header b{display:block;font:800 16px Cairo;color:var(--qc)}.pg .bkgq header small{font-size:11.5px;color:#4f6475}
+.pg .bkgq p{margin:0 0 5px;font-size:13px;line-height:1.65}.pg .bkgq .ex{color:#4f6475}.pg .bkgq .ex b{color:#11293f}
+.pg .bkgx{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:8px 0 10px}
+.pg.port .bkgx{grid-template-columns:repeat(2,1fr)}
+.pg .bkgx>div{border-radius:14px;padding:10px 12px;background:#fff;border:1px solid #e3ece9;display:grid;gap:4px;align-content:start}
+.pg .bkgx .i{display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:#0c3b43;color:#f5d27a}
+.pg .bkgx b{font:800 14px Cairo;color:#0c3b43}
+.pg .bkgx p{margin:0;font-size:12.5px;line-height:1.6}
+.pg .bkgx .no{color:#c4660c}.pg .bkgx .yes{color:#12875a;font-weight:700}
+.pg .bkgm{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:6px 0 8px}
+.pg.port .bkgm{grid-template-columns:repeat(2,1fr)}
+.pg .bkgm>div{border-radius:14px;padding:10px 12px;background:color-mix(in srgb,var(--qc) 8%,#fff);border-inline-start:4px solid var(--qc)}
+.pg .bkgm small{display:block;font-size:12px;color:#4f6475;font-weight:700}.pg .bkgm b{display:block;font:800 20px Cairo;color:var(--qc)}
+.pg .bkgm p{margin:2px 0 0;font-size:12.5px;line-height:1.6}
+.pg .bkg .mut2{font-weight:700;color:#0d7a60}

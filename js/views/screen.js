@@ -61,11 +61,20 @@ const prioSaved = () => { try { const v = JSON.parse(localStorage.getItem(PK) ||
 export const prioSel = () => { const P = prios(), v = prioSaved(); return v ? P.filter(p => v.includes(p.key)) : P.slice(0, 5); };
 const prioSave = keys => { try { localStorage.setItem(PK, JSON.stringify(keys)); } catch { /* المتصفح يمنع الحفظ */ } };
 const prLevel = v => levelOf(v);
-function prioSlides(L) {
+// التقدم في كل أولوية: «سابقًا» درجة التقرير، و«حاليًا» آخر تحديث من المدرسة (جدول تحديث المؤشرات نفسه)، والهدف 100%
+const prRep = p => latest(p.ext != null ? 'external' : 'self');
+export const prNow = p => { const r = prRep(p), t = r && get('tracks', trackId(r.id, { code: p.key })); return r2(t?.now ?? p.main); };
+const tone = v => v >= 90 ? 'g4' : v >= 75 ? 'g3' : v >= 50 ? 'g2' : 'g1';
+const prLeg = () => h`<div class="lgd"><span><i class="k0"></i>سابقًا: درجة التقويم</span><span><i class="k5"></i>حاليًا: أين وصلنا</span><span><i class="k3"></i>الهدف 100%</span></div>`;
+function progSlides(L) {
+  const done = L.filter(p => prNow(p) >= 100).length;
+  return chunk(L, 6).map((C, j, A) => ({ sec: 'أولويات التحسين', ic: 'target', t: 'أين وصلنا في أولوياتنا؟' + (A.length > 1 ? ` (${j + 1} من ${A.length})` : ''), sub: done ? `${cnt(done, 'أولوية واحدة اكتملت', 'أولويتان اكتملتا', 'أولويات اكتملت', 'أولوية اكتملت')} من ${L.length}` : `${L.length} أولويات، والهدف 100% في كل واحدة`,
+    b: h`<div class="pn fl pgw"><div class="row2"><p class="big">${ic('target')} الهدف <b class="ltr">100%</b> في كل أولوية، فنعرف كل يوم ما بقي علينا</p>${prLeg()}</div><div class="pgc"><div class="ax">${[100, 75, 50, 25, 0].map(v => h`<span style="bottom:${v}%">${v}</span>`)}</div><div class="pl"><s style="bottom:100%"></s>${C.map((p, i) => { const n = prNow(p); return h`<div class="g" style="--dc:${areaColor(p.area)}"><div class="cs"><span class="c0" style="height:${p.main}%"><b class="ltr">${p.main}%</b></span><span class="c1 ${tone(n)}" style="height:${Math.max(n, 1)}%"><b class="ltr">${n}%</b></span></div><small><i>${j * 6 + i + 1}</i><span>${p.text}</span></small></div>`; })}</div></div></div>` })); }
+function prioSlides(L, o = 0) {
   if (!L.length) return [];
-  const O = [{ sec: 'أولويات التحسين', ic: 'target', t: 'أولوياتنا', sub: `${cnt(L.length, 'أولوية واحدة', 'أولويتان', 'أولويات', 'أولوية')}، الأدنى درجة أولًا`, b: h`<div class="pn fl"><p class="big">${ic('target')} نركز على هذه المؤشرات حتى تبلغ مستوى التميز <b class="ltr">90%</b></p><div class="prl">${L.map((p, i) => h`<div style="--dc:${areaColor(p.area)}"><span class="n">${i + 1}</span><span class="t">${p.text}<small>${areaName(p.area)}</small></span><span class="br"><i style="width:${p.main}%"></i><s style="right:90%"></s></span><b class="ltr">${p.main}%</b></div>`)}</div></div>` }];
+  const O = [{ sec: 'أولويات التحسين', ic: 'target', t: 'أولوياتنا', sub: `${cnt(L.length, 'أولوية واحدة', 'أولويتان', 'أولويات', 'أولوية')}، الأدنى درجة أولًا`, b: h`<div class="pn fl"><p class="big">${ic('target')} نركز على هذه المؤشرات حتى تبلغ مستوى التميز <b class="ltr">90%</b></p><div class="prl">${L.map((p, i) => h`<div style="--dc:${areaColor(p.area)}"><span class="n">${o + i + 1}</span><span class="t">${p.text}<small>${areaName(p.area)}</small></span><span class="br"><i style="width:${p.main}%"></i><s style="right:90%"></s></span><b class="ltr">${p.main}%</b></div>`)}</div></div>` }];
   L.forEach((p, i) => { const l = prLevel(p.main), gap = +(90 - p.main).toFixed(2);
-    O.push({ sec: 'أولويات التحسين', ic: 'target', t: `الأولوية ${i + 1} من ${L.length}`, sub: areaName(p.area), b: h`<div class="pr1" style="--dc:${areaColor(p.area)}"><div class="rw big2">${donut(p.main, p.main, false)}<b class="ltr">${p.main}%</b></div><div class="tx"><span class="ar">${ic(AREAS.find(a => a.id === p.area)?.icon || 'layers')}${areaName(p.area)}</span><h3>${p.text}</h3>${l ? h`<span class="lv ${l.cls}">${ic(l.icon)}${l.name}</span>` : ''}<p class="gap">${ic('trend')} تحتاج <b class="ltr">${gap}</b> نقطة لتبلغ التميز</p>${p.ext != null && p.self != null ? h`<p class="mut2">الخارجي <b class="ltr">${p.ext}%</b> · الذاتي <b class="ltr">${p.self}%</b></p>` : ''}</div></div>` }); });
+    O.push({ sec: 'أولويات التحسين', ic: 'target', t: `الأولوية ${i + 1} من ${L.length}`, sub: areaName(p.area), b: h`<div class="pr1" style="--dc:${areaColor(p.area)}"><div class="rw big2">${donut(p.main, p.main, false)}<b class="ltr">${p.main}%</b></div><div class="tx"><span class="ar">${ic(AREAS.find(a => a.id === p.area)?.icon || 'layers')}${areaName(p.area)}</span><h3>${p.text}</h3>${l ? h`<span class="lv ${l.cls}">${ic(l.icon)}${l.name}</span>` : ''}${(() => { const n = prNow(p); return h`<div class="pg2"><div><span>سابقًا</span><i><u style="width:${p.main}%"></u></i><b class="ltr">${p.main}%</b></div><div><span>حاليًا</span><i><u class="${tone(n)}" style="width:${Math.max(n, 1)}%"></u></i><b class="ltr">${n}%</b></div></div><p class="gap">${ic(n >= 100 ? 'check' : 'trend')} ${n >= 100 ? 'اكتملت هذه الأولوية' : h`باقي <b class="ltr">${r2(100 - n)}%</b> لنبلغ الهدف`}</p>`; })()}${p.ext != null && p.self != null ? h`<p class="mut2">الخارجي <b class="ltr">${p.ext}%</b> · الذاتي <b class="ltr">${p.self}%</b></p>` : ''}</div></div>` }); });
   return O;
 }
 // ───── تحليل سوات كاملًا: كل قسم شرائح، والعبارات ملونة بمجالها ─────
@@ -78,8 +87,19 @@ function swotSlides() {
 // كل ما في المدرسة بالتتابع: الخارجي ثم الذاتي ثم الأولويات ثم سوات
 function allSlides() {
   const O = []; for (const k of ['external', 'self']) { const r = latest(k); if (!r) continue; const m = mine(r); deck(m).forEach(s => O.push({ sec: SRC[k][0], ic: SRC[k][1], t: s.t, sub: [s.gr && gradeName(s.gr), r.cycle].filter(Boolean).join('، '), b: s.b })); }
-  O.push(...prioSlides(prioSel()), ...swotSlides()); return O;
+  O.push(...progSlides(prioSel()), ...prioSlides(prioSel()), ...swotSlides()); return O;
 }
+
+// ───── للكتاب (تصدير الخطة): شرائح جاهزة تُرسم صفحات في الملف ─────
+const BRIEF = ['نظرة عامة', 'المجالات بالأعمدة', 'المواد بالأعمدة', 'أين وصلنا؟'];
+export const bookHas = k => !!latest(k);
+export function bookSlides(k, full) {
+  const r = latest(k); if (!r) return []; const O = deck(mine(r));
+  return (full ? O : O.filter(s => BRIEF.includes(s.t))).map(s => ({ sec: SRC[k][0], ic: SRC[k][1], t: s.t, sub: [s.gr && gradeName(s.gr), r.cycle].filter(Boolean).join('، '), b: s.b }));
+}
+export function bookPrios(full) { const L = prioSel(); if (!L.length) return [];
+  const O = prioSlides(L), head = chunk(L, 8).map((C, j, A) => ({ ...O[0], t: 'أولوياتنا' + (A.length > 1 ? ` (${j + 1} من ${A.length})` : ''), b: prioSlides(C, j * 8)[0].b }));
+  return [...progSlides(L), ...head, ...(full ? O.slice(1) : [])]; }
 
 // ───── العرض الكامل ─────
 let P = null; // المشغّل المفتوح
@@ -141,19 +161,21 @@ function page() {
 const allBtn = () => h`<button class="btn gold" data-act="scAll" title="يعرض الخارجي والذاتي والأولويات وسوات تلقائيًا بلا توقف">${ic('tv')}عرض الجميع</button>`;
 const prioCard = () => { const P = prios(); return h`<button class="card hov" data-act="scPrio" aria-pressed="${String(ui.src === 'prio')}" ${P.length ? '' : raw('disabled')}><span class="ib">${ic('target')}</span><span><b>أولويات التحسين</b><small>${P.length ? 'مؤشرات دون التميز تُعرض شرائح بنسبها' : 'لا توجد أولويات بعد'}</small></span>${P.length ? h`<strong class="ltr">${prioSel().length}</strong>` : ''}</button>`; };
 function prioPage(A) {
-  const P = prios(), S_ = new Set(prioSel().map(p => p.key)), O = prioSlides(prioSel());
+  const P = prios(), S_ = new Set(prioSel().map(p => p.key)), O = [0, ...progSlides(prioSel())];
   return h`${head('شاشة العرض', 'اختاري التقويم، ثم اعرضي رسومه البيانية على شاشة الإدارة أو الساحة.', allBtn())}
   <div class="srcs">${A.map(k => { const q = latest(k), z = q && mine(q); return h`<button class="card hov" data-act="scSrc" data-id="${k}" aria-pressed="false" ${q ? '' : raw('disabled')}><span class="ib">${ic(SRC[k][1])}</span><span><b>${SRC[k][0]}</b><small>${q ? SRC[k][2] : 'لا يوجد تقرير معتمد'}</small></span>${q ? h`<strong class="ltr">${z.N ? z.rows.length : z.now + '%'}</strong>` : ''}</button>`; })}${prioCard()}</div>
-  <section class="card scgo"><div class="prev" aria-hidden="true">${O[1] ? h`<div class="scr in-page"><header>${LOGO}<div><h1>أولويات التحسين</h1></div><h2>${O[1].t}</h2></header><main>${O[1].b}</main></div>` : ''}</div><div class="list"><h2>أولويات التحسين</h2><p class="mut">كل أولوية شريحة بنسبتها والفجوة عن التميز، وتتقلب الشرائح لحالها. اختاري ما يُعرض منها.</p><div class="acts">${btn('scPrioPlay', 'عرض على هذه الشاشة', 'tv', { cls: 'gold' })}</div></div></section>
+  <section class="card scgo"><div class="prev" aria-hidden="true">${O[1] ? h`<div class="scr in-page"><header>${LOGO}<div><h1>أولويات التحسين</h1></div><h2>${O[1].t}</h2></header><main>${O[1].b}</main></div>` : ''}</div><div class="list"><h2>أولويات التحسين</h2><p class="mut">لكل أولوية عمودان: «سابقًا» درجة التقويم، و«حاليًا» أين وصلتِ، والهدف 100%. وبعدها شريحة لكل أولوية، وتتقلب الشرائح لحالها.</p><div class="acts">${btn('scPrioPlay', 'عرض على هذه الشاشة', 'tv', { cls: 'gold' })}</div></div></section>
   <section class="card"><header>${ic('target')}<h2>اختيار الأولويات للعرض</h2><span class="tag">${S_.size} من ${P.length}</span><span class="sp row">${btn('scPrioAll', 'الكل', 'check', { cls: 'ghost mini' })}${btn('scPrioTop', 'أدنى 5', 'trend', { cls: 'ghost mini' })}</span></header>
+  ${editor() && S_.size ? h`<div class="prnow"><h3>${ic('trend')} أين وصلنا الآن؟</h3><p class="mut sm">اكتبي نسبة إنجازك الحالية في كل أولوية، من 0 إلى 100. «سابقًا» يبقى درجة التقرير كما هي.</p>${prioSel().map(p => h`<div class="it" style="--dc:${areaColor(p.area)}"><span><b>${p.text}</b><small class="mut">سابقًا ${pc(p.main)}</small></span><label class="pn2"><span>حاليًا</span><input type="number" min="0" max="100" step="any" inputmode="decimal" value="${prNow(p)}" data-ch="scPrioNow" data-id="${p.key}" aria-label="النسبة الحالية: ${p.text}"><span>%</span></label></div>`)}</div>` : ''}
   <div class="list prpk">${P.map(p => h`<label class="it" style="--dc:${areaColor(p.area)}"><input type="checkbox" data-ch="scPrioPick" data-id="${p.key}" ${S_.has(p.key) ? raw('checked') : ''}><span><b>${p.text}</b><small class="mut">${areaName(p.area)}</small></span><b class="ltr">${pc(p.main)}</b></label>`)}</div></section>`;
 }
 export const views = { screen: { html: page } };
 export const acts = {
   scPrio: () => { ui.src = 'prio'; refresh(); },
+  scPrioNow: async e => { const p = prios().find(x => x.key === e.dataset.id), r = p && prRep(p), v = +e.value; if (!r) return; if (!(e.value !== '' && v >= 0 && v <= 100)) { e.value = prNow(p); return toast('النسبة من 0 إلى 100'); } await save(r, p.key, { now: v, state: v >= 100 ? 'done' : 'work' }); toast('حُفظت النسبة الحالية'); },
   scPrioPick: e => { const k = new Set(prioSel().map(p => p.key)); e.checked ? k.add(e.dataset.id) : k.delete(e.dataset.id); prioSave([...k]); refresh(); },
   scPrioAll: () => { prioSave(prios().map(p => p.key)); refresh(); }, scPrioTop: () => { prioSave(prios().slice(0, 5).map(p => p.key)); refresh(); },
-  scPrioPlay: () => { if (!prioSel().length) return toast('اختاري أولوية واحدة على الأقل'); play({ data: () => ({ slides: prioSlides(prioSel()) }), name: () => school().name || '', close: () => refresh() }); document.documentElement.requestFullscreen?.().catch(() => 0); },
+  scPrioPlay: () => { if (!prioSel().length) return toast('اختاري أولوية واحدة على الأقل'); play({ data: () => ({ slides: [...progSlides(prioSel()), ...prioSlides(prioSel())] }), name: () => school().name || '', close: () => refresh() }); document.documentElement.requestFullscreen?.().catch(() => 0); },
   scAll: () => { if (!allSlides().length) return toast('لا يوجد محتوى للعرض بعد'); play({ data: () => ({ slides: allSlides() }), name: () => school().name || '', close: () => refresh() }); document.documentElement.requestFullscreen?.().catch(() => 0); },
   goScreen: () => { location.hash = 'screen'; }, scSrc: e => { ui.src = e.dataset.id; ui.st = ui.a = ''; refresh(); }, scG: e => { ui.g = e.dataset.id; ui.st = ui.a = ''; refresh(); }, scSt: e => { ui.st = e.dataset.id; refresh(); }, scA: e => { ui.a = e.value; e.blur(); refresh(); },
   scPlay: () => { cur(); const T = Object.keys(SRC).filter(latest); play({ data: () => latest(ui.src) && mine(latest(ui.src), cur() && ui.g), name: () => school().name || '', pickG: g => { ui.g = g; }, types: T, pick: k => { ui.src = k; }, edit: editor() ? k => editCard(latest(ui.src), k) : null, close: () => refresh() }); document.documentElement.requestFullscreen?.().catch(() => 0); },

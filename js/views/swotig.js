@@ -112,6 +112,9 @@ export async function plan(area = ui.area) {
     chunks.push(cur); if (chunks.length > 1) { const per = Math.ceil(L.length / chunks.length); chunks.length = 0; for (let i = 0; i < L.length; i += per) chunks.push(L.slice(i, i + per)); } chunks.forEach((ch, i) => P.push({ kind: 'one', fs: F, parts: [[k, ch, chunks.length > 1 ? `${i + 1} من ${chunks.length}` : '', L.length]] })); }
   m.innerHTML = ''; return { pages: P, X };
 }
+// للكتاب: صفحات الإنفوجرافيك بالوضع الفاتح، بالمختار من العبارات
+export async function bookPages() { const d = ui.dark; ui.dark = false; try { const L = await plan(''); return L.pages.map((p, i) => String(page(p, L.X, i, L.pages.length, ''))); } finally { ui.dark = d; } }
+export const picked = () => rows('');
 export function stage() { const L = ui.pages; if (!L) return ''; return page(L.pages[ui.page], L.X, ui.page, L.pages.length, ui.area); }
 function draw() { const box = $('#igx .igbox'); if (!box) return; box.innerHTML = String(stage()); scale(); const n = ui.pages.pages.length, pg = $('#igx .igpg'); if (pg) { pg.hidden = n < 2; pg.querySelector('span').textContent = `${ui.page + 1} من ${n}`; } }
 function scale() { const box = $('#igx .igbox'), s = box?.firstElementChild; if (!s) return; const k = Math.min(box.clientWidth / 1600, box.clientHeight / 1000); s.style.transform = `scale(${k})`; s.style.marginLeft = `${(box.clientWidth - 1600 * k) / 2}px`; }

@@ -158,7 +158,17 @@ async function layout({ title, sub, parts, portrait, book }) {
   if (book) { (book.front || []).forEach(full); if (book.toc) book.tocEl = full(h`<div class="bktoc"><h2>الفهرس</h2><ol></ol></div>`); }
   const page = () => { const p = document.createElement('div'); p.className = 'pg' + (portrait ? ' port' : ''); put(p, h`<div class="ph"><div><b>${title}</b><small>${sub || ''}</small></div><div class="br">${logoOn() ? h`${LOGO}<div><b>سَنَد | للدعم المدرسي</b><small>${school().name || ''}</small></div>` : h`<div><b>${school().name || ''}</b></div>`}</div></div><div class="pc"></div><div class="pf"><span>© أ. منال محمود النمري</span><span>${fmt(new Date())}</span><span class="pn"></span></div>`); box.append(p); pc = $('.pc', p); if (book?.quotes?.length) { const q = document.createElement('div'); q.className = 'pq'; q.textContent = book.quotes[nq++ % book.quotes.length]; $('.pf', p).before(q); } };
   const over = () => pc.offsetTop + pc.offsetHeight > H - (book?.quotes ? 86 : 50); page();
+  const bot = () => H - (book?.quotes ? 86 : 50) - 4; let fl = 0;
   for (const x of parts) {
+    if (fl && !x?.sec && !x?.br) { page(); fl = 0; }
+    // صفحة مصوّرة (إنفوجرافيك أو شريحة عرض) تملأ ما بقي من الصفحة، أو صفحة جديدة إذا ضاق المكان
+    if (x?.fig) { const top = () => pc.offsetTop + (pc.lastElementChild ? pc.lastElementChild.offsetTop + pc.lastElementChild.offsetHeight + 10 : 0);
+      if (pc.children.length && bot() - top() < (bot() - pc.offsetTop) * .62) page();
+      const d = document.createElement('div'); d.className = 'blk bkfig'; pc.append(d); const hh = bot() - top(), cw = pc.clientWidth;
+      if (x.nat) { const [w0, h0] = x.nat, k = Math.min(cw / w0, hh / h0); put(d, h`<div class="bkig" style="width:${w0 * k}px;height:${h0 * k}px"><div style="width:${w0}px;height:${h0}px;transform:scale(${k})">${x.fig}</div></div>`); }
+      else { const ar = x.ar || 16 / 9, w = Math.min(cw, hh * ar); put(d, h`<div class="bkpv" style="width:${w}px;height:${w / ar}px">${x.fig}</div>`); }
+      fl = 1; continue; }
+    fl = 0;
     if (x?.br) { if (pc.children.length) page(); continue; } // بداية صفحة جديدة
     if (x?.sec) { if (pc.children.length) page(); secs.push([x.sec, box.children.length]); continue; } // بداية قسم في الكتاب
     if (x.rows) {

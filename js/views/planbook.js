@@ -1,10 +1,13 @@
-// تصدير الخطة: ملف PDF واحد بتصميم موحد يجمع ما تختاره المشرفة (الخطط وتحليل سوات)،
+// تصدير الخطة: صفحة تحت التنظيم تختار منها المشرفة الأقسام (التقويمات ونافس والترتيب وسوات والأولويات والخطط)، فيطلع ملف PDF واحد بتصميم موحد،
 // بغلاف أمامي وخلفي، وصفحة البسملة، ومقدمة، وفهرس، وختام، وعبارة تحفيزية أسفل كل صفحة.
-import { h, ic, formBox, toast, LOGO, fmt } from '../ui.js';
+import { h, raw, ic, toast, LOGO, fmt, head, btn, cnt } from '../ui.js';
 import { all, can, school } from '../store.js';
-import { PLAN, QUADS, areaName, areaRank } from '../data.js';
+import { PLAN, QUADS, AREAS, areaName, areaColor, levelOf } from '../data.js';
 import { exportBook, SIGN, logoOn } from '../pdf.js';
 import { planSpec } from './plans.js';
+import { pairs, avg, refresh } from './home.js';
+import { bookSlides, bookPrios, bookHas } from './screen.js';
+import { bookPages, picked } from './swotig.js';
 
 // عبارات تحفيزية تتنوع أسفل الصفحات
 const QUOTES = [
@@ -45,26 +48,122 @@ const intro = () => h`<div class="bktxt"><h2>المقدمة</h2>${INTRO.map(p =>
 const closing = () => h`<div class="bktxt bkend"><h2>الختام</h2><p>${CLOSE}</p><div class="bksig">${SIGN()}</div></div>`;
 const banner = (n, t, sub) => h`<div class="bksec"><span>${String(n).padStart(2, '0')}</span><div><h2>${t}</h2>${sub ? h`<p>${sub}</p>` : ''}</div></div>`;
 
-// أقسام سوات: جدول لكل ربع، مرتبة حسب المجال
-const swotParts = () => Object.entries(QUADS).flatMap(([q, [t]]) => { const Q = all('swot').filter(x => x.quad === q).sort((a, b) => areaRank(a.area) - areaRank(b.area) || (a.n || 0) - (b.n || 0));
-  return Q.length ? [h`<h3>${t}</h3>`, { head: ['م', 'المجال', 'العبارة'], w: [5, 17, 78], rows: Q.map((x, i) => [i + 1, areaName(x.area), x.text]) }] : []; });
-const ORDER = { improve: 1, support: 2, operational: 3 };
-export const sources = () => [...all('plans').filter(p => (p.items || []).length && (p.status === 'published' || can('supervisor'))).sort((a, b) => (ORDER[a.type] || 9) - (ORDER[b.type] || 9)).map(p => ({ id: 'p:' + p.id, label: `${PLAN[p.type] || 'خطة'}: ${p.title}`, p })),
-  ...(all('swot').length ? [{ id: 'swot', label: `تحليل سوات (${all('swot').length} عبارة)` }] : [])];
+// أقسام سوات جدولًا: جدول لكل ربع، مرتبة حسب المجال، بالعبارات المختارة إن وُجدت
+const swotParts = () => { const X = picked(); return Object.entries(QUADS).flatMap(([q, [t]]) => { const Q = X.filter(x => x.quad === q);
+  return Q.length ? [h`<h3>${t}</h3>`, { head: ['م', 'المجال', 'العبارة'], w: [5, 17, 78], rows: Q.map((x, i) => [i + 1, areaName(x.area), x.text]) }] : []; }); };
+// شريحة من شاشة العرض داخل صفحة الكتاب
+const slide = s => ({ fig: h`<div class="scr in-page lt"><header>${LOGO}<div><h1>${s.ic ? ic(s.ic) : ''}${s.sec}${s.sub ? h`<small>${s.sub}</small>` : ''}</h1></div><h2>${s.t}</h2></header><main>${s.b}</main></div>` });
 
-export async function book(pick, portrait, title) {
-  const S = sources().filter(s => pick.includes(s.id)); if (!S.length) throw new Error('اختاري قسمًا واحدًا على الأقل.');
-  const names = S.map(s => s.p ? PLAN[s.p.type] || s.p.title : 'تحليل سوات'), parts = [];
-  S.forEach((s, i) => { const t = s.p ? s.p.title : 'تحليل سوات للمدرسة'; parts.push({ sec: t }, banner(i + 1, t, s.p ? PLAN[s.p.type] : 'نقاط القوة والضعف، والفرص والتحديات'));
-    if (s.p) parts.push(...planSpec(s.p).parts.slice(0, -1)); else parts.push(...swotParts()); });
-  const T = title || (S.length === 1 ? (S[0].p ? S[0].p.title : 'تحليل سوات للمدرسة') : 'الخطة المدرسية');
-  await exportBook({ title: T, sub: sch().name || '', name: T, portrait, parts, book: { front: [cover(T, names), basmala(), intro()], toc: true, back: [closing(), cover(T, names, true)], quotes: QUOTES.slice(1) } });
+// ───── ثقافة تحليل سوات: صفحتان تسبقان التحليل في الكتاب ─────
+const GQ = [
+  ['s', 'نقاط القوة', 'award', '#12875a', 'داخلية، وفي يد المدرسة', 'ما نملكه ونتميز به اليوم من كوادر وموارد وممارسات.', 'معلمة حاصلة على رخصة خبير، مركز مصادر تعلم مجهز، نتائج متقدمة في القراءة.'],
+  ['w', 'نقاط الضعف', 'alert', '#c4660c', 'داخلية، وفي يد المدرسة', 'ما ينقصنا أو نؤديه دون المأمول، ونقدر نعالجه بقرارنا.', 'تدني نتائج الرياضيات، قلة توظيف التقنية في الحصص، ضعف متابعة الواجبات.'],
+  ['o', 'الفرص', 'rocket', '#2f6fb0', 'خارجية، في البيئة حولنا', 'ظرف أو جهة خارج المدرسة يمكن أن نستثمرها لصالحنا.', 'جامعة قريبة تقدم برامج تدريب، منصة وطنية مجانية، أسر لديها خبرات تطوعية.'],
+  ['t', 'التحديات', 'shield', '#c8342f', 'خارجية، في البيئة حولنا', 'ظرف خارج المدرسة قد يعيق عملنا، فنتحوط منه ولا نملكه.', 'كثافة الحي وازدحام الطرق صباحًا، تغير المناهج، انتقال طالبات من مدارس أخرى بمستويات متفاوتة.'],
+];
+const swotGuide = () => [
+  h`<div class="bkg"><h3>${ic('bulb')}قبل أن نقرأ التحليل: ما تحليل سوات؟</h3><p>تحليل سوات أداة نقرأ بها واقع المدرسة من أربع زوايا: ما نملكه من قوة، وما ينقصنا، وما يحيط بنا من فرص، وما قد يعيقنا من تحديات. وقيمته ليست في كتابة القوائم، بل في القرارات التي نبنيها عليها: كل قوة نستثمرها، وكل ضعف نعالجه، وكل فرصة نقتنصها، وكل تحدٍ نتحوط منه.</p></div>`,
+  h`<div class="bkgq">${GQ.map(([k, t, i, c, w, d, e]) => h`<div style="--qc:${c}"><header><span>${ic(i)}</span><div><b>${t}</b><small>${w}</small></div></header><p>${d}</p><p class="ex"><b>أمثلة:</b> ${e}</p></div>`)}</div>`,
+  h`<div class="bkg"><h3>${ic('search')}كيف نفرّق بينها؟</h3><p class="rule">السؤال الفاصل: <b>هل الأمر داخل المدرسة وتحت تصرفها؟</b> إذن هو قوة أو ضعف. <b>هل هو في البيئة المحيطة ولا تملكه المدرسة؟</b> إذن هو فرصة أو تحدٍ.</p></div>`,
+  { head: ['', 'القوة أم الفرصة؟', 'الضعف أم التحدي؟'], w: [16, 42, 42], rows: [
+    ['أين يقع؟', 'القوة داخل المدرسة، والفرصة خارجها', 'الضعف داخل المدرسة، والتحدي خارجها'],
+    ['من يملكه؟', 'القوة نملكها الآن، والفرصة متاحة لنا ولا نملكها', 'الضعف نقدر نغيّره بقرارنا، والتحدي لا نملك تغييره'],
+    ['ماذا نفعل؟', 'نبني على القوة، ونقتنص الفرصة قبل أن تفوت', 'نعالج الضعف بإجراء، ونتحوط من التحدي بإجراء وقائي'],
+    ['مثال', 'معلمة خبيرة في المدرسة قوة، وبرنامج تدريب في جامعة قريبة فرصة', 'ضعف توظيف التقنية في الحصص ضعف، وانقطاع الإنترنت في الحي تحدٍ'],
+  ] },
+  h`<div class="bkg warn"><h3>${ic('alert')}نقطة القوة التي لا نستثمرها تتحول إلى نقطة ضعف</h3><p>وجود القوة وحده لا يكفي. حين نذكرها في التحليل ثم لا نوظفها في خطتنا، تصبح فرصة ضائعة داخل المدرسة، أي نقطة ضعف في الاستثمار. وكذلك الفرصة التي نكتبها ولا نتحرك نحوها تفوتنا ويستفيد منها غيرنا.</p></div>`,
+  h`<div class="bkgx">${[
+    ['award', 'معلمة حاصلة على شهادة خبير', 'ولم تقد مجتمع تعلم، ولم تنقل خبرتها لزميلاتها', 'تكلّف بقيادة مجتمع تعلم مهني وزيارات تبادلية'],
+    ['users', 'معلمات بمؤهلات عليا', 'ولم نستفد منهن في البحث الإجرائي وتحليل النتائج', 'فريق بحث إجرائي يدرس أكبر فجوة في النتائج'],
+    ['tv', 'غرفة تقنية ومركز مصادر تعلم', 'والحصص فيهما قليلة، والأجهزة لا تُستخدم', 'جدول أسبوعي للحصص فيهما ومتابعة أثرها'],
+    ['rocket', 'جامعة قريبة تقدم برامج مجانية', 'ولم نتواصل معها، فبقيت فرصة على الورق', 'شراكة رسمية وخطة تدريب للمعلمات'],
+  ].map(([i, a, b, c]) => h`<div><span class="i">${ic(i)}</span><b>${a}</b><p class="no">${b}</p><p class="yes">${ic('go')} الاستثمار: ${c}</p></div>`)}</div>`,
+  h`<div class="bkg"><h3>${ic('target')}كيف نحوّل التحليل إلى خطة؟</h3><div class="bkgm">${[
+    ['#12875a', 'قوة + فرصة', 'نمو', 'نوظف قوتنا لاقتناص الفرصة، مثل معلمة خبيرة تقود برنامج الجامعة داخل المدرسة.'],
+    ['#2f6fb0', 'ضعف + فرصة', 'علاج', 'نستثمر الفرصة لمعالجة الضعف، مثل منصة مجانية لرفع نتائج الرياضيات.'],
+    ['#c4660c', 'قوة + تحدٍ', 'مواجهة', 'نستخدم قوتنا لتخفيف التحدي، مثل فريق التقنية يجهز دروسًا تعمل دون إنترنت.'],
+    ['#c8342f', 'ضعف + تحدٍ', 'حماية', 'نعالج الضعف أولًا حتى لا يضاعفه التحدي، ونضع إجراءً وقائيًا ومسؤولًا وموعدًا.'],
+  ].map(([c, a, b, d]) => h`<div style="--qc:${c}"><small>${a}</small><b>${b}</b><p>${d}</p></div>`)}</div><p class="mut2">والقاعدة في الخطة: لكل نقطة ضعف إجراء علاجي، ولكل قوة دور واضح، ولكل فرصة خطوة محددة، ولكل تحدٍ إجراء وقائي.</p></div>`,
+];
+
+// ───── ترتيب المؤشرات والمجالات (مثل الفرز في الإكسل) ─────
+const RK = { src: [['external', 'التقويم الخارجي'], ['self', 'التقويم الذاتي']], unit: [['ind', 'المؤشرات'], ['area', 'المجالات']], order: [['both', 'الأضعف والأقوى معًا'], ['asc', 'تصاعدي: الأضعف أولًا'], ['desc', 'تنازلي: الأقوى أولًا']], n: [['5', 'أول 5'], ['10', 'أول 10'], ['0', 'الكل']], pos: [['start', 'في بداية الملف'], ['end', 'في نهاية الملف']] };
+const r2 = v => +(+v).toFixed(2);
+function rankData(o) { const k = o.src === 'self' ? 'self' : 'ext', P = pairs().filter(p => p[k] != null);
+  if (o.unit === 'area') return AREAS.map(a => { const L = P.filter(p => p.area === a.id); return L.length ? { t: a.name, a: a.id, v: r2(avg(L.map(p => p[k]))), sub: `${L.length} مؤشرات` } : null; }).filter(Boolean);
+  return P.map(p => ({ t: p.text, a: p.area, v: r2(p[k]), sub: areaName(p.area) })); }
+const rkRow = (x, i) => { const l = levelOf(x.v); return h`<div class="r" style="--dc:${areaColor(x.a)}"><span class="n">${i}</span><span class="t">${x.t}<small>${x.sub}</small></span><span class="br"><i style="width:${x.v}%"></i><s style="right:90%"></s></span><b class="ltr">${x.v}%</b><em class="${l?.cls || ''}">${l?.name || ''}</em></div>`; };
+const rkList = (L, title, icon, tone) => { const C = []; for (let i = 0; i < L.length; i += 9) C.push(L.slice(i, i + 9));
+  return C.map((c, j) => h`<div class="bkrk ${tone}">${j ? '' : h`<h3>${ic(icon)}${title}</h3>`}<div class="rl">${c.map((x, q) => rkRow(x, j * 9 + q + 1))}</div></div>`); };
+function rankParts(o) { const D = rankData(o); if (!D.length) return [];
+  const asc = [...D].sort((a, b) => a.v - b.v), desc = [...D].sort((a, b) => b.v - a.v), n = +o.n || (o.order === 'both' ? 5 : D.length), u = o.unit === 'area' ? 'مجالات' : 'مؤشرات', src = o.src === 'self' ? 'التقويم الذاتي' : 'التقويم الخارجي';
+  const lo = D.filter(x => x.v < 90).length, kp = [[D.length, o.unit === 'area' ? 'مجالًا مقيمًا' : 'مؤشرًا مقيمًا'], [r2(avg(D.map(x => x.v))) + '%', 'المتوسط'], [desc[0].v + '%', 'الأعلى'], [asc[0].v + '%', 'الأدنى'], [lo, 'دون التميز 90']];
+  const out = [h`<div class="bkkp">${kp.map(([v, t]) => h`<div><b class="ltr">${v}</b><span>${t}</span></div>`)}</div>`];
+  if (o.order !== 'desc') out.push(...rkList(asc.slice(0, n), `${o.order === 'both' || n < D.length ? `أضعف ${Math.min(n, D.length)} ` : ''}${u} في ${src}، من الأدنى إلى الأعلى`, 'alert', 'lo'));
+  if (o.order !== 'asc') out.push(...rkList(desc.slice(0, n), `${o.order === 'both' || n < D.length ? `أقوى ${Math.min(n, D.length)} ` : ''}${u} في ${src}، من الأعلى إلى الأدنى`, 'award', 'hi'));
+  return out; }
+
+// ───── الأقسام المتاحة للكتاب، بالترتيب المنطقي: التشخيص ثم التحليل ثم الأولويات ثم الخطط ─────
+const ORDER = { improve: 1, support: 2, operational: 3 };
+const plansOf = () => all('plans').filter(p => (p.items || []).length && (p.status === 'published' || can('supervisor'))).sort((a, b) => (ORDER[a.type] || 9) - (ORDER[b.type] || 9));
+export function sections() {
+  const sw = all('swot'), pk = sw.filter(x => x.pick).length, P = pairs();
+  return [
+    { id: 'rank', t: 'ترتيب المؤشرات والمجالات', icon: 'trend', c: '#6d4bb3', sub: 'فرز تصاعدي أو تنازلي، فتعرفين أضعف ما عندك وأقواه', has: P.length > 0 },
+    { id: 'external', t: 'التقويم الخارجي', icon: 'shield', c: '#1f6fa8', sub: 'صفحات إنفوجرافيك مثل شاشة العرض', has: bookHas('external'), modes: [['b', 'مختصر: النظرة العامة والمجالات'], ['f', 'كامل: كل المجالات ومؤشراتها']] },
+    { id: 'self', t: 'التقويم الذاتي', icon: 'eye', c: '#0d7a60', sub: 'صفحات إنفوجرافيك مثل شاشة العرض', has: bookHas('self'), modes: [['b', 'مختصر: النظرة العامة والمجالات'], ['f', 'كامل: كل المجالات ومؤشراتها']] },
+    { id: 'nafs', t: 'نتائج نافس', icon: 'award', c: '#c08a1e', sub: 'المواد ومهاراتها لكل صف، إنفوجرافيك', has: bookHas('nafs'), modes: [['b', 'مختصر: النظرة العامة والمواد'], ['f', 'كامل: كل مادة ومهاراتها']] },
+    { id: 'swot', t: 'تحليل سوات', icon: 'grid', c: '#b2434b', sub: pk ? `العبارات التي اخترتِها فقط (${pk} من ${sw.length})` : `كل العبارات (${sw.length})، لأنك ما اخترتِ عبارات بعد`, has: sw.length > 0, modes: [['ig', 'إنفوجرافيك'], ['tbl', 'جدول مكتوب']] },
+    { id: 'prio', t: 'أولويات التحسين', icon: 'target', c: '#d0612a', sub: 'المؤشرات المختارة في شاشة العرض ونسبها', has: P.some(p => p.main != null && p.main < 90), modes: [['b', 'صفحة الأولويات بنسبها'], ['f', 'مع صفحة لكل أولوية']] },
+    ...plansOf().map(p => ({ id: 'p:' + p.id, t: PLAN[p.type] || 'خطة', icon: { improve: 'trend', support: 'support', operational: 'gear' }[p.type] || 'plan', c: '#0c3b43', sub: `${p.title}، ${cnt(p.items.length, 'إجراء واحد', 'إجراءان', 'إجراءات', 'إجراءً')}`, has: true, p }))]; }
+
+// اختيارات المشرفة تُحفظ في المتصفح
+const BK = 'sanad-book', DEF = { on: { rank: 1, external: 1, self: 1, nafs: 1, swot: 1, prio: 1 }, m: {}, rk: { src: 'external', unit: 'ind', order: 'both', n: '5', pos: 'start' }, or: 'l', title: 'الخطة المدرسية' };
+const st = () => { try { const v = JSON.parse(localStorage.getItem(BK) || 'null'); return v ? { ...DEF, ...v, rk: { ...DEF.rk, ...v.rk }, m: { ...v.m }, on: { ...DEF.on, ...v.on } } : structuredClone(DEF); } catch { return structuredClone(DEF); } };
+const keep = s => { try { localStorage.setItem(BK, JSON.stringify(s)); } catch { /* المتصفح يمنع الحفظ */ } };
+const isOn = (s, x) => x.has && (x.p ? s.on[x.id] !== 0 : !!s.on[x.id]);
+const modeOf = (s, x) => s.m[x.id] || x.modes?.[0][0];
+
+export async function book(s) {
+  const L = sections().filter(x => isOn(s, x)); if (!L.length) throw new Error('اختاري قسمًا واحدًا على الأقل.');
+  const rk = L.find(x => x.id === 'rank'), body = L.filter(x => x.id !== 'rank'), S = rk ? (s.rk.pos === 'end' ? [...body, rk] : [rk, ...body]) : body;
+  const parts = [], names = [];
+  for (const [i, x] of S.entries()) {
+    const head = x.p ? x.p.title : x.t, m = modeOf(s, x); names.push(x.t);
+    const sub = x.id === 'rank' ? `${RK.unit.find(u => u[0] === s.rk.unit)[1]} في ${RK.src.find(u => u[0] === s.rk.src)[1]}` : x.p ? PLAN[x.p.type] : x.id === 'swot' ? 'نقاط القوة والضعف، والفرص والتحديات' : x.id === 'prio' ? 'مؤشرات دون مستوى التميز، الأدنى درجة أولًا' : 'ما حققته المدرسة، بالرسوم';
+    parts.push({ sec: head }, banner(i + 1, head, sub));
+    if (x.p) parts.push(...planSpec(x.p).parts.slice(0, -1));
+    else if (x.id === 'rank') parts.push(...rankParts(s.rk));
+    else if (x.id === 'swot') { parts.push(...swotGuide(), { br: 1 }); if (m === 'tbl') parts.push(...swotParts()); else (await bookPages()).forEach(f => parts.push({ fig: f, nat: [1600, 1000] })); }
+    else if (x.id === 'prio') bookPrios(m === 'f').forEach(z => parts.push(slide(z)));
+    else bookSlides(x.id, m === 'f').forEach(z => parts.push(slide(z)));
+  }
+  const T = s.title || 'الخطة المدرسية';
+  await exportBook({ title: T, sub: sch().name || '', name: T, portrait: s.or === 'p', parts, book: { front: [cover(T, names), basmala(), intro()], toc: true, back: [closing(), cover(T, names, true)], quotes: QUOTES.slice(1) } });
 }
+
+// ───── صفحة «تصدير الخطة» تحت التنظيم ─────
+const sel = (k, L, v, attrs) => h`<select data-ch="bkOpt" data-k="${k}" ${attrs || ''}>${L.map(([a, b]) => h`<option value="${a}" ${a === v ? raw('selected') : ''}>${b}</option>`)}</select>`;
+function page() {
+  const s = st(), L = sections(), on = L.filter(x => isOn(s, x));
+  const row = x => { const o = isOn(s, x); return h`<div class="bkx${o ? ' on' : ''}${x.has ? '' : ' off'}" style="--tc:${x.c}"><label class="bkck"><input type="checkbox" data-ch="bkOn" data-id="${x.id}" ${o ? raw('checked') : ''} ${x.has ? '' : raw('disabled')}><span class="tpi">${ic(x.icon)}</span><span><b>${x.t}</b><small>${x.has ? x.sub : 'لا توجد بيانات معتمدة لهذا القسم بعد'}</small></span></label>
+    ${x.modes && x.has ? h`<div class="bko">${sel('m:' + x.id, x.modes, modeOf(s, x), o ? '' : raw('disabled'))}</div>` : ''}
+    ${x.id === 'rank' && x.has ? h`<div class="bko rk">${['src', 'unit', 'order', 'n', 'pos'].map(k => sel('rk:' + k, RK[k], s.rk[k], o ? '' : raw('disabled')))}</div>` : ''}</div>`; };
+  return h`${head('تصدير الخطة', 'اختاري الأقسام وطريقة عرض كل قسم، ويطلع ملف PDF واحد مرتب بغلاف وبسملة ومقدمة وفهرس وختام، وعبارة تحفيزية أسفل كل صفحة.')}
+  <section class="card bkpage"><header>${ic('layers')}<h2>أقسام الملف</h2><span class="tag">${cnt(on.length, 'قسم واحد', 'قسمان', 'أقسام', 'قسمًا')}</span></header>
+    <div class="bkxs">${L.map(row)}</div></section>
+  <section class="card bkpage"><header>${ic('docs')}<h2>شكل الملف</h2></header><div class="flt">
+    <div class="fld"><label for="bk-t">العنوان على الغلاف</label><input id="bk-t" data-ch="bkOpt" data-k="title" value="${s.title}" placeholder="الخطة المدرسية"></div>
+    <div class="fld"><label for="bk-or">اتجاه الصفحة</label>${sel('or', [['l', 'A4 عرضي (أنسب للجداول والإنفوجرافيك)'], ['p', 'A4 طولي']], s.or, raw('id="bk-or"'))}</div></div>
+    <p class="mut sm">الترتيب في الملف: ${on.length ? h`${(s.rk.pos === 'end' ? [...on.filter(x => x.id !== 'rank'), ...on.filter(x => x.id === 'rank')] : [...on.filter(x => x.id === 'rank'), ...on.filter(x => x.id !== 'rank')]).map(x => x.t).join('، ')}` : 'لم تختاري أقسامًا بعد'}.</p>
+    <div class="row">${btn('bookGo', 'تصدير PDF', 'down', { cls: 'gold' })}</div></section>`;
+}
+export const views = { export: { html: page } };
 export const acts = {
-  bookOpen: () => { const S = sources(); if (!S.length) return toast('لا توجد خطط أو تحليل سوات للتصدير بعد');
-    formBox('تصدير الخطة', [...S.map((s, i) => ({ k: 'k' + i, label: s.label, type: 'checkbox', value: 1 })),
-      { k: 'or', label: 'اتجاه الصفحة', type: 'select', options: [['l', 'A4 عرضي (أنسب للجداول)'], ['p', 'A4 طولي']], value: 'l' }, { k: 'title', label: 'عنوان الملف', value: S.length === 1 ? '' : 'الخطة المدرسية', ph: 'يظهر على الغلاف', full: 1 }],
-    async (v, say) => { const pick = S.filter((s, i) => v['k' + i]).map(s => s.id); say('جارٍ إعداد الملف…'); await book(pick, v.or === 'p', v.title); toast('جهز الملف'); },
-    { ok: 'تصدير PDF', intro: 'اختاري الأقسام، ويطلع ملف واحد بغلاف وبسملة ومقدمة وفهرس وختام، وعبارة تحفيزية أسفل كل صفحة.' }); },
+  bookOpen: () => { location.hash = 'export'; },
+  bkOn: e => { const s = st(); s.on[e.dataset.id] = e.checked ? 1 : 0; keep(s); refresh(); },
+  bkOpt: e => { const s = st(), [g, k] = e.dataset.k.split(':'); if (g === 'm') s.m[k] = e.value; else if (g === 'rk') s.rk[k] = e.value; else s[g] = e.value; keep(s); if (g !== 'title') refresh(); },
+  bookGo: async e => { const s = st(), t = document.getElementById('bk-t'); if (t) { s.title = t.value.trim(); keep(s); } e.disabled = true; const o = e.innerHTML; e.textContent = 'جارٍ إعداد الملف…';
+    try { await book(s); toast('جهز الملف'); } finally { e.disabled = false; e.innerHTML = o; } },
 };
-export const bookBtn = () => can('supervisor', 'principal') ? h`<button class="btn gold" data-act="bookOpen">${ic('docs')}تصدير الخطة</button>` : '';
+export const bookBtn = () => can('supervisor', 'principal') ? h`<button class="btn gold" data-act="bookOpen">${ic('book')}تصدير الخطة</button>` : '';
