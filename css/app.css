@@ -675,8 +675,8 @@ table.tbl{width:100%;border-collapse:collapse}.tbl th,.tbl td{border:1px solid v
 .fte{display:grid;gap:10px}
 .ftbar{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
 .ftc{display:flex;align-items:center;gap:6px;font-weight:700;font-size:14px}.ftc input[type=color]{width:38px;height:32px;padding:0;border:0;background:none}
-.ftst{max-height:68vh;overflow:auto;background:#5a6470;border-radius:12px;padding:12px;display:grid;justify-items:center}
-.ftpg{position:relative;width:min(100%,820px)}
+.ftst{height:min(68vh,900px);overflow:auto;background:#5a6470;border-radius:12px;padding:12px;display:grid;justify-items:center}
+.ftpg{position:relative;width:min(100%,820px);align-self:start}
 .ftpg canvas{display:block;width:100%;height:auto;background:#fff}
 .ftpg canvas[data-fg]{position:absolute;inset:0;background:none;touch-action:none}
 .ftnav{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
