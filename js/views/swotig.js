@@ -93,17 +93,17 @@ function best(P, X, area) { const m = probe(); let lo = MIN - 3, hi = MAX, ok = 
   m.innerHTML = ''; return ok && Math.floor(ok * 2) / 2; }
 export async function plan(area = ui.area) {
   try { await document.fonts?.ready; } catch {}
-  const X = rows(area), G = { s: [], w: [], o: [], t: [] }; X.forEach(x => G[x.quad]?.push(x)); const c = k => G[k].length;
+  const X = rows(area), G = { s: [], w: [], o: [], t: [] }; X.forEach(x => G[x.quad]?.push(x)); const c = k => G[k].reduce((a, x) => a + Math.max(1, Math.ceil(String(x.text).length / 70)), 0); // الكثافة بعدد الأسطر التقريبي لا بعدد العبارات
   // ١) لوحة واحدة بأربعة أقسام، الأعمدة والصفوف بحسب الكثافة
   const four = [{ kind: 'four', parts: ['s', 'w', 'o', 't'].map(k => [k, G[k]]), gc: span(Math.max(c('s'), c('o')), Math.max(c('w'), c('t'))), gr: span(Math.max(c('s'), c('w')), Math.max(c('o'), c('t'))) }];
   const wr = Math.max(c('s'), c('o')) >= Math.max(c('w'), c('t')); four[0].wide = { s: wr, o: wr, w: !wr, t: !wr };
   let fs = best(four, X, area); if (fs >= MIN) return { pages: four.map(p => ({ ...p, fs })), X };
   // ٢) صفحتان: الداخلية (القوة والضعف) ثم الخارجية (الفرص والتحديات)
-  const pair = (a, b) => ({ kind: 'two', parts: [[a, G[a]], [b, G[b]]], gc: span(c(a), c(b)), wide: { [a]: c(a) >= c(b) || c(a) >= 10, [b]: c(b) > c(a) || c(b) >= 10 } });
+  const pair = (a, b) => ({ kind: 'two', parts: [[a, G[a]], [b, G[b]]], gc: span(c(a), c(b)), wide: { [a]: c(a) >= c(b) || c(a) >= 15, [b]: c(b) > c(a) || c(b) >= 15 } });
   const two = [pair('s', 'w'), pair('o', 't')]; fs = best(two, X, area); if (fs >= MIN) return { pages: two.map(p => ({ ...p, fs })), X };
   // ٣) القسم الأكثر عبارات في صفحة لحاله، والثلاثة الباقية معًا في صفحة
   const big = ['s', 'w', 'o', 't'].reduce((a, k) => c(k) > c(a) ? k : a, 's'), rest = ['s', 'w', 'o', 't'].filter(k => k !== big);
-  const three = [{ kind: 'one', parts: [[big, G[big]]] }, { kind: 'three', parts: rest.map(k => [k, G[k]]), gc: rest.map(k => `${wt(c(k)).toFixed(3)}fr`).join(' '), wide: Object.fromEntries(rest.map(k => [k, c(k) >= 9])) }];
+  const three = [{ kind: 'one', parts: [[big, G[big]]] }, { kind: 'three', parts: rest.map(k => [k, G[k]]), gc: rest.map(k => `${wt(c(k)).toFixed(3)}fr`).join(' '), wide: Object.fromEntries(rest.map(k => [k, c(k) >= 14])) }];
   fs = best(three, X, area); if (fs >= MIN) return { pages: three.map(p => ({ ...p, fs })), X };
   // ٤) صفحة لكل قسم، وإذا طال القسم يتوزع على أكثر من صفحة بالخط نفسه
   const m = probe(), P = [], F = 17;
@@ -113,7 +113,7 @@ export async function plan(area = ui.area) {
   m.innerHTML = ''; return { pages: P, X };
 }
 export function stage() { const L = ui.pages; if (!L) return ''; return page(L.pages[ui.page], L.X, ui.page, L.pages.length, ui.area); }
-function draw() { const box = $('#igx .igbox'); if (!box) return; box.innerHTML = String(stage()); scale(); const n = ui.pages.pages.length, pg = $('#igx .igpg'); if (pg) { pg.hidden = n < 2; pg.querySelector('span').textContent = `${ui.page + 1} / ${n}`; } }
+function draw() { const box = $('#igx .igbox'); if (!box) return; box.innerHTML = String(stage()); scale(); const n = ui.pages.pages.length, pg = $('#igx .igpg'); if (pg) { pg.hidden = n < 2; pg.querySelector('span').textContent = `${ui.page + 1} من ${n}`; } }
 function scale() { const box = $('#igx .igbox'), s = box?.firstElementChild; if (!s) return; const k = Math.min(box.clientWidth / 1600, box.clientHeight / 1000); s.style.transform = `scale(${k})`; s.style.marginLeft = `${(box.clientWidth - 1600 * k) / 2}px`; }
 const turn = d => { const n = ui.pages.pages.length, p = Math.min(n - 1, Math.max(0, ui.page + d)); if (p !== ui.page) { ui.page = p; draw(); } };
 const key = e => { if (!$('#igx') || $('#pvx')) return; if (e.key === 'Escape' && !document.fullscreenElement) close(); else if (['ArrowLeft', 'PageDown'].includes(e.key)) { e.preventDefault(); turn(1); } else if (['ArrowRight', 'PageUp'].includes(e.key)) { e.preventDefault(); turn(-1); } };
