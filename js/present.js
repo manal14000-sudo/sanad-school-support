@@ -34,11 +34,11 @@ function slide() {
   return h`<div class="pvs" style="${sty(s)}">${head}
     <div class="pvsec"><div class="pvst">${badge(s)}<div><h2>${s.t}${sl.part ? h`<span>${sl.part}</span>` : ''}</h2>${s.sub ? h`<small>${s.sub}</small>` : ''}</div><span class="pvn">${s.items.length}</span></div>
       ${!s.items.length ? h`<p class="pvempty">لا توجد عبارات في هذا القسم.</p>` : h`<ol class="pvl">${sl.items.map((it, j) => h`<li class="${j < shown ? (j === shown - 1 ? 'on now' : 'on') : ''}"><span class="pvk">${it.svg ? raw(it.svg) : h`<b>${sl.start + j + 1}</b>`}</span><div><p>${it.text}</p>${it.sub ? h`<small>${it.sub}</small>` : ''}</div>${it.tag ? h`<em>${it.tag}</em>` : ''}</li>`)}</ol>`}</div>
-    <footer class="pvf"><span>${s.t}</span><span>${Math.min(shown, sl.items.length) + sl.start} / ${s.items.length}</span></footer></div>`;
+    <footer class="pvf"><span>${s.t}</span><span>${Math.min(shown, sl.items.length) + sl.start} من ${s.items.length}</span></footer></div>`;
 }
 function draw() {
   const box = $('#pvx .pvbox'); if (!box) return; box.innerHTML = String(slide()); const s = box.firstElementChild; if (P.dark) s.classList.add('dk'); fit();
-  $('#pvx .pvprog i').style.width = `${(P.step / Math.max(1, P.steps.length - 1)) * 100}%`; $('#pvx .pvcount').textContent = `${P.step + 1} / ${P.steps.length}`;
+  $('#pvx .pvprog i').style.width = `${(P.step / Math.max(1, P.steps.length - 1)) * 100}%`; $('#pvx .pvcount').textContent = `${P.step + 1} من ${P.steps.length}`;
   const now = box.querySelector('li.now'); if (now) now.scrollIntoView({ block: 'nearest' });
 }
 function fit() { const box = $('#pvx .pvbox'), s = box?.firstElementChild; if (!s) return; const k = Math.min(box.clientWidth / W, box.clientHeight / H); s.style.transform = `scale(${k})`; s.style.left = `${(box.clientWidth - W * k) / 2}px`; s.style.top = `${Math.max(0, (box.clientHeight - H * k) / 2)}px`; }
