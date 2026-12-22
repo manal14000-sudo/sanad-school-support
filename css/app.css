@@ -477,7 +477,7 @@ table.tbl{width:100%;border-collapse:collapse}.tbl th,.tbl td{border:1px solid v
 .pvall{display:flex;align-items:center;gap:10px;font-weight:700}.pvgs{display:grid;gap:8px}.pvgs label{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);cursor:pointer}.pvgs label i{width:14px;height:14px;border-radius:4px;background:var(--dc)}.pvgs label b{flex:1}.pvgs label em{font-style:normal;color:var(--mut)}.pvgs input,.pvall input{width:18px;height:18px;accent-color:#0d7a60}
 /* تصدير الخطة: صفحات الكتاب */
 .pg .pq{position:absolute;bottom:44px;inset-inline:60px;text-align:center;font:600 13.5px/1.6 Tajawal,Tahoma;color:#0d7a60}.pg .pq::before,.pg .pq::after{content:"❖";color:#c9a24a;margin:0 10px;font-size:11px}
-.pg.bk{padding:0}
+.pg.bkpg{padding:0;border-radius:0}
 .bkcov{position:absolute;inset:0;background:linear-gradient(150deg,#0a2f36 0%,#0c3b43 45%,#0d7a60 100%);color:#fff;display:grid;place-items:center;overflow:hidden;text-align:center}
 .bkcov::after{content:"";position:absolute;inset:22px;border:2px solid rgba(226,189,106,.55);border-radius:26px;pointer-events:none}
 .bkdeco i{position:absolute;border-radius:50%;background:radial-gradient(circle,rgba(226,189,106,.28),transparent 68%)}.bkdeco i:nth-child(1){width:620px;height:620px;top:-220px;left:-200px}.bkdeco i:nth-child(2){width:520px;height:520px;bottom:-200px;right:-160px;background:radial-gradient(circle,rgba(127,209,182,.25),transparent 68%)}.bkdeco i:nth-child(3){width:240px;height:240px;top:40%;right:12%;background:radial-gradient(circle,rgba(255,255,255,.08),transparent 70%)}
