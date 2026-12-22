@@ -31,8 +31,9 @@ create policy d on public.cvs for delete to authenticated using (owner = auth.ui
 drop policy if exists sanad_r on storage.objects;
 create policy sanad_r on storage.objects for select to authenticated using (bucket_id = 'sanad' and public.is_member()
   and (name like 'shared/%' or (public.my_role() in ('supervisor','principal') and name not like 'cv/%')));
-drop policy if exists sanad_cv_r on storage.objects; drop policy if exists sanad_cv_i on storage.objects;
+drop policy if exists sanad_cv_r on storage.objects; drop policy if exists sanad_cv_i on storage.objects; drop policy if exists sanad_cv_d on storage.objects;
 create policy sanad_cv_r on storage.objects for select to authenticated using (bucket_id = 'sanad' and name like 'cv/%'
   and (split_part(name,'/',2) = auth.uid()::text or public.my_role() = 'supervisor'));
 create policy sanad_cv_i on storage.objects for insert to authenticated with check (bucket_id = 'sanad' and public.my_role() in ('supervisor','principal','teacher','observer')
   and split_part(name,'/',1) = 'cv' and split_part(name,'/',2) = auth.uid()::text);
+create policy sanad_cv_d on storage.objects for delete to authenticated using (bucket_id = 'sanad' and name like 'cv/%' and split_part(name,'/',2) = auth.uid()::text);
