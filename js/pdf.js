@@ -28,13 +28,18 @@ const unknown = s => (plainW(s).match(/[\u0621-\u064a]{2,}/g) || []).filter(w =>
 const bag = s => [...plainW(s.normalize('NFKC')).replace(/[أإآ]/g, 'ا').replace(/[^\u0621-\u064a]/g, '')].sort().join('');
 CF.forEach(c => { c.bag = bag(c.text); });
 
-async function lines(file, onProg) {
+async function lines(file, onProg, grid) {
   const pdfjs = await lib(CDN + 'pdfjs-dist@3.11.174/build/pdf.min.js', 'pdfjsLib');
   if (!pdfjs.GlobalWorkerOptions.workerSrc) { const t = await (await fetchLib(CDN + 'pdfjs-dist@3.11.174/build/pdf.worker.min.js')); pdfjs.GlobalWorkerOptions.workerSrc = t; }
   const doc = await pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()), isEvalSupported: false }).promise, out = [];
   for (let n = 1; n <= doc.numPages; n++) {
     onProg?.(`قراءة الصفحة ${n} من ${doc.numPages}`); const pg = await doc.getPage(n), c = await pg.getTextContent();
-    const it = c.items.filter(i => i.str.trim()).map(i => ({ s: i.str.normalize('NFKC'), x: i.transform[4], y: i.transform[5], w: i.width })); it.W = pg.view[2]; out.push(it);
+    const it = c.items.filter(i => i.str.trim()).map(i => ({ s: i.str.normalize('NFKC'), x: i.transform[4], y: i.transform[5], w: i.width, fs: Math.hypot(i.transform[2], i.transform[3]) })); it.W = pg.view[2];
+    if (grid) { // حدود الخلايا: مستطيلات رفيعة أفقية وعمودية يرسمها Word حول الجداول
+      const ol = await pg.getOperatorList(), O = pdfjs.OPS; it.Hs = []; it.Vs = [];
+      ol.fnArray.forEach((f, k) => { if (f !== O.constructPath) return; const [ops, a] = ol.argsArray[k]; let j = 0, pt = null; ops.forEach(op => { if (op === O.rectangle) { const [x, y, w, h] = a.slice(j, j + 4); j += 4; const X = Math.min(x, x + w), Y = Math.min(y, y + h), W = Math.abs(w), H = Math.abs(h); if (H <= 2.5 && W >= 12) it.Hs.push({ y: Y + H / 2, x0: X, x1: X + W }); else if (W <= 2.5 && H >= 5) it.Vs.push({ x: X + W / 2, y0: Y, y1: Y + H }); } else if (op === O.moveTo) { pt = a.slice(j, j + 2); j += 2; } else if (op === O.lineTo) { const q = a.slice(j, j + 2); j += 2; if (pt) { if (Math.abs(q[1] - pt[1]) < .8 && Math.abs(q[0] - pt[0]) >= 12) it.Hs.push({ y: q[1], x0: Math.min(q[0], pt[0]), x1: Math.max(q[0], pt[0]) }); else if (Math.abs(q[0] - pt[0]) < .8 && Math.abs(q[1] - pt[1]) >= 5) it.Vs.push({ x: q[0], y0: Math.min(q[1], pt[1]), y1: Math.max(q[1], pt[1]) }); } pt = q; } else if (op === O.curveTo) j += 6; else if (op === O.curveTo2 || op === O.curveTo3) j += 4; }); });
+    }
+    out.push(it);
   }
   return out;
 }
@@ -132,7 +137,7 @@ export async function readReport(file, onProg) {
   return { rows, overall: rows.length ? overall : null, domains, text: plain.join('\n\n'), scanned: chars < 60 * pages.length, type: /الخارجي/.test(txt) && !/الذاتي/.test(plain[0]) ? 'external' : /نافس/.test(plain[0]) ? 'nafs' : /الذاتي/.test(txt) ? 'self' : 'external' };
 }
 /** صفحات PDF: لكل صفحة قطع النص بمواضعها، وعرض الصفحة في it.W */
-export const pdfPages = (file, onProg) => lines(file, onProg);
+export const pdfPages = (file, onProg, grid) => lines(file, onProg, grid);
 export const fixText = s => repair(s);
 export async function readText(file, onProg) { const p = await lines(file, onProg); return p.flatMap(i => rowsOf(i).map(r => join(r.i))).filter(t => t.length > 6); }
 export function parsePaste(t) { // لصق من Excel: مؤشر ثم درجة (بأي ترتيب للأعمدة)

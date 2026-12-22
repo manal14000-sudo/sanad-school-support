@@ -10,7 +10,7 @@ const tm = t => { if (!t) return ''; const [H, M] = t.split(':').map(Number); re
 const when = m => [m.from && `من ${tm(m.from)}`, m.to && `إلى ${tm(m.to)}`].filter(Boolean).join(' ');
 const tyName = k => (TYPES[k] || TYPES.other)[0];
 export const qrUrl = t => `${location.origin}${location.pathname}#sign=${t}`;
-const qrSvg = async text => { const Q = await lib(CDN + 'qrcode-generator@1.4.4/qrcode.js', 'qrcode'), c = Q(0, 'M'); c.addData(text); c.make(); return c.createSvgTag({ cellSize: 8, margin: 3, scalable: true }); };
+export const qrSvg = async text => { const Q = await lib(CDN + 'qrcode-generator@1.4.4/qrcode.js', 'qrcode'), c = Q(0, 'M'); c.addData(text); c.make(); return c.createSvgTag({ cellSize: 8, margin: 3, scalable: true }); };
 const local = (k, v) => { try { if (v === undefined) return localStorage.getItem(k) || ''; localStorage.setItem(k, v); } catch { return ''; } };
 
 /** نافذة الرمز عند المشرفة: تفتح التوقيع إن كان مغلقًا، وتعرض الرمز وعدد من وقّعن ويتحدث وحده */
