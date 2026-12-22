@@ -63,7 +63,7 @@ export async function book(pick, portrait, title) {
 export const acts = {
   bookOpen: () => { const S = sources(); if (!S.length) return toast('لا توجد خطط أو تحليل سوات للتصدير بعد');
     formBox('تصدير الخطة', [...S.map((s, i) => ({ k: 'k' + i, label: s.label, type: 'checkbox', value: 1 })),
-      { k: 'or', label: 'اتجاه الصفحة', type: 'select', options: [['p', 'A4 طولي'], ['l', 'A4 عرضي']], value: 'p' }, { k: 'title', label: 'عنوان الملف', value: S.length === 1 ? '' : 'الخطة المدرسية', ph: 'يظهر على الغلاف', full: 1 }],
+      { k: 'or', label: 'اتجاه الصفحة', type: 'select', options: [['l', 'A4 عرضي (أنسب للجداول)'], ['p', 'A4 طولي']], value: 'l' }, { k: 'title', label: 'عنوان الملف', value: S.length === 1 ? '' : 'الخطة المدرسية', ph: 'يظهر على الغلاف', full: 1 }],
     async (v, say) => { const pick = S.filter((s, i) => v['k' + i]).map(s => s.id); say('جارٍ إعداد الملف…'); await book(pick, v.or === 'p', v.title); toast('جهز الملف'); },
     { ok: 'تصدير PDF', intro: 'اختاري الأقسام، ويطلع ملف واحد بغلاف وبسملة ومقدمة وفهرس وختام، وعبارة تحفيزية أسفل كل صفحة.' }); },
 };
