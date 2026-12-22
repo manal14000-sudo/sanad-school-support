@@ -76,7 +76,7 @@ const qsec = (k, L, cols, part = '', total = L.length) => { const q = Q[k];
 // صفحة واحدة من الإنفوجرافيك. p = { kind: 'four'|'two'|'one', parts: [[k, items, part, total]], gc, gr }
 function page(p, X, i, n, area) {
   const sch = school() || {}, A = area ? areaName(area) : '';
-  const cols = (k, L) => p.kind === 'one' ? (L.length > 3 ? 2 : 1) : L.length >= 7 && (p.wide || {})[k] ? 2 : 1;
+  const cols = (k, L) => p.kind === 'one' ? (L.length >= 12 ? 3 : L.length > 3 ? 2 : 1) : L.length >= 7 && (p.wide || {})[k] ? 2 : 1;
   return h`<div class="igs${ui.dark ? ' dk' : ''} k-${p.kind}" style="--fs:${p.fs || 18}px">
     <header class="igh"><div class="igt"><small>${sch.name || ''}</small><h1>تحليل سوات للمدرسة${A ? h`<span>· ${A}</span>` : ''}</h1><p>نقاط القوة والضعف، والفرص والتحديات</p></div>${logoOn() ? h`<div class="igl">${LOGO}<b>سَنَد</b></div>` : ''}</header>
     <div class="igg" style="${p.gc ? `grid-template-columns:${p.gc};` : ''}${p.gr ? `grid-template-rows:${p.gr}` : ''}">${p.parts.map(([k, L, part, total]) => qsec(k, L, cols(k, L), part, total))}
@@ -101,11 +101,15 @@ export async function plan(area = ui.area) {
   // ٢) صفحتان: الداخلية (القوة والضعف) ثم الخارجية (الفرص والتحديات)
   const pair = (a, b) => ({ kind: 'two', parts: [[a, G[a]], [b, G[b]]], gc: span(c(a), c(b)), wide: { [a]: c(a) >= c(b) || c(a) >= 10, [b]: c(b) > c(a) || c(b) >= 10 } });
   const two = [pair('s', 'w'), pair('o', 't')]; fs = best(two, X, area); if (fs >= MIN) return { pages: two.map(p => ({ ...p, fs })), X };
-  // ٣) صفحة لكل قسم، وإذا طال القسم يتوزع على أكثر من صفحة بالخط نفسه
+  // ٣) القسم الأكثر عبارات في صفحة لحاله، والثلاثة الباقية معًا في صفحة
+  const big = ['s', 'w', 'o', 't'].reduce((a, k) => c(k) > c(a) ? k : a, 's'), rest = ['s', 'w', 'o', 't'].filter(k => k !== big);
+  const three = [{ kind: 'one', parts: [[big, G[big]]] }, { kind: 'three', parts: rest.map(k => [k, G[k]]), gc: rest.map(k => `${wt(c(k)).toFixed(3)}fr`).join(' '), wide: Object.fromEntries(rest.map(k => [k, c(k) >= 9])) }];
+  fs = best(three, X, area); if (fs >= MIN) return { pages: three.map(p => ({ ...p, fs })), X };
+  // ٤) صفحة لكل قسم، وإذا طال القسم يتوزع على أكثر من صفحة بالخط نفسه
   const m = probe(), P = [], F = 17;
   for (const k of ['s', 'w', 'o', 't']) { const L = G[k], chunks = []; let cur = [];
     for (const x of L) { const t = [...cur, x]; m.innerHTML = String(page({ kind: 'one', parts: [[k, t]], fs: F }, X, 0, 2, area)); if (cur.length && over(m.firstElementChild)) { chunks.push(cur); cur = [x]; } else cur = t; }
-    chunks.push(cur); chunks.forEach((ch, i) => P.push({ kind: 'one', fs: F, parts: [[k, ch, chunks.length > 1 ? `${i + 1} من ${chunks.length}` : '', L.length]] })); }
+    chunks.push(cur); if (chunks.length > 1) { const per = Math.ceil(L.length / chunks.length); chunks.length = 0; for (let i = 0; i < L.length; i += per) chunks.push(L.slice(i, i + per)); } chunks.forEach((ch, i) => P.push({ kind: 'one', fs: F, parts: [[k, ch, chunks.length > 1 ? `${i + 1} من ${chunks.length}` : '', L.length]] })); }
   m.innerHTML = ''; return { pages: P, X };
 }
 export function stage() { const L = ui.pages; if (!L) return ''; return page(L.pages[ui.page], L.X, ui.page, L.pages.length, ui.area); }
