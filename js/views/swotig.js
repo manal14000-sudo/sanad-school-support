@@ -45,7 +45,7 @@ const RULES = [
   ['laptop', ['تقني', 'رقمي', 'منصة', 'منصات', 'إلكترون', 'حاسب', 'ذكاء', 'مدرستي']], ['chart', ['نافس', 'اختبار', 'التقويم المدرسي', 'نتائج', 'تحصيل']],
   ['hands', ['أسر', 'أولياء', 'الأمهات', 'شراك', 'المجتمع', 'مجتمعي', 'الجهات', 'تعاون', 'تكامل']], ['flag', ['قياد', 'إدار', 'حوكمة', 'التخطيط التشغيلي']],
   ['grad', ['تدريب', 'مهني', 'التطوير', 'دورات', 'مجتمعات التعلم', 'ورش']], ['cal', ['انضباط', 'حضور', 'غياب', 'تأخر', 'دوام']], ['buoy', ['فروق', 'علاج', 'إثرائ', 'تدخل', 'دعم']],
-  ['trophy', ['نشاط', 'أنشطة', 'موهب', 'مسابق', 'جوائز', 'إنجاز', 'تميز']], ['clock', ['وقت', 'زمن', 'الجدول', 'نصاب', 'عبء', 'أعباء']], ['coins', ['موارد', 'ميزانية', 'مالي', 'تمويل', 'تكلفة']],
+  ['coins', ['موارد', 'ميزانية', 'مالي', 'تمويل', 'تكلفة']], ['trophy', ['نشاط', 'أنشطة', 'موهب', 'مسابق', 'جوائز', 'إنجاز', 'تميز']], ['clock', ['وقت', 'زمن', 'الجدول', 'نصاب', 'عبء', 'أعباء']],
   ['building', ['مبنى', 'مبان', 'مرافق', 'بيئة مدرسية', 'البيئة المدرسية', 'فصول', 'قاعات', 'تجهيز', 'صيانة']], ['shield', ['أمن', 'سلامة', 'حماية', 'مخاطر', 'طوارئ']],
   ['board', ['معلم', 'كادر', 'الكوادر', 'منسوب', 'تدريس', 'التدريسية', 'استراتيجي']], ['students', ['طالب', 'الطالبات', 'المتعلم', 'الطلاب', 'الصف']],
   ['heart', ['قيم', 'هوية', 'وطني', 'الإسلامي', 'سلوك', 'انتماء']], ['chat', ['تواصل', 'اتصال', 'إعلام', 'التوعية']], ['pulse', ['صحة', 'صحي', 'نفسي', 'إرشاد', 'رفاه']],
@@ -57,10 +57,10 @@ const NR = RULES.map(([k, w]) => [k, w.map(norm)]);
 export const iconFor = (text, q) => { const t = norm(text); for (const [k, w] of NR) if (w.some(x => t.includes(x))) return k; if (/انخفاض|تدني|تراجع|قله|نقص/.test(t)) return 'down'; if (/ارتفاع|تحسن|تقدم/.test(t)) return 'up'; return Q[q].i; };
 
 const Q = {
-  s: { t: 'نقاط القوة', L: 'S', sub: 'داخلية · إيجابية', i: 'star', c: '#0d7a60' },
-  w: { t: 'نقاط الضعف', L: 'W', sub: 'داخلية · تحتاج تحسينًا', i: 'alert', c: '#c47a1e' },
-  o: { t: 'الفرص', L: 'O', sub: 'خارجية · يمكن استثمارها', i: 'rocket', c: '#1f6fa8' },
-  t: { t: 'التحديات', L: 'T', sub: 'خارجية · تحتاج تحوّطًا', i: 'shield', c: '#b2434b' },
+  s: { t: 'نقاط القوة', L: 'S', sub: 'داخلية · إيجابية', i: 'star', c: '#0d7a60', rgb: '13,122,96', lt: '#7fd1b6' },
+  w: { t: 'نقاط الضعف', L: 'W', sub: 'داخلية · تحتاج تحسينًا', i: 'alert', c: '#c47a1e', rgb: '196,122,30', lt: '#f0bd78' },
+  o: { t: 'الفرص', L: 'O', sub: 'خارجية · يمكن استثمارها', i: 'rocket', c: '#1f6fa8', rgb: '31,111,168', lt: '#8cc4ec' },
+  t: { t: 'التحديات', L: 'T', sub: 'خارجية · تحتاج تحوّطًا', i: 'shield', c: '#b2434b', rgb: '178,67,75', lt: '#f0a0a6' },
 };
 const ui = { area: '', step: 4, dark: false, el: null };
 const fit = n => n <= 4 ? 'f1' : n <= 7 ? 'f2' : n <= 10 ? 'f3' : n <= 16 ? 'f4' : 'f5';
@@ -71,7 +71,7 @@ export function stage(area = ui.area) {
   return h`<div class="igs${ui.dark ? ' dk' : ''}" data-step="${ui.step}">
     <header class="igh"><div class="igt"><small>${sch.name || ''}</small><h1>تحليل سوات للمدرسة${A ? h`<span>· ${A}</span>` : ''}</h1><p>نقاط القوة والضعف، والفرص والتحديات</p></div>${logoOn() ? h`<div class="igl">${LOGO}<b>سَنَد</b></div>` : ''}</header>
     <div class="igg">${Object.entries(Q).map(([k, q], qi) => { const L = X.filter(x => x.quad === k);
-      return h`<section class="igq ${k}" data-i="${qi + 1}" style="--qc:${q.c}"><span class="igw">${svg(q.i)}</span><header><b class="igL">${q.L}</b><div><h2>${q.t}</h2><small>${q.sub}</small></div><span class="ign">${L.length}</span></header>
+      return h`<section class="igq ${k}" data-i="${qi + 1}" style="--qc:${q.c};--qr:${q.rgb};--ql:${q.lt}"><span class="igw">${svg(q.i)}</span><header><b class="igL">${q.L}</b><div><h2>${q.t}</h2><small>${q.sub}</small></div><span class="ign">${L.length}</span></header>
         ${L.length ? h`<ul class="${fit(L.length)}">${L.map(x => h`<li><span class="igc">${svg(iconFor(x.text, k))}</span><span>${x.text}</span></li>`)}</ul>` : h`<p class="ige">لا توجد عبارات في هذا القسم.</p>`}</section>`; })}
       <div class="igm" aria-hidden="true"><span class="s">S</span><span class="w">W</span><span class="o">O</span><span class="t">T</span></div></div>
     <footer class="igf"><span>${X.length} عبارة</span><span>أُعد عبر منصة سَنَد للدعم المدرسي</span></footer></div>`;
