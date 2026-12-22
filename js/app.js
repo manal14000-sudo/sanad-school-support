@@ -4,7 +4,7 @@
 import { h, raw, ic, toast } from './ui.js';
 import { all, S, onChange } from './store.js';
 
-let bip = globalThis.__bip || null, reg = null;
+let bip = globalThis.__bip || null, reg = null, installed = false;
 const KEY = 'sanad-app-card';
 const local = (k, v) => { try { if (v === undefined) return localStorage.getItem(k) || ''; localStorage.setItem(k, v); } catch { return ''; } };
 export const standalone = () => !!(globalThis.matchMedia?.('(display-mode: standalone)').matches || navigator.standalone === true);
@@ -29,6 +29,8 @@ export function startApp() {
   addEventListener('sanad:bip', () => { bip = globalThis.__bip || bip; rerender(); fab(); });
   addEventListener('appinstalled', () => { bip = null; globalThis.__bip = null; local(FAB, 'done'); toast('ثُبّت تطبيق سَنَد على جهازك'); rerender(); fab(); });
   addEventListener('hashchange', fab); fab();
+  // إن كان سَنَد مثبتًا على هذا الجهاز (المتصفح لا يرسل إشارة التثبيت حينها) نخفي الزر
+  navigator.getInstalledRelatedApps?.().then(L => { if (L?.length) { installed = true; fab(); rerender(); } }).catch(() => {});
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').then(r => { reg = r; }).catch(() => {});
   navigator.serviceWorker?.addEventListener?.('message', e => { if (e.data?.route) location.hash = e.data.route; });
   // إشعارات المنصة الجديدة تظهر تنبيهًا على الجهاز إن كانت الصفحة في الخلفية
@@ -59,7 +61,7 @@ const FAB = 'sanad-fab';
 const fabHidden = () => { const v = local(FAB); return v === 'done' || (v && Date.now() - +v < 7 * 864e5); };
 export function fab() {
   if (typeof document === 'undefined' || !document.body) return;
-  let el = document.getElementById('appfab'); const off = standalone() || fabHidden() || /^#(tv|sign)=/.test(location.hash);
+  let el = document.getElementById('appfab'); const off = standalone() || installed || fabHidden() || /^#(tv|sign)=/.test(location.hash);
   if (off) { el?.remove(); return; }
   if (!el) { el = document.createElement('div'); el.id = 'appfab'; el.setAttribute('role', 'group'); el.setAttribute('aria-label', 'تثبيت سَنَد'); document.body.append(el);
     el.innerHTML = `<button class="fabb" data-act="appFab">${ic('phone').toString()}<span>ثبّتي سَنَد تطبيقًا</span></button><button class="fabx" data-act="appFabHide" aria-label="إخفاء زر التثبيت أسبوعًا" title="إخفاء أسبوعًا">${ic('x').toString()}</button>`; }
@@ -77,7 +79,7 @@ const STEPS = {
 async function fabSteps() {
   const { modal } = await import('./ui.js'); const d = device(), L = STEPS[d].map(x => x.replace('SHARE', ic('share').toString()));
   const t = { ios: 'الآيفون والآيباد', android: 'الأندرويد', edge: 'متصفح Edge', chrome: 'متصفح Chrome', mac: 'الماك', firefox: 'هذا المتصفح', other: 'هذا الجهاز' }[d];
-  const m = modal('تثبيت سَنَد تطبيقًا', h`<p class="lead">${d === 'ios' ? 'أبل لا تسمح بالتثبيت بضغطة، والطريقة سهلة:' : `خطوات التثبيت على ${t}:`}</p><ol class="fabs">${L.map(x => h`<li>${raw(x)}</li>`)}</ol><p class="mut sm">بعدها تفتحين سَنَد من أيقونته مثل أي تطبيق، ويختفي هذا الزر.</p><div class="acts"><button class="btn" data-x>تم</button></div>`);
+  const m = modal('تثبيت سَنَد تطبيقًا', h`<p class="lead">${d === 'ios' ? 'أبل لا تسمح بالتثبيت بضغطة، والطريقة سهلة:' : `خطوات التثبيت على ${t}:`}</p><ol class="fabs">${L.map(x => h`<li>${raw(x)}</li>`)}</ol>${['edge', 'chrome'].includes(d) ? h`<p class="mut sm">${ic('bulb')} المتصفح يسمح بالتثبيت بنقرة واحدة من هذا الزر بعد أن تتصفحي سَنَد قليلًا. وإن كان سَنَد مثبتًا من قبل فلن يعرض التثبيت مرة أخرى: تجدينه في قائمة «ابدأ» أو بالبحث عن «سَنَد»، أو من زر «فتح في التطبيق» في شريط العنوان.</p>` : ''}<p class="mut sm">بعدها تفتحين سَنَد من أيقونته مثل أي تطبيق، ويختفي هذا الزر.</p><div class="acts"><button class="btn" data-x>تم</button></div>`);
   return m;
 }
 export const acts = {
