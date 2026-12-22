@@ -657,3 +657,4 @@ table.tbl{width:100%;border-collapse:collapse}.tbl th,.tbl td{border:1px solid v
 .bktoc:has(li:nth-child(8)){padding-top:56px;gap:10px}.bktoc:has(li:nth-child(8)) h2{margin-bottom:6px;font-size:34px}
 .bktoc ol:has(li:nth-child(8)){gap:8px}.bktoc ol:has(li:nth-child(8)) .n{width:40px;height:40px;font-size:17px;border-radius:11px}
 .bktoc ol:has(li:nth-child(8)) li,.bktoc ol:has(li:nth-child(8)) li b{font-size:18px}
+.prnow .it small{display:block}
