@@ -633,3 +633,10 @@ table.tbl{width:100%;border-collapse:collapse}.tbl th,.tbl td{border:1px solid v
 .rsd{opacity:.75}
 .rsbars{display:flex;align-items:flex-end;gap:12px;height:140px;padding:10px 6px 0;border-bottom:2px solid var(--line);margin-top:12px}
 .rsbars i{flex:1;border-radius:8px 8px 0 0;background:linear-gradient(to top,#0d7a60,#4fc795)}
+.pg .bkexs{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pg .bkex{display:flex;gap:8px;align-items:flex-start;padding:8px 10px;border-radius:12px}
+.pg .bkex.ok{background:#eaf6f0;border-inline-start:4px solid #12875a}.pg .bkex.no{background:#fbefee;border-inline-start:4px solid #c8342f}
+.pg .bkex>span{flex:none;display:grid;place-items:center;width:24px;height:24px;border-radius:50%;color:#fff}
+.pg .bkex.ok>span{background:#12875a}.pg .bkex.no>span{background:#c8342f}.pg .bkex>span .ic{width:15px;height:15px}
+.pg .bkex p{margin:0;font-size:13.5px;font-weight:700;line-height:1.7}.pg .bkex small{font-size:12px;color:#4f6475}
+.pg.port .bkexs{grid-template-columns:1fr}

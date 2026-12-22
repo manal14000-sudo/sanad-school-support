@@ -128,6 +128,35 @@ function gapParts() {
   return out.filter(Boolean);
 }
 
+// ───── الرؤية والرسالة: الفرق بينهما وكيف تُصاغان ─────
+const ex = (ok, t, why) => h`<div class="bkex ${ok ? 'ok' : 'no'}"><span>${ic(ok ? 'check' : 'x')}</span><div><p>«${t}»</p><small>${why}</small></div></div>`;
+const vmParts = () => [
+  h`<div class="bkg"><h3>${ic('compass')}لكل مدرسة ولكل معلمة رؤية ورسالة</h3><p>الرؤية والرسالة بوصلة العمل: الرؤية تحدد إلى أين نتجه، والرسالة تصف كيف نسير كل يوم. ومن دونهما تتحول الخطط إلى أعمال متفرقة لا يجمعها هدف. وكما تكتب المدرسة رؤيتها ورسالتها، تحتاج كل معلمة رؤية ورسالة لصفها تقيس بهما عملها.</p></div>`,
+  { head: ['', 'الرؤية', 'الرسالة'], w: [16, 42, 42], rows: [
+    ['تجيب عن', 'إلى أين نريد أن نصل؟', 'ماذا نفعل كل يوم لنصل؟ ولمن؟ وكيف؟'],
+    ['الزمن', 'المستقبل البعيد، الصورة التي نحلم بها', 'الحاضر المستمر، العمل اليومي'],
+    ['الطول', 'عبارة قصيرة ملهمة، سطر واحد يسهل حفظه', 'فقرة قصيرة من سطرين إلى ثلاثة'],
+    ['المحتوى', 'الطموح والأثر النهائي', 'من نخدم، وماذا نقدم، وبأي طريقة، وبأي قيم'],
+    ['الصياغة', 'عبارة اسمية غالبًا: «متعلمات واثقات…»', 'فعل مضارع غالبًا: «نقدّم… نعمل… نبني…»'],
+  ] },
+  h`<div class="bkgm">${[
+    ['#c9a24a', 'الرؤية', 'قصيرة وسهلة الحفظ', 'إذا لم تحفظها المعلمات والطالبات فهي طويلة.'],
+    ['#c9a24a', 'الرؤية', 'طموحة وممكنة', 'تلهم وتتحدى، لكنها لا تعد بالمستحيل.'],
+    ['#0d7a60', 'الرسالة', 'تذكر من نخدم وكيف', 'الطالبات والأسر، والتعلم والبيئة والشراكة.'],
+    ['#0d7a60', 'الرسالة', 'تخص مدرستنا', 'لو صلحت لأي مدرسة دون تغيير، فهي عامة جدًا.'],
+  ].map(([c, a, b, d]) => h`<div style="--qc:${c}"><small>${a}</small><b>${b}</b><p>${d}</p></div>`)}</div>`,
+  h`<div class="bkg"><h3>${ic('school')}أمثلة لرؤية المدرسة ورسالتها</h3><div class="bkexs">
+    ${ex(1, 'متعلمات واثقات، يقرأن العالم ويصنعن المستقبل.', 'رؤية قصيرة وملهمة، تصف الأثر في الطالبة.')}
+    ${ex(0, 'نسعى إلى أن نكون مدرسة متميزة في جميع المجالات وتحقيق أعلى النتائج وتطبيق أحدث الاستراتيجيات وتفعيل الشراكة المجتمعية.', 'طويلة وعامة، وتخلط الرؤية بالرسالة، ويصعب حفظها.')}
+    ${ex(1, 'نقدّم لطالباتنا تعلمًا نشطًا في بيئة آمنة محفزة، بمعلمات يتعلمن باستمرار، وشراكة فاعلة مع الأسرة، لنبني شخصيات متوازنة معتزة بدينها ووطنها.', 'رسالة تذكر من نخدم، وماذا نقدم، وكيف، وبأي قيم.')}
+    ${ex(0, 'تحقيق التميز.', 'قصيرة جدًا للرسالة، ولا تقول من نخدم ولا كيف نعمل.')}</div></div>`,
+  h`<div class="bkg"><h3>${ic('users')}أمثلة لرؤية المعلمة ورسالتها</h3><div class="bkexs">
+    ${ex(1, 'أن تغادر كل طالبة صفي وهي تحب التعلم وتثق بقدرتها.', 'رؤية شخصية واضحة، تقيس بها المعلمة أثرها.')}
+    ${ex(1, 'أصمم دروسًا تراعي فروق طالباتي، وأقيس تعلمهن باستمرار، وأعالج الفجوة مبكرًا، وأتعلم كل عام مهارة جديدة.', 'رسالة عملية بأفعال يومية يمكن متابعتها.')}
+    ${ex(0, 'أن أكون معلمة مثالية.', 'عبارة عامة لا تصف أثرًا في الطالبات ولا طريقة عمل.')}</div>
+    <p class="rule"><b>اختبار سريع قبل الاعتماد:</b> هل تُحفظ الرؤية في سطر؟ هل تجيب الرسالة عن «من، وماذا، وكيف»؟ هل تخص مدرستنا أو صفي وحده؟ هل نرى أثرها في خطتنا وإجراءاتها؟</p></div>`,
+];
+
 // ───── ترتيب المؤشرات والمجالات (مثل الفرز في الإكسل) ─────
 const RK = { src: [['external', 'التقويم الخارجي'], ['self', 'التقويم الذاتي']], unit: [['ind', 'المؤشرات'], ['area', 'المجالات']], order: [['both', 'الأضعف والأقوى معًا'], ['asc', 'تصاعدي: الأضعف أولًا'], ['desc', 'تنازلي: الأقوى أولًا']], n: [['5', 'أول 5'], ['10', 'أول 10'], ['0', 'الكل']], pos: [['start', 'في بداية الملف'], ['end', 'في نهاية الملف']] };
 const r2 = v => +(+v).toFixed(2);
@@ -152,6 +181,7 @@ export function sections() {
   const sw = all('swot'), pk = sw.filter(x => x.pick).length, P = pairs();
   return [
     { id: 'vision', t: 'رؤيتنا في التحسين والاستدامة', icon: 'bulb', c: '#c9a24a', sub: 'أهمية التحسين وعائده على الطالبات والوطن ورؤية 2030، والتقنية، والمحافظة على التميز', has: true },
+    { id: 'vm', t: 'الرؤية والرسالة', icon: 'compass', c: '#2f6fb0', sub: 'الفرق بين الرؤية والرسالة، وكيف تُصاغان للمدرسة والمعلمة، بأمثلة', has: true },
     { id: 'rank', t: 'ترتيب المؤشرات والمجالات', icon: 'trend', c: '#6d4bb3', sub: 'فرز تصاعدي أو تنازلي، فتعرفين أضعف ما عندك وأقواه', has: P.length > 0 },
     { id: 'external', t: 'التقويم الخارجي', icon: 'shield', c: '#1f6fa8', sub: 'صفحات إنفوجرافيك مثل شاشة العرض', has: bookHas('external'), modes: [['b', 'مختصر: النظرة العامة والمجالات'], ['f', 'كامل: كل المجالات ومؤشراتها']] },
     { id: 'self', t: 'التقويم الذاتي', icon: 'eye', c: '#0d7a60', sub: 'صفحات إنفوجرافيك مثل شاشة العرض', has: bookHas('self'), modes: [['b', 'مختصر: النظرة العامة والمجالات'], ['f', 'كامل: كل المجالات ومؤشراتها']] },
@@ -162,7 +192,7 @@ export function sections() {
     ...plansOf().map(p => ({ id: 'p:' + p.id, t: PLAN[p.type] || 'خطة', icon: { improve: 'trend', support: 'support', operational: 'gear' }[p.type] || 'plan', c: '#0c3b43', sub: `${p.title}، ${cnt(p.items.length, 'إجراء واحد', 'إجراءان', 'إجراءات', 'إجراءً')}`, has: true, p }))]; }
 
 // اختيارات المشرفة تُحفظ في المتصفح
-const BK = 'sanad-book', DEF = { on: { vision: 1, gaps: 1, rank: 1, external: 1, self: 1, nafs: 1, swot: 1, prio: 1 }, m: {}, rk: { src: 'external', unit: 'ind', order: 'both', n: '5', pos: 'start' }, or: 'l', title: 'الخطة المدرسية' };
+const BK = 'sanad-book', DEF = { on: { vision: 1, vm: 1, gaps: 1, rank: 1, external: 1, self: 1, nafs: 1, swot: 1, prio: 1 }, m: {}, rk: { src: 'external', unit: 'ind', order: 'both', n: '5', pos: 'start' }, or: 'l', title: 'الخطة المدرسية' };
 const st = () => { try { const v = JSON.parse(localStorage.getItem(BK) || 'null'); return v ? { ...DEF, ...v, rk: { ...DEF.rk, ...v.rk }, m: { ...v.m }, on: { ...DEF.on, ...v.on } } : structuredClone(DEF); } catch { return structuredClone(DEF); } };
 const keep = s => { try { localStorage.setItem(BK, JSON.stringify(s)); } catch { /* المتصفح يمنع الحفظ */ } };
 const isOn = (s, x) => x.has && (x.p ? s.on[x.id] !== 0 : !!s.on[x.id]);
@@ -170,15 +200,16 @@ const modeOf = (s, x) => s.m[x.id] || x.modes?.[0][0];
 
 export async function book(s) {
   const L = sections().filter(x => isOn(s, x)); if (!L.length) throw new Error('اختاري قسمًا واحدًا على الأقل.');
-  const vi = L.filter(x => x.id === 'vision'), rk = L.find(x => x.id === 'rank'), body = L.filter(x => x.id !== 'rank' && x.id !== 'vision'), S = [...vi, ...(rk ? (s.rk.pos === 'end' ? [...body, rk] : [rk, ...body]) : body)];
+  const vi = L.filter(x => x.id === 'vision' || x.id === 'vm'), rk = L.find(x => x.id === 'rank'), body = L.filter(x => !['rank', 'vision', 'vm'].includes(x.id)), S = [...vi, ...(rk ? (s.rk.pos === 'end' ? [...body, rk] : [rk, ...body]) : body)];
   const parts = [], names = [];
   for (const [i, x] of S.entries()) {
     const head = x.p ? x.p.title : x.t, m = modeOf(s, x); names.push(x.t);
-    const sub = x.id === 'rank' ? `${RK.unit.find(u => u[0] === s.rk.unit)[1]} في ${RK.src.find(u => u[0] === s.rk.src)[1]}` : x.p ? PLAN[x.p.type] : x.id === 'swot' ? 'نقاط القوة والضعف، والفرص والتحديات' : x.id === 'prio' ? 'الهدف 100% في كل أولوية: أين كنا وأين وصلنا' : x.id === 'vision' ? 'رؤية مشرفة الدعم المدرسي' : x.id === 'gaps' ? 'حين يختلف التقدير عن الأثر' : 'ما حققته المدرسة، بالرسوم';
+    const sub = x.id === 'rank' ? `${RK.unit.find(u => u[0] === s.rk.unit)[1]} في ${RK.src.find(u => u[0] === s.rk.src)[1]}` : x.p ? PLAN[x.p.type] : x.id === 'swot' ? 'نقاط القوة والضعف، والفرص والتحديات' : x.id === 'prio' ? 'الهدف 100% في كل أولوية: أين كنا وأين وصلنا' : x.id === 'vision' ? 'رؤية مشرفة الدعم المدرسي' : x.id === 'vm' ? 'بوصلة المدرسة وبوصلة المعلمة' : x.id === 'gaps' ? 'حين يختلف التقدير عن الأثر' : 'ما حققته المدرسة، بالرسوم';
     parts.push({ sec: head }, banner(i + 1, head, sub));
     if (x.p) parts.push(...planSpec(x.p).parts.slice(0, -1));
     else if (x.id === 'rank') parts.push(...rankParts(s.rk));
     else if (x.id === 'vision') parts.push(...visionParts());
+    else if (x.id === 'vm') parts.push(...vmParts());
     else if (x.id === 'gaps') parts.push(...gapParts());
     else if (x.id === 'swot') { parts.push(...swotGuide(), { br: 1 }); if (m === 'tbl') parts.push(...swotParts()); else (await bookPages()).forEach(f => parts.push({ fig: f, nat: [1600, 1000] })); }
     else if (x.id === 'prio') bookPrios(m === 'f').forEach(z => parts.push(slide(z)));
@@ -201,7 +232,7 @@ function page() {
   <section class="card bkpage"><header>${ic('docs')}<h2>شكل الملف</h2></header><div class="flt">
     <div class="fld"><label for="bk-t">العنوان على الغلاف</label><input id="bk-t" data-ch="bkOpt" data-k="title" value="${s.title}" placeholder="الخطة المدرسية"></div>
     <div class="fld"><label for="bk-or">اتجاه الصفحة</label>${sel('or', [['l', 'A4 عرضي (أنسب للجداول والإنفوجرافيك)'], ['p', 'A4 طولي']], s.or, raw('id="bk-or"'))}</div></div>
-    <p class="mut sm">الترتيب في الملف: ${on.length ? h`${(() => { const v = on.filter(x => x.id === 'vision'), r = on.filter(x => x.id === 'rank'), b = on.filter(x => x.id !== 'rank' && x.id !== 'vision'); return [...v, ...(s.rk.pos === 'end' ? [...b, ...r] : [...r, ...b])].map(x => x.t).join('، '); })()}` : 'لم تختاري أقسامًا بعد'}.</p>
+    <p class="mut sm">الترتيب في الملف: ${on.length ? h`${(() => { const v = on.filter(x => x.id === 'vision' || x.id === 'vm'), r = on.filter(x => x.id === 'rank'), b = on.filter(x => !['rank', 'vision', 'vm'].includes(x.id)); return [...v, ...(s.rk.pos === 'end' ? [...b, ...r] : [...r, ...b])].map(x => x.t).join('، '); })()}` : 'لم تختاري أقسامًا بعد'}.</p>
     <div class="row">${btn('bookGo', 'تصدير PDF', 'down', { cls: 'gold' })}</div></section>`;
 }
 export const views = { export: { html: page } };
