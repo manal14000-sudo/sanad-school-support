@@ -1,7 +1,9 @@
 // اجتماعاتي: محاضر الاجتماعات والورش واللقاءات، وبيان الحضور بتوقيع المعلمات من الجوال أو الآيباد، واعتماد المديرة، والتصدير PDF وWord
 import { h, raw, ic, $, put, tag, btn, empty, head, formBox, confirmBox, toast, fmt, wd, iso, today, cnt, signPad, modal, lib, saveBlob, expBtns, upBtn } from '../ui.js';
 import { all, get, can, S, api, school, uid } from '../store.js';
-import { exportPdf } from '../pdf.js';
+import { exportPdf, logoOn } from '../pdf.js';
+import { present } from '../present.js';
+import { infographic, tint } from '../igcard.js';
 import { ROLES } from '../data.js';
 import { template, readMinutes } from '../tpl.js';
 import { safeLink, passBox } from '../remind.js';
@@ -43,10 +45,16 @@ function list() {
 }
 
 const sec = (t, L, o = 1) => (o ? L?.length : L) ? h`<section class="card"><header><h2>${t}</h2></header>${o ? h`<ol class="mtl">${L.map(x => h`<li>${x}</li>`)}</ol>` : L}</section>` : '';
+// الأهداف والمحاور والموجهات والتوصيات: تُعرض شرائح وإنفوجرافيك
+const hasBody = m => [m.goals, m.axes, m.guides, m.recs].some(x => x?.length);
+const mtDeck = m => { const t = TY(m.type); return { title: m.title, short: m.title, kicker: `${t[0]} · ${wd(m.date)} ${fmt(m.date)}`, school: school().name || '', sub: [m.place, m.lead && `${t[3]}: ${m.lead}`].filter(Boolean).join(' · '), date: `${wd(m.date)} ${fmt(m.date)}`, logo: logoOn(), foot: t[1],
+  endTitle: 'شكرًا لكن', endSub: m.recs?.length ? 'نلتزم بالتوصيات ونتابع تنفيذها معًا.' : 'شكرًا لحضوركن ومشاركتكن.',
+  sections: [[GOALS(m), m.goals, 'target'], [m.type === 'workshop' ? 'محاور الورشة' : 'المحاور', m.axes, 'layers'], ['الموجهات', m.guides, 'bulb'], ['التوصيات', m.recs, 'check']].filter(([, L]) => L?.length)
+    .map(([tt, L, icon], k) => tint({ t: tt, icon, items: L.map(x => typeof x === 'string' ? { text: x } : { text: x.text, sub: [x.resp && `المسؤولية: ${x.resp}`, x.due && `الموعد: ${x.due}`].filter(Boolean).join(' · ') }) }, k)) }; };
 function detail(m) {
   const t = TY(m.type), L = sheet(m), n = L.filter(r => r.sign).length, S_ = signs(m.id), lead = S_.find(s => s.kind === 'lead'), pr = S_.find(s => s.kind === 'principal'), me = mySign(m);
   return h`<div class="acts">${btn('mtBack', 'جميع الاجتماعات', 'back', { cls: 'bk' })}</div>
-  ${head(m.title, `${t[0]}، ${wd(m.date)} ${fmt(m.date)}`, staff() ? h`${S.mode === 'hosted' ? btn('mtQr', 'رمز الحضور QR', 'qr', { id: m.id, cls: 'gold' }) : ''}${btn('mtKiosk', 'التوقيع على هذا الجهاز', 'edit', { id: m.id, cls: S.mode === 'hosted' ? 'ghost' : 'gold' })}${expBtns('mtAtt', 'بيان الحضور', { id: m.id })}${expBtns('mtPdf', 'تصدير المحضر', { id: m.id })}${btn('mtWord', 'Word', 'file', { id: m.id, cls: 'ghost' })}` : h`${canSign(m) ? btn('mtSign', can('principal') ? 'اعتماد المديرة وتوقيعها' : 'وقّعي حضورك', 'edit', { id: m.id, cls: 'gold' }) : ''}${me ? tag('تم توقيعك', 'g') : !m.open ? tag('التوقيع مغلق') : ''}`)}
+  ${head(m.title, `${t[0]}، ${wd(m.date)} ${fmt(m.date)}`, staff() ? h`${hasBody(m) ? [btn('mtIg', 'إنفوجرافيك', 'image', { id: m.id, cls: 'gold' }), btn('mtShow', 'عرض', 'play', { id: m.id, cls: 'ghost' })] : ''}${S.mode === 'hosted' ? btn('mtQr', 'رمز الحضور QR', 'qr', { id: m.id, cls: 'gold' }) : ''}${btn('mtKiosk', 'التوقيع على هذا الجهاز', 'edit', { id: m.id, cls: S.mode === 'hosted' ? 'ghost' : 'gold' })}${expBtns('mtAtt', 'بيان الحضور', { id: m.id })}${expBtns('mtPdf', 'تصدير المحضر', { id: m.id })}${btn('mtWord', 'Word', 'file', { id: m.id, cls: 'ghost' })}` : h`${hasBody(m) ? [btn('mtIg', 'إنفوجرافيك', 'image', { id: m.id, cls: 'ghost' }), btn('mtShow', 'عرض', 'play', { id: m.id, cls: 'ghost' })] : ''}${canSign(m) ? btn('mtSign', can('principal') ? 'اعتماد المديرة وتوقيعها' : 'وقّعي حضورك', 'edit', { id: m.id, cls: 'gold' }) : ''}${me ? tag('تم توقيعك', 'g') : !m.open ? tag('التوقيع مغلق') : ''}`)}
   <div class="g2"><section class="card"><header>${ic(t[2])}<h2>بيانات ${t[0]}</h2>${staff() ? h`<span class="sp row">${btn('mtEdit', 'تعديل', 'edit', { id: m.id, cls: 'ghost mini' })}<button class="icb" data-act="mtDel" data-id="${m.id}" aria-label="حذف الاجتماع">${ic('trash')}</button></span>` : ''}</header>
     ${safeLink(m.link) ? h`<div class="lk">${ic('play')}<span><b>بث مباشر</b>${passBox(m.pass)}</span><a class="btn gold mini" href="${safeLink(m.link)}" target="_blank" rel="noopener noreferrer">انضمي</a></div>` : ''}<dl class="it" style="border:0;padding:0">${[['النوع', t[0]], ['اليوم والتاريخ', `${wd(m.date)} ${fmt(m.date)}`], ['الوقت', when(m)], ['المكان', m.place], ['الفئة المستهدفة', m.target], [t[3], m.lead]].filter(r => r[1]).map(([a, b]) => h`<div><dt>${a}</dt><dd>${b}</dd></div>`)}</dl>${m.notes ? h`<p class="pre mut">${m.notes}</p>` : ''}</section>
   <section class="card"><header>${ic('users')}<h2>بيان الحضور</h2>${sees() ? h`<span class="sp">${tag(`${n}${L.length > n ? ' من ' + L.length : ''} وقّعن`, n && n === L.length ? 'g' : 'b')}</span>` : ''}</header>${sees() ? '' : h`<p class="lead">${me ? 'سُجّل حضورك بهذا التوقيع:' : m.open ? 'لم توقّعي بعد. اضغطي «وقّعي حضورك» أعلاه.' : 'التوقيع على هذا الاجتماع مغلق.'}</p>${me ? h`<img class="sgi" src="${me.img}" alt="توقيعك">` : ''}`}
@@ -148,6 +156,7 @@ async function word(m) {
 
 export const views = { meetings: { html: page } };
 export const acts = {
+  mtShow: e => present(mtDeck(get('meetings', e.dataset.id))), mtIg: e => infographic(mtDeck(get('meetings', e.dataset.id))),
   mtF: e => { ui.f = e.dataset.id; refresh(); }, mtBack: () => { ui.id = null; refresh(); },
   mtOpen: e => { ui.id = e.dataset.id; if (location.hash !== '#meetings') location.hash = 'meetings'; else { refresh(); scrollTo(0, 0); } },
   mtNew: () => formBox('اجتماع جديد', F(), async v => { const x = await api.put('meetings', { ...build(v), expect: [] }); ui.id = x.id; toast('أُضيف الاجتماع. حددي المدعوات، أو اتركي التوقيع مفتوحًا للجميع'); refresh(); }, { wide: true, intro: 'اختاري النوع والتاريخ، ثم أضيفي الأهداف والمحاور والتوصيات. يمكنك إكمالها لاحقًا.' }),
