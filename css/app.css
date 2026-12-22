@@ -511,6 +511,6 @@ table.tbl{width:100%;border-collapse:collapse}.tbl th,.tbl td{border:1px solid v
 .scr h1 .ic{width:1em;height:1em;margin-inline-end:.3em;vertical-align:-.12em}
 .prpk label.it{display:flex;align-items:center;gap:12px;cursor:pointer;border-inline-start:4px solid var(--dc)}.prpk label.it>span{flex:1}.prpk input{width:20px;height:20px;accent-color:var(--em,#0d7a60)}
 /* هديتي: شبكة العادات */
-.gp .hb{display:flex}.gp .hg{flex:1;display:grid;grid-template-columns:minmax(0,19fr) repeat(30,minmax(0,2.7fr));grid-template-rows:auto repeat(8,minmax(0,1fr));border:1px solid #b9c7c5;border-radius:12px;overflow:hidden;background:#fff}
+.gp .hb{display:flex;align-items:stretch}.gp .hg{flex:1;align-self:stretch;display:grid;grid-template-columns:minmax(0,19fr) repeat(30,minmax(0,2.7fr));grid-template-rows:auto repeat(8,minmax(0,1fr));border:1px solid #b9c7c5;border-radius:12px;overflow:hidden;background:#fff}
 .gp .hg>b{background:var(--b);color:#fff;font:700 12px Cairo;display:grid;place-items:center;padding:6px 0;border-inline-start:1px solid #fff6}.gp .hg>b.hh{font-size:14.5px;border:0}
 .gp .hg>i{border-top:1px solid #b9c7c5;border-inline-start:1px solid #dbe4e2;min-height:0}.gp .hg>i.hn{border-inline-start:0;background:var(--s)}
