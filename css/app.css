@@ -571,7 +571,7 @@ table.tbl{width:100%;border-collapse:collapse}.tbl th,.tbl td{border:1px solid v
 .pg .bkkp>div{background:#f2f7f5;border-radius:12px;padding:10px;text-align:center;border-top:3px solid #0d7a60}
 .pg .bkkp b{display:block;font:800 22px Cairo;color:#0c3b43}.pg .bkkp span{font-size:13px;color:#4f6475}
 .pg .bkrk h3{display:flex;align-items:center;gap:8px;font:800 17px Cairo;margin:6px 0 8px;color:#0c3b43}
-.pg .bkrk.lo h3 .ic{color:#c4660c}.pg .bkrk.hi h3 .ic{color:#12875a}
+.pg .bkrk.rklo h3 .ic{color:#c4660c}.pg .bkrk.rkhi h3 .ic{color:#12875a}
 .pg .bkrk .rl{display:grid;gap:6px;margin-bottom:8px}
 .pg .bkrk .r{display:grid;grid-template-columns:30px minmax(0,1fr) 26% 64px 72px;align-items:center;gap:10px;padding:6px 10px;border-radius:10px;background:color-mix(in srgb,var(--dc) 8%,#fff);border-inline-start:4px solid var(--dc)}
 .pg .bkrk .n{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--dc);color:#fff;font:800 13px Cairo}

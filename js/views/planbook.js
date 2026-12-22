@@ -164,14 +164,14 @@ function rankData(o) { const k = o.src === 'self' ? 'self' : 'ext', P = pairs().
   if (o.unit === 'area') return AREAS.map(a => { const L = P.filter(p => p.area === a.id); return L.length ? { t: a.name, a: a.id, v: r2(avg(L.map(p => p[k]))), sub: `${L.length} مؤشرات` } : null; }).filter(Boolean);
   return P.map(p => ({ t: p.text, a: p.area, v: r2(p[k]), sub: areaName(p.area) })); }
 const rkRow = (x, i) => { const l = levelOf(x.v); return h`<div class="r" style="--dc:${areaColor(x.a)}"><span class="n">${i}</span><span class="t">${x.t}<small>${x.sub}</small></span><span class="br"><i style="width:${x.v}%"></i><s style="right:90%"></s></span><b class="ltr">${x.v}%</b><em class="${l?.cls || ''}">${l?.name || ''}</em></div>`; };
-const rkList = (L, title, icon, tone) => { const C = []; for (let i = 0; i < L.length; i += 9) C.push(L.slice(i, i + 9));
-  return C.map((c, j) => h`<div class="bkrk ${tone}">${j ? '' : h`<h3>${ic(icon)}${title}</h3>`}<div class="rl">${c.map((x, q) => rkRow(x, j * 9 + q + 1))}</div></div>`); };
+const rkList = (L, title, icon, tone) => { const C = []; for (let i = 0; i < L.length; i += 5) C.push(L.slice(i, i + 5));
+  return C.map((c, j) => h`<div class="bkrk ${tone}">${j ? '' : h`<h3>${ic(icon)}${title}</h3>`}<div class="rl">${c.map((x, q) => rkRow(x, j * 5 + q + 1))}</div></div>`); };
 function rankParts(o) { const D = rankData(o); if (!D.length) return [];
   const asc = [...D].sort((a, b) => a.v - b.v), desc = [...D].sort((a, b) => b.v - a.v), n = +o.n || (o.order === 'both' ? 5 : D.length), u = o.unit === 'area' ? 'مجالات' : 'مؤشرات', src = o.src === 'self' ? 'التقويم الذاتي' : 'التقويم الخارجي';
   const lo = D.filter(x => x.v < 90).length, kp = [[D.length, o.unit === 'area' ? 'مجالًا مقيمًا' : 'مؤشرًا مقيمًا'], [r2(avg(D.map(x => x.v))) + '%', 'المتوسط'], [desc[0].v + '%', 'الأعلى'], [asc[0].v + '%', 'الأدنى'], [lo, 'دون التميز 90']];
   const out = [h`<div class="bkkp">${kp.map(([v, t]) => h`<div><b class="ltr">${v}</b><span>${t}</span></div>`)}</div>`];
-  if (o.order !== 'desc') out.push(...rkList(asc.slice(0, n), `${o.order === 'both' || n < D.length ? `أضعف ${Math.min(n, D.length)} ` : ''}${u} في ${src}، من الأدنى إلى الأعلى`, 'alert', 'lo'));
-  if (o.order !== 'asc') out.push(...rkList(desc.slice(0, n), `${o.order === 'both' || n < D.length ? `أقوى ${Math.min(n, D.length)} ` : ''}${u} في ${src}، من الأعلى إلى الأدنى`, 'award', 'hi'));
+  if (o.order !== 'desc') out.push(...rkList(asc.slice(0, n), `${o.order === 'both' || n < D.length ? `أضعف ${Math.min(n, D.length)} ` : ''}${u} في ${src}، من الأدنى إلى الأعلى`, 'alert', 'rklo'));
+  if (o.order !== 'asc') out.push(...rkList(desc.slice(0, n), `${o.order === 'both' || n < D.length ? `أقوى ${Math.min(n, D.length)} ` : ''}${u} في ${src}، من الأعلى إلى الأدنى`, 'award', 'rkhi'));
   return out; }
 
 // ───── الأقسام المتاحة للكتاب، بالترتيب المنطقي: التشخيص ثم التحليل ثم الأولويات ثم الخطط ─────

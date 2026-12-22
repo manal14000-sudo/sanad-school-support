@@ -178,7 +178,7 @@ async function layout({ title, sub, parts, portrait, book }) {
     } else { const d = document.createElement('div'); d.className = 'blk'; put(d, x); pc.append(d); if (over() && pc.children.length > 1) { const last = pc.children[pc.children.length - 2], carry = last.querySelector?.(':scope>h3') && !last.querySelector('table') ? last : null; d.remove(); carry?.remove(); page(); if (carry) pc.append(carry); pc.append(d); } }
   }
   if (book) (book.back || []).forEach(full);
-  const all = [...box.children], P = $$('.pn', box); P.forEach((e, i) => { e.textContent = book ? `صفحة ${all.indexOf(e.closest('.pg')) + 1} من ${all.length}` : `صفحة ${i + 1} من ${P.length}`; });
+  const all = [...box.children], P = $$('.pf .pn', box); P.forEach((e, i) => { e.textContent = book ? `صفحة ${all.indexOf(e.closest('.pg')) + 1} من ${all.length}` : `صفحة ${i + 1} من ${P.length}`; });
   if (book?.tocEl) put($('ol', book.tocEl), h`${secs.map(([t, n], i) => h`<li><span class="n">${String(i + 1).padStart(2, '0')}</span><b>${t}</b><i></i><span class="p">${n}</span></li>`)}`);
   return box;
 }
