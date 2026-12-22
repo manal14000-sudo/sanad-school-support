@@ -640,3 +640,4 @@ table.tbl{width:100%;border-collapse:collapse}.tbl th,.tbl td{border:1px solid v
 .pg .bkex.ok>span{background:#12875a}.pg .bkex.no>span{background:#c8342f}.pg .bkex>span .ic{width:15px;height:15px}
 .pg .bkex p{margin:0;font-size:13.5px;font-weight:700;line-height:1.7}.pg .bkex small{font-size:12px;color:#4f6475}
 .pg.port .bkexs{grid-template-columns:1fr}
+.pg .bkg h3,.pg .bkrk h3,.pg .bkh3{background:none;padding:0;border-radius:0}
