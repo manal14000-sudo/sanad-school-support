@@ -76,10 +76,10 @@ async function word(f) {
 // تُرسم الإضافات على طبقة شفافة فوق كل صفحة، ثم تُثبَّت فوق الصفحة الأصلية فيبقى نصها كما هو.
 async function annotate(f) {
   const pdfjs = await PDFJS(), bytes = await f.arrayBuffer(), doc = await pdfjs.getDocument({ data: new Uint8Array(bytes.slice(0)), isEvalSupported: false }).promise, n = doc.numPages;
-  const A = Array.from({ length: n }, () => []); let pg = 0, tool = 'text', sel = null, color = '#0c2a4a', size = 22, drag = null, pen = null; const sig = mySig(), sigImg = sig ? await new Promise(r => { const i = new Image(); i.onload = () => r(i); i.src = sig; }) : null;
+  const A = Array.from({ length: n }, () => []); let pg = 0, tool = 'text', sel = null, color = '#0c2a4a', size = 30, drag = null, pen = null; const sig = mySig(), sigImg = sig ? await new Promise(r => { const i = new Image(); i.onload = () => r(i); i.src = sig; }) : null;
   const m = modal(`الكتابة والتوقيع: ${f.name}`, h`<div class="fte">
     <div class="ftbar"><div class="seg" data-tools>${[['text', 'نص', 'edit'], ['pen', 'قلم', 'motion'], ['sig', 'توقيعي', 'check'], ['move', 'تحريك', 'menu']].map(([k, t, i]) => h`<button type="button" data-t="${k}" aria-pressed="${String(k === 'text')}">${ic(i)}${t}</button>`)}</div>
-      <label class="ftc">اللون<input type="color" value="#0c2a4a" data-color></label><label class="ftc">الحجم<input type="range" min="12" max="48" value="22" data-size></label>
+      <label class="ftc">اللون<input type="color" value="#0c2a4a" data-color></label><label class="ftc">الحجم<input type="range" min="14" max="64" value="30" data-size></label>
       <span class="row"><button class="icb" type="button" data-z="-1" aria-label="تصغير المحدد">−</button><button class="icb" type="button" data-z="1" aria-label="تكبير المحدد">+</button><button class="icb" type="button" data-undo aria-label="تراجع">${ic('back')}</button><button class="icb" type="button" data-del aria-label="حذف المحدد">${ic('trash')}</button></span></div>
     <p class="mut sm" data-hint></p>
     <div class="ftst"><div class="ftpg"><canvas data-bg></canvas><canvas data-fg></canvas></div></div>
