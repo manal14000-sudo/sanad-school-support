@@ -1,9 +1,10 @@
 // إنفوجرافيك تحليل سوات: يحوّل عبارات التحليل إلى لوحة مصوّرة بأيقونة معبّرة لكل عبارة،
-// تُعرض على الشاشة (ملء الشاشة، وعرض تدريجي ربعًا ربعًا) وتُصدَّر PDF أو صورة. الأيقونات مرسومة داخل الكود.
+// تُعرض على الشاشة (ملء الشاشة، وعرض تقديمي سطرًا سطرًا) وتُصدَّر PDF أو صورة. الأيقونات مرسومة داخل الكود.
 import { h, raw, ic, toast, LOGO, $ } from '../ui.js';
 import { all, school } from '../store.js';
 import { AREAS, areaRank, areaName } from '../data.js';
 import { exportNode, logoOn } from '../pdf.js';
+import { present } from '../present.js';
 
 // ───── أيقونات خطية (24×24) ─────
 const I = {
@@ -62,39 +63,80 @@ const Q = {
   o: { t: 'الفرص', L: 'O', sub: 'خارجية · يمكن استثمارها', i: 'rocket', c: '#1f6fa8', rgb: '31,111,168', lt: '#8cc4ec' },
   t: { t: 'التحديات', L: 'T', sub: 'خارجية · تحتاج تحوّطًا', i: 'shield', c: '#b2434b', rgb: '178,67,75', lt: '#f0a0a6' },
 };
-const ui = { area: '', step: 4, dark: false, el: null };
-const fit = n => n <= 4 ? 'f1' : n <= 7 ? 'f2' : n <= 10 ? 'f3' : n <= 16 ? 'f4' : 'f5';
-
-export function stage(area = ui.area) {
-  const X = all('swot').filter(x => !area || x.area === area).sort((a, b) => areaRank(a.area) - areaRank(b.area) || (a.n || 0) - (b.n || 0));
+const ui = { area: '', page: 0, dark: false, pages: null };
+const MIN = 15, MAX = 24;
+// إذا اختارت المشرفة عبارات بعينها يظهر المختار بس، وإلا تظهر كل العبارات
+const rows = area => { const X = all('swot').filter(x => !area || x.area === area).sort((a, b) => areaRank(a.area) - areaRank(b.area) || (a.n || 0) - (b.n || 0)), P = X.filter(x => x.pick); return P.length ? P : X; };
+// وزن العمود أو الصف بحسب عدد العبارات، حتى يأخذ القسم المزدحم مساحة أكبر
+const wt = n => Math.sqrt(Math.max(2, n));
+const span = (a, b) => { const r = Math.min(2.4, Math.max(1 / 2.4, wt(a) / wt(b))); return `${r.toFixed(3)}fr 1fr`; };
+const qsec = (k, L, cols, part = '', total = L.length) => { const q = Q[k];
+  return h`<section class="igq ${k}" style="--qc:${q.c};--qr:${q.rgb};--ql:${q.lt}"><span class="igw">${svg(q.i)}</span><header>${raw(`<svg class="igL" viewBox="0 0 58 58" aria-hidden="true"><rect width="58" height="58" rx="16" fill="${q.c}"/><text x="29" y="40" text-anchor="middle" font-size="31" font-weight="800" fill="#fff" font-family="Segoe UI,Tahoma,Arial,sans-serif">${q.L}</text></svg>`)}<div><h2>${q.t}${part ? h`<em>${part}</em>` : ''}</h2><small>${q.sub}</small></div><span class="ign">${total}</span></header>
+    ${L.length ? h`<ul class="c${cols}">${L.map(x => h`<li><span class="igc">${svg(iconFor(x.text, k))}</span><span>${x.text}</span></li>`)}</ul>` : h`<p class="ige">لا توجد عبارات في هذا القسم.</p>`}</section>`; };
+// صفحة واحدة من الإنفوجرافيك. p = { kind: 'four'|'two'|'one', parts: [[k, items, part, total]], gc, gr }
+function page(p, X, i, n, area) {
   const sch = school() || {}, A = area ? areaName(area) : '';
-  return h`<div class="igs${ui.dark ? ' dk' : ''}" data-step="${ui.step}">
+  const cols = (k, L) => p.kind === 'one' ? (L.length > 3 ? 2 : 1) : L.length >= 7 && (p.wide || {})[k] ? 2 : 1;
+  return h`<div class="igs${ui.dark ? ' dk' : ''} k-${p.kind}" style="--fs:${p.fs || 18}px">
     <header class="igh"><div class="igt"><small>${sch.name || ''}</small><h1>تحليل سوات للمدرسة${A ? h`<span>· ${A}</span>` : ''}</h1><p>نقاط القوة والضعف، والفرص والتحديات</p></div>${logoOn() ? h`<div class="igl">${LOGO}<b>سَنَد</b></div>` : ''}</header>
-    <div class="igg">${Object.entries(Q).map(([k, q], qi) => { const L = X.filter(x => x.quad === k);
-      return h`<section class="igq ${k}" data-i="${qi + 1}" style="--qc:${q.c};--qr:${q.rgb};--ql:${q.lt}"><span class="igw">${svg(q.i)}</span><header>${raw(`<svg class="igL" viewBox="0 0 58 58" aria-hidden="true"><rect width="58" height="58" rx="16" fill="${q.c}"/><text x="29" y="40" text-anchor="middle" font-size="31" font-weight="800" fill="#fff" font-family="Segoe UI,Tahoma,Arial,sans-serif">${q.L}</text></svg>`)}<div><h2>${q.t}</h2><small>${q.sub}</small></div><span class="ign">${L.length}</span></header>
-        ${L.length ? h`<ul class="${fit(L.length)}">${L.map(x => h`<li><span class="igc">${svg(iconFor(x.text, k))}</span><span>${x.text}</span></li>`)}</ul>` : h`<p class="ige">لا توجد عبارات في هذا القسم.</p>`}</section>`; })}
-      <div class="igm" aria-hidden="true"><span class="s">S</span><span class="w">W</span><span class="o">O</span><span class="t">T</span></div></div>
-    <footer class="igf"><span>${X.length} عبارة</span><span>أُعد عبر منصة سَنَد للدعم المدرسي</span></footer></div>`;
+    <div class="igg" style="${p.gc ? `grid-template-columns:${p.gc};` : ''}${p.gr ? `grid-template-rows:${p.gr}` : ''}">${p.parts.map(([k, L, part, total]) => qsec(k, L, cols(k, L), part, total))}
+      ${p.kind === 'four' ? h`<div class="igm" aria-hidden="true"><span class="s">S</span><span class="w">W</span><span class="o">O</span><span class="t">T</span></div>` : ''}</div>
+    <footer class="igf"><span>${X.length} عبارة${n > 1 ? ` · صفحة ${i + 1} من ${n}` : ''}</span><span>أُعد عبر منصة سَنَد للدعم المدرسي</span></footer></div>`;
 }
-function draw() { const box = $('#igx .igbox'); if (!box) return; box.innerHTML = String(stage()); scale(); }
+// مكان قياس خارج الشاشة بالحجم الحقيقي
+function probe() { let m = $('#igprobe'); if (!m) { m = document.createElement('div'); m.id = 'igprobe'; m.setAttribute('aria-hidden', 'true'); document.body.append(m); } return m; }
+const over = el => [...el.querySelectorAll('.igq')].some(q => { const u = q.querySelector('ul'); return u && u.scrollHeight > u.clientHeight + 1; }) || [...el.querySelectorAll('.igq li>span:last-child')].some(t => t.scrollWidth > t.clientWidth + 1);
+// أكبر خط موحد تتسع به كل الصفحات معًا
+function best(P, X, area) { const m = probe(); let lo = MIN - 3, hi = MAX, ok = null;
+  const fits = fs => P.every((p, i) => { m.innerHTML = String(page({ ...p, fs }, X, i, P.length, area)); return !over(m.firstElementChild); });
+  for (let k = 0; k < 9 && hi - lo > .25; k++) { const mid = (lo + hi) / 2; if (fits(mid)) { ok = mid; lo = mid; } else hi = mid; }
+  m.innerHTML = ''; return ok && Math.floor(ok * 2) / 2; }
+export async function plan(area = ui.area) {
+  try { await document.fonts?.ready; } catch {}
+  const X = rows(area), G = { s: [], w: [], o: [], t: [] }; X.forEach(x => G[x.quad]?.push(x)); const c = k => G[k].length;
+  // ١) لوحة واحدة بأربعة أقسام، الأعمدة والصفوف بحسب الكثافة
+  const four = [{ kind: 'four', parts: ['s', 'w', 'o', 't'].map(k => [k, G[k]]), gc: span(Math.max(c('s'), c('o')), Math.max(c('w'), c('t'))), gr: span(Math.max(c('s'), c('w')), Math.max(c('o'), c('t'))) }];
+  const wr = Math.max(c('s'), c('o')) >= Math.max(c('w'), c('t')); four[0].wide = { s: wr, o: wr, w: !wr, t: !wr };
+  let fs = best(four, X, area); if (fs >= MIN) return { pages: four.map(p => ({ ...p, fs })), X };
+  // ٢) صفحتان: الداخلية (القوة والضعف) ثم الخارجية (الفرص والتحديات)
+  const pair = (a, b) => ({ kind: 'two', parts: [[a, G[a]], [b, G[b]]], gc: span(c(a), c(b)), wide: { [a]: c(a) >= c(b) || c(a) >= 10, [b]: c(b) > c(a) || c(b) >= 10 } });
+  const two = [pair('s', 'w'), pair('o', 't')]; fs = best(two, X, area); if (fs >= MIN) return { pages: two.map(p => ({ ...p, fs })), X };
+  // ٣) صفحة لكل قسم، وإذا طال القسم يتوزع على أكثر من صفحة بالخط نفسه
+  const m = probe(), P = [], F = 17;
+  for (const k of ['s', 'w', 'o', 't']) { const L = G[k], chunks = []; let cur = [];
+    for (const x of L) { const t = [...cur, x]; m.innerHTML = String(page({ kind: 'one', parts: [[k, t]], fs: F }, X, 0, 2, area)); if (cur.length && over(m.firstElementChild)) { chunks.push(cur); cur = [x]; } else cur = t; }
+    chunks.push(cur); chunks.forEach((ch, i) => P.push({ kind: 'one', fs: F, parts: [[k, ch, chunks.length > 1 ? `${i + 1} من ${chunks.length}` : '', L.length]] })); }
+  m.innerHTML = ''; return { pages: P, X };
+}
+export function stage() { const L = ui.pages; if (!L) return ''; return page(L.pages[ui.page], L.X, ui.page, L.pages.length, ui.area); }
+function draw() { const box = $('#igx .igbox'); if (!box) return; box.innerHTML = String(stage()); scale(); const n = ui.pages.pages.length, pg = $('#igx .igpg'); if (pg) { pg.hidden = n < 2; pg.querySelector('span').textContent = `${ui.page + 1} / ${n}`; } }
 function scale() { const box = $('#igx .igbox'), s = box?.firstElementChild; if (!s) return; const k = Math.min(box.clientWidth / 1600, box.clientHeight / 1000); s.style.transform = `scale(${k})`; s.style.marginLeft = `${(box.clientWidth - 1600 * k) / 2}px`; }
-const key = e => { if (!$('#igx')) return; if (e.key === 'Escape' && !document.fullscreenElement) close(); else if (['ArrowLeft', ' ', 'PageDown'].includes(e.key) && ui.step < 4) { e.preventDefault(); ui.step++; draw(); } else if (['ArrowRight', 'PageUp'].includes(e.key) && ui.step > 0) { e.preventDefault(); ui.step--; draw(); } };
+const turn = d => { const n = ui.pages.pages.length, p = Math.min(n - 1, Math.max(0, ui.page + d)); if (p !== ui.page) { ui.page = p; draw(); } };
+const key = e => { if (!$('#igx') || $('#pvx')) return; if (e.key === 'Escape' && !document.fullscreenElement) close(); else if (['ArrowLeft', 'PageDown'].includes(e.key)) { e.preventDefault(); turn(1); } else if (['ArrowRight', 'PageUp'].includes(e.key)) { e.preventDefault(); turn(-1); } };
 function close() { $('#igx')?.remove(); removeEventListener('keydown', key); removeEventListener('resize', scale); if (document.fullscreenElement) document.exitFullscreen?.(); }
-const bar = () => h`<div class="igbar"><b>${ic('grid')}إنفوجرافيك تحليل سوات</b><span class="sp"></span>
+const bar = () => h`<div class="igbar"><b>${ic('grid')}إنفوجرافيك تحليل سوات</b><span class="igpg" hidden><button class="icb" data-act="igPg" data-v="-1" aria-label="الصفحة السابقة">${ic('back')}</button><span></span><button class="icb flip" data-act="igPg" data-v="1" aria-label="الصفحة التالية">${ic('back')}</button></span><span class="sp"></span>
   <button class="btn ghost mini" data-act="igFull">${ic('tv')}ملء الشاشة</button>
-  <button class="btn ghost mini" data-act="igStep" aria-pressed="${String(ui.step < 4)}" title="يظهر ربعًا ربعًا بالأسهم أو المسافة">${ic('play')}عرض تدريجي</button>
+  <button class="btn ghost mini" data-act="swShow" title="كل قسم شريحة، والعبارات تظهر سطرًا سطرًا">${ic('play')}عرض تقديمي</button>
   <button class="btn ghost mini" data-act="igDark" aria-pressed="${String(ui.dark)}">${ic(ui.dark ? 'sun' : 'moon')}${ui.dark ? 'فاتح' : 'داكن'}</button>
   <button class="btn mini" data-act="igPdf" data-v="pdf">${ic('down')}PDF</button><button class="btn ghost mini" data-act="igPdf" data-v="image">${ic('image')}صورة</button>
   <button class="icb" data-act="igClose" aria-label="إغلاق">${ic('x')}</button></div>`;
+// شرائح العرض التقديمي لتحليل سوات
+export function deck(area = ui.area) {
+  const X = rows(area), sch = school() || {};
+  return { title: 'تحليل سوات للمدرسة' + (area ? ` · ${areaName(area)}` : ''), sub: 'نقاط القوة والضعف، والفرص والتحديات', school: sch.name || '', logo: logoOn(), endTitle: 'شكرًا لكن', endSub: 'نتحاور في هذه النقاط ونبني عليها خطة التحسين.',
+    sections: Object.entries(Q).map(([k, q]) => ({ t: q.t, sub: q.sub, c: q.c, rgb: q.rgb, lt: q.lt, letter: q.L, items: X.filter(x => x.quad === k).map(x => ({ text: x.text, tag: area ? '' : areaName(x.area), svg: String(svg(iconFor(x.text, k))) })) })) };
+}
 
 export const acts = {
-  swIg: e => { ui.area = e.dataset.id || ''; ui.step = 4; if (!all('swot').length) return toast('أدخلي عبارات التحليل أولًا'); close();
+  swIg: async e => { ui.area = e.dataset.id || ''; ui.page = 0; if (!all('swot').length) return toast('أدخلي عبارات التحليل أولًا'); close();
     document.body.insertAdjacentHTML('beforeend', `<div id="igx" role="dialog" aria-modal="true" aria-label="إنفوجرافيك تحليل سوات">${bar()}<div class="igbox"></div></div>`);
-    draw(); addEventListener('keydown', key); addEventListener('resize', scale); },
+    ui.pages = await plan(); draw(); addEventListener('keydown', key); addEventListener('resize', scale); },
+  swShow: e => present(deck(e.dataset.id !== undefined && !$('#igx') ? e.dataset.id : ui.area)),
   igClose: close,
+  igPg: e => turn(+e.dataset.v),
   igFull: async () => { const x = $('#igx'); try { if (document.fullscreenElement) await document.exitFullscreen(); else await x.requestFullscreen(); } catch { toast('المتصفح لم يسمح بملء الشاشة'); } setTimeout(scale, 250); },
-  igStep: () => { ui.step = ui.step < 4 ? 4 : 0; $('#igx .igbar').outerHTML = String(bar()); draw(); if (!ui.step) toast('اضغطي السهم أو المسافة لإظهار الأقسام واحدًا تلو الآخر'); },
   igDark: () => { ui.dark = !ui.dark; $('#igx .igbar').outerHTML = String(bar()); draw(); },
-  igPdf: async e => { const fmt = e.dataset.v, st = ui.step; ui.step = 4; toast('جارٍ إعداد الملف…'); const p = $('#paper'), d = document.createElement('div'); d.innerHTML = String(stage()); d.firstElementChild.classList.add('x'); p.append(d);
-    try { await exportNode(d.firstElementChild, `إنفوجرافيك تحليل سوات${ui.area ? ' - ' + areaName(ui.area) : ''}`, { fmt, bg: ui.dark ? '#0c2230' : '#f6f3ea' }); } finally { d.remove(); ui.step = st; } },
+  igPdf: async e => { const fmt = e.dataset.v; toast('جارٍ إعداد الملف…'); const p = $('#paper'), L = ui.pages, d = document.createElement('div');
+    d.innerHTML = L.pages.map((pg, i) => String(page(pg, L.X, i, L.pages.length, ui.area))).join(''); [...d.children].forEach(c => c.classList.add('x')); p.append(d);
+    try { await exportNode([...d.children], `إنفوجرافيك تحليل سوات${ui.area ? ' - ' + areaName(ui.area) : ''}`, { fmt, bg: ui.dark ? '#0c2230' : '#f6f3ea' }); } finally { d.remove(); } },
 };

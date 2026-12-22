@@ -174,11 +174,12 @@ async function render(box, name, portrait) {
 }
 // تصدير عنصر واحد كما هو (مثل الإنفوجرافيك) إلى صفحة PDF أفقية أو صورة PNG
 export async function exportNode(el, name, { fmt = 'pdf', bg = '#ffffff' } = {}) {
-  const h2c = await lib(CDN + 'html2canvas-pro@1.5.8/dist/html2canvas-pro.min.js', 'html2canvas'), c = await h2c(el, { scale: 2, backgroundColor: bg, logging: false });
-  if (fmt === 'image') return saveBlob(fname(name, '.png'), await new Promise(r => c.toBlob(r, 'image/png')));
-  const js = await lib(CDN + 'jspdf@2.5.2/dist/jspdf.umd.min.js', 'jspdf'), doc = new js.jsPDF({ orientation: 'l', unit: 'mm', format: 'a4', compress: true }), W = 297, H = 210, r = c.width / c.height;
-  let w = W, hh = W / r; if (hh > H) { hh = H; w = H * r; }
-  doc.setFillColor(bg); doc.rect(0, 0, W, H, 'F'); doc.addImage(c.toDataURL('image/jpeg', .92), 'JPEG', (W - w) / 2, (H - hh) / 2, w, hh);
+  const E = Array.isArray(el) ? el : [el], h2c = await lib(CDN + 'html2canvas-pro@1.5.8/dist/html2canvas-pro.min.js', 'html2canvas'), C = [];
+  for (const x of E) C.push(await h2c(x, { scale: 2, backgroundColor: bg, logging: false }));
+  if (fmt === 'image') { let c = C[0]; if (C.length > 1) { const gap = 30; c = document.createElement('canvas'); c.width = Math.max(...C.map(x => x.width)); c.height = C.reduce((a, x) => a + x.height, 0) + gap * (C.length - 1); const g = c.getContext('2d'); g.fillStyle = bg; g.fillRect(0, 0, c.width, c.height); let y = 0; for (const x of C) { g.drawImage(x, 0, y); y += x.height + gap; } }
+    return saveBlob(fname(name, '.png'), await new Promise(r => c.toBlob(r, 'image/png'))); }
+  const js = await lib(CDN + 'jspdf@2.5.2/dist/jspdf.umd.min.js', 'jspdf'), doc = new js.jsPDF({ orientation: 'l', unit: 'mm', format: 'a4', compress: true }), W = 297, H = 210;
+  C.forEach((c, i) => { if (i) doc.addPage('a4', 'l'); const r = c.width / c.height; let w = W, hh = W / r; if (hh > H) { hh = H; w = H * r; } doc.setFillColor(bg); doc.rect(0, 0, W, H, 'F'); doc.addImage(c.toDataURL('image/jpeg', .92), 'JPEG', (W - w) / 2, (H - hh) / 2, w, hh); });
   await saveBlob(fname(name, '.pdf'), doc.output('blob'));
 }
 // إظهار شعار سَنَد في الملفات المصدّرة (يُحفظ في المتصفح)
