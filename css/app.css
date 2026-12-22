@@ -411,3 +411,9 @@ table.tbl{width:100%;border-collapse:collapse}.tbl th,.tbl td{border:1px solid v
 .cvsplit{display:grid;grid-template-columns:1fr 1fr;width:100%;border-top:1px solid var(--line);padding-top:6px}.cvsplit button{display:flex;flex-direction:column;align-items:center;background:none;border:0;color:inherit;font:inherit;cursor:pointer;padding:2px 0;border-radius:8px;line-height:1.25}.cvsplit button+button{border-inline-start:1px solid var(--line);border-radius:0}.cvsplit b{font-size:1.15rem;color:#c9a24a}.cvsplit small{font-size:.8rem;color:var(--mut)}.cvsplit button:hover small,.cvsplit button[aria-pressed="true"] small{color:#c9a24a}
 .cvstat{grid-template-columns:repeat(auto-fit,minmax(108px,1fr))}
 .cvigdeg{display:flex;align-items:center;justify-content:center;gap:8px;margin:4px 0 0;padding:8px 16px;border-radius:14px;background:rgba(226,189,106,.18);border:1px solid rgba(226,189,106,.55);font-size:19px;font-weight:700;line-height:1.4}.cvigdeg .ic{width:24px;height:24px;flex:none;color:#e2bd6a}
+/* وسام الرخصة المهنية */
+.cvmed{display:inline-flex;flex-direction:column;align-items:center;gap:2px;flex:none;line-height:1.1;text-align:center}.cvmed svg{width:58px;height:76px;filter:drop-shadow(0 4px 8px rgba(0,0,0,.18))}.cvmed small{font-weight:800;font-size:15px}.cvmed em{font-style:normal;font-size:11px;color:var(--mut)}
+.cvmed.s small{color:#8a96a3}.cvmed.g small{color:#c9a24a}.cvmed.d small{color:#3fa9d1}
+.cvh .cvmed{margin-inline-start:auto}
+.cvmed.sm{position:absolute;top:10px;inset-inline-end:10px}.cvmed.sm svg{width:34px;height:44px}.cvmed.sm small{font-size:11.5px}.cvmed.sm em{display:none}.cvcard{position:relative}
+.cvmed.ig{position:absolute;top:20px;inset-inline-end:22px;z-index:2}.cvmed.ig svg{width:74px;height:96px}.cvmed.ig small{font-size:19px}.cvmed.ig em{color:rgba(255,255,255,.8);font-size:12px}.cvmed.ig.s small{color:#e6ebf0}.cvmed.ig.g small{color:#f3d98e}.cvmed.ig.d small{color:#a9ecff}
