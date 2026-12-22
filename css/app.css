@@ -658,3 +658,27 @@ table.tbl{width:100%;border-collapse:collapse}.tbl th,.tbl td{border:1px solid v
 .bktoc ol:has(li:nth-child(8)){gap:8px}.bktoc ol:has(li:nth-child(8)) .n{width:40px;height:40px;font-size:17px;border-radius:11px}
 .bktoc ol:has(li:nth-child(8)) li,.bktoc ol:has(li:nth-child(8)) li b{font-size:18px}
 .prnow .it small{display:block}
+/* الملحقات: أدوات الملفات */
+.ftg{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;margin-bottom:16px}
+.ftt{display:grid;gap:8px;justify-items:start;text-align:start;padding:16px;border-top:4px solid var(--tc)}
+.ftt b{font-size:17px}
+.ftsig .warn{display:flex;gap:8px;align-items:flex-start;background:light-dark(#fff4e5,#3d2c12);color:light-dark(#8a4b06,#f3c98b);border-radius:12px;padding:10px 12px;margin:0 0 12px;font-weight:600;line-height:1.7}
+.ftsig .warn .ic{flex:none;margin-top:3px}
+.ftsv{min-height:90px;display:grid;place-items:center;background:#fff;border:2px dashed var(--line);border-radius:14px;padding:10px;margin-bottom:10px}
+.ftsv img{max-height:110px;max-width:100%}
+.ftl{list-style:none;margin:0 0 12px;padding:0;display:grid;gap:8px}
+.ftl li{display:flex;align-items:center;gap:10px;padding:8px 12px;border:1px solid var(--line);border-radius:12px}
+.ftl li b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ftl .n{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--em,#0d7a60);color:#fff;font:800 13px Cairo;flex:none}
+.ftopt{display:grid;gap:10px;margin-bottom:12px}.ftopt .chk small{display:block}
+.ftr{max-width:240px;margin-inline-start:30px}
+.fte{display:grid;gap:10px}
+.ftbar{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.ftc{display:flex;align-items:center;gap:6px;font-weight:700;font-size:14px}.ftc input[type=color]{width:38px;height:32px;padding:0;border:0;background:none}
+.ftst{max-height:68vh;overflow:auto;background:#5a6470;border-radius:12px;padding:12px;display:grid;justify-items:center}
+.ftpg{position:relative;width:min(100%,820px)}
+.ftpg canvas{display:block;width:100%;height:auto;background:#fff}
+.ftpg canvas[data-fg]{position:absolute;inset:0;background:none;touch-action:none}
+.ftnav{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.ftta{width:100%;font:500 17px Tajawal,Tahoma}
+.ftdocx{position:absolute;inset-inline-start:-99999px;top:0;background:#fff}
