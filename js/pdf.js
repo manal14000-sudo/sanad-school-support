@@ -172,6 +172,15 @@ async function render(box, name, portrait) {
   for (const [i, p] of [...box.children].entries()) { if (i) doc.addPage(); const c = await h2c(p, { scale: 2, backgroundColor: '#ffffff', logging: false }); doc.addImage(c.toDataURL('image/jpeg', .9), 'JPEG', 0, 0, W, H); }
   box.innerHTML = ''; await saveBlob(name.replace(/[^\p{L}\p{N} ._-]/gu, ' ').replace(/\s+/g, ' ').trim() + '.pdf', doc.output('blob'));
 }
+// تصدير عنصر واحد كما هو (مثل الإنفوجرافيك) إلى صفحة PDF أفقية أو صورة PNG
+export async function exportNode(el, name, { fmt = 'pdf', bg = '#ffffff' } = {}) {
+  const h2c = await lib(CDN + 'html2canvas-pro@1.5.8/dist/html2canvas-pro.min.js', 'html2canvas'), c = await h2c(el, { scale: 2, backgroundColor: bg, logging: false });
+  if (fmt === 'image') return saveBlob(fname(name, '.png'), await new Promise(r => c.toBlob(r, 'image/png')));
+  const js = await lib(CDN + 'jspdf@2.5.2/dist/jspdf.umd.min.js', 'jspdf'), doc = new js.jsPDF({ orientation: 'l', unit: 'mm', format: 'a4', compress: true }), W = 297, H = 210, r = c.width / c.height;
+  let w = W, hh = W / r; if (hh > H) { hh = H; w = H * r; }
+  doc.setFillColor(bg); doc.rect(0, 0, W, H, 'F'); doc.addImage(c.toDataURL('image/jpeg', .92), 'JPEG', (W - w) / 2, (H - hh) / 2, w, hh);
+  await saveBlob(fname(name, '.pdf'), doc.output('blob'));
+}
 // إظهار شعار سَنَد في الملفات المصدّرة (يُحفظ في المتصفح)
 export const logoOn = () => { try { return localStorage.getItem('sanad-logo') !== '0'; } catch { return true; } };
 export const setLogo = on => { try { localStorage.setItem('sanad-logo', on ? '1' : '0'); } catch {} };
