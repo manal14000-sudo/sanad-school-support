@@ -2,10 +2,10 @@
 // بغلاف أمامي وخلفي، وصفحة البسملة، ومقدمة، وفهرس، وختام، وعبارة تحفيزية أسفل كل صفحة.
 import { h, raw, ic, toast, LOGO, fmt, head, btn, cnt } from '../ui.js';
 import { all, can, school } from '../store.js';
-import { PLAN, QUADS, AREAS, areaName, areaColor, levelOf } from '../data.js';
+import { PLAN, QUADS, AREAS, areaName, areaColor, levelOf, gradeName } from '../data.js';
 import { exportBook, SIGN, logoOn } from '../pdf.js';
 import { planSpec } from './plans.js';
-import { pairs, avg, refresh } from './home.js';
+import { pairs, avg, refresh, latest } from './home.js';
 import { bookSlides, bookPrios, bookHas } from './screen.js';
 import { bookPages, picked } from './swotig.js';
 
@@ -86,6 +86,48 @@ const swotGuide = () => [
   ].map(([c, a, b, d]) => h`<div style="--qc:${c}"><small>${a}</small><b>${b}</b><p>${d}</p></div>`)}</div><p class="mut2">والقاعدة في الخطة: لكل نقطة ضعف إجراء علاجي، ولكل قوة دور واضح، ولكل فرصة خطوة محددة، ولكل تحدٍ إجراء وقائي.</p></div>`,
 ];
 
+// ───── رؤية المشرفة: التحسين والاستدامة، ومناقشة الفجوات ─────
+const card3 = L => h`<div class="bkgx c3">${L.map(([i, a, b]) => h`<div><span class="i">${ic(i)}</span><b>${a}</b><p>${b}</p></div>`)}</div>`;
+function visionParts() {
+  const P = pairs().filter(p => p.main != null), top = P.filter(p => p.main >= 90).sort((a, b) => b.main - a.main), full = top.filter(p => p.main >= 100).length;
+  return [
+    h`<div class="bkg"><h3>${ic('rocket')}لماذا نحسّن؟</h3><p>التحسين المستمر ليس مهمة تُنجز مرة واحدة، بل طريقة عمل تراجع بها المدرسة واقعها كل فصل، وتقيس أثر ما تفعله في تعلم طالباتها، ثم تقرر خطوتها التالية بناءً على البيانات والشواهد.</p></div>`,
+    card3([
+      ['users', 'عائده على الطالبات', 'تعلم أعمق، ومهارات قراءة وتفكير وحل مشكلات تبقى معهن، وثقة بأنفسهن تفتح لهن أبواب المستقبل.'],
+      ['school', 'عائده على المدرسة والمعلمات', 'فريق يعرف أين يقف وإلى أين يتجه، وممارسات مهنية تتطور بالتأمل والتعاون، وسمعة تبنيها النتائج.'],
+      ['shield', 'عائده على الوطن', 'رؤية المملكة 2030 جعلت بناء الإنسان في قلبها، ومن برامجها تنمية القدرات البشرية. وكل طالبة نرفع مستواها لبنة في هذا البناء.'],
+    ]),
+    h`<div class="bkg"><h3>${ic('tv')}التقنية في التعليم: الأثر قبل الأداة</h3><p>التقنية وسيلة لتعلم أفضل، لا غاية في ذاتها. نقيس نجاحها بما تحققه الطالبة: هل فهمت أعمق؟ هل تفاعلت أكثر؟ هل تحسنت نتيجتها؟ فالدرس الذي يستخدم أداة بسيطة بهدف واضح أنفع من عرض مزدحم بلا أثر.</p></div>`,
+    h`<div class="bkg warn"><h3>${ic('award')}الوصول إلى القمة قد يكون سهلًا، والمحافظة عليها هي التحدي</h3><p>المؤشرات التي بلغت التميز (90 فأكثر) أو اكتملت 100% ليست نهاية العمل، بل أمانة نحافظ عليها. فالتميز يتراجع بهدوء حين نطمئن إليه ونترك متابعته.</p>${top.length ? h`<p><b>في مدرستنا ${cnt(top.length, 'مؤشر واحد', 'مؤشران', 'مؤشرات', 'مؤشرًا')} في مستوى التميز${full ? `، منها ${full} بلغت 100%` : ''}.</b></p><div class="bkchips">${top.slice(0, 10).map(p => h`<span style="--dc:${areaColor(p.area)}">${p.text}<b class="ltr">${p.main}%</b></span>`)}</div>` : ''}</div>`,
+    h`<div class="bkg"><h3>${ic('refresh')}كيف نحافظ على التميز؟</h3><div class="bkgm">${[
+      ['#12875a', '1', 'نوثق الممارسة', 'نكتب ما فعلناه حتى وصلنا، فلا يرتبط النجاح بشخص واحد.'],
+      ['#2f6fb0', '2', 'ننقلها ونعممها', 'نشاركها في مجتمعات التعلم، ونُشرك فيها معلمات جددًا.'],
+      ['#c4660c', '3', 'نتابعها دوريًا', 'نراجع المؤشر كل فصل، ونلتقط أي تراجع مبكرًا.'],
+      ['#6d4bb3', '4', 'نجددها', 'نطور الممارسة باستمرار، فالتميز اليوم هو المتوقع غدًا.'],
+    ].map(([c, n, a, d]) => h`<div style="--qc:${c}"><small>الخطوة ${n}</small><b>${a}</b><p>${d}</p></div>`)}</div><p class="sig">رؤية مشرفة الدعم المدرسي، ${sup()}</p></div>`,
+  ];
+}
+const nafsLow = () => { const r = latest('nafs'); if (!r) return []; return r.rows.map(x => ({ ...x, king: x.king ?? (+/المملكة ([\d.]+)%/.exec(x.note || '')?.[1] || null) })).filter(x => x.king != null && x.score != null && x.score < x.king).sort((a, b) => (a.score - a.king) - (b.score - b.king)); };
+function gapParts() {
+  const P = pairs(), G = P.filter(p => p.ext != null && p.self != null && p.self - p.ext >= 10).sort((a, b) => (b.self - b.ext) - (a.self - a.ext)), A = (k, a) => { const L = P.filter(p => p.area === a && p[k] != null); return L.length ? r2(avg(L.map(p => p[k]))) : null; };
+  const tS = A('self', 'tea'), oE = A('ext', 'out'), oS = A('self', 'out'), N = nafsLow(), clash = tS != null && tS >= 85 && ((oE != null && oE < 75) || N.length);
+  const out = [
+    h`<div class="bkg"><h3>${ic('search')}مناقشة الفجوات أمانة</h3><p>حين نقيّم أنفسنا، فنحن نكتب صورة مدرستنا كما نراها. وقيمة هذه الصورة في صدقها. فإذا قدّرنا طرق التدريس واستخدام التقنية والوسائل والاستراتيجيات الحديثة والتقويم بأنواعه، التشخيصي والتكويني والختامي، كلها 100%، ثم جاءت نتائج الطالبات ضعيفة، فهنا فجوة تستحق أن نقف عندها بأمانة.</p><p>لا يمكن أن تكون الممارسة مكتملة والأثر غائبًا. فإما أن الاستخدام غير سليم أو لا يصل إلى هدفه، وإما أنه موجود في التقارير والشواهد أكثر مما هو موجود في الصف.</p></div>`,
+    clash ? h`<div class="bkg warn"><h3>${ic('alert')}فجوة تظهر في بيانات مدرستنا</h3><div class="bkkp">${[[tS + '%', 'التدريس في التقويم الذاتي'], ...(oE != null ? [[oE + '%', 'نواتج التعلم في التقويم الخارجي']] : []), ...(oS != null ? [[oS + '%', 'نواتج التعلم في التقويم الذاتي']] : []), ...(N.length ? [[N.length, 'نتيجة في نافس دون متوسط المملكة']] : [])].map(([v, t]) => h`<div><b class="ltr">${v}</b><span>${t}</span></div>`)}</div><p>تقديرنا لممارسات التدريس مرتفع، ونواتج تعلم الطالبات لا تعكس هذا المستوى بعد. هذه الفجوة أولى ما نناقشه معًا.</p></div>` : '',
+  ];
+  if (G.length) out.push(h`<h3 class="bkh3">${ic('chart')}مؤشرات قدّرناها في التقويم الذاتي أعلى من التقويم الخارجي بعشر نقاط أو أكثر</h3>`, { head: ['م', 'المؤشر', 'المجال', 'الذاتي', 'الخارجي', 'الفجوة'], w: [5, 47, 14, 11, 11, 12], rows: G.map((p, i) => [i + 1, p.text, areaName(p.area), h`<b class="ltr">${p.self}%</b>`, h`<b class="ltr">${p.ext}%</b>`, h`<b class="ltr" style="color:#c8342f">${r2(p.self - p.ext)}</b>`]) });
+  if (N.length) out.push(h`<h3 class="bkh3">${ic('award')}نتائج نافس دون متوسط المملكة</h3>`, { head: ['م', 'الصف', 'المادة', 'المهارة', 'نتيجتنا', 'المملكة'], w: [5, 16, 15, 40, 12, 12], rows: N.slice(0, 12).map((x, i) => [i + 1, gradeName(x.grade) || '', x.subject || '', x.skill || '', h`<b class="ltr">${x.score}%</b>`, h`<b class="ltr">${x.king}%</b>`]) });
+  out.push(h`<div class="bkg"><h3>${ic('target')}كيف نعالج الفجوة؟</h3><div class="bkgm g3">${[
+    ['#2f6fb0', 'نقارن الشواهد بالأثر', 'نضع درجة كل مؤشر بجانب نتائج الطالبات المرتبطة به، ونسأل: أين يظهر أثره؟'],
+    ['#12875a', 'زيارات تركز على التعلم', 'نلاحظ في الصف ما تفعله الطالبة، لا ما يُعرض فقط: هل الاستراتيجية تحقق هدف الدرس؟'],
+    ['#c4660c', 'نحلل نتائج الطالبات', 'نربط نتائج نافس والاختبارات بالمهارات والدروس، ونحدد الممارسة التي تحتاج تعديلًا.'],
+    ['#6d4bb3', 'تقويم ذاتي صادق', 'نقدّر الممارسة بأثرها في الطالبات، لا بوجودها في الملف، ونقبل الدرجة الواقعية بثقة.'],
+    ['#0d7a60', 'مجتمعات تعلم للمعالجة', 'نعالج الفجوة معًا: درس تطبيقي، وتغذية راجعة، وتجربة جديدة، ثم قياس.'],
+    ['#c8342f', 'متابعة دورية', 'نعيد القياس بعد كل مرحلة، ونحتفي بكل فجوة تضيق.'],
+  ].map(([c, a, d], i) => h`<div style="--qc:${c}"><small>${i + 1}</small><b>${a}</b><p>${d}</p></div>`)}</div></div>`);
+  return out.filter(Boolean);
+}
+
 // ───── ترتيب المؤشرات والمجالات (مثل الفرز في الإكسل) ─────
 const RK = { src: [['external', 'التقويم الخارجي'], ['self', 'التقويم الذاتي']], unit: [['ind', 'المؤشرات'], ['area', 'المجالات']], order: [['both', 'الأضعف والأقوى معًا'], ['asc', 'تصاعدي: الأضعف أولًا'], ['desc', 'تنازلي: الأقوى أولًا']], n: [['5', 'أول 5'], ['10', 'أول 10'], ['0', 'الكل']], pos: [['start', 'في بداية الملف'], ['end', 'في نهاية الملف']] };
 const r2 = v => +(+v).toFixed(2);
@@ -109,16 +151,18 @@ const plansOf = () => all('plans').filter(p => (p.items || []).length && (p.stat
 export function sections() {
   const sw = all('swot'), pk = sw.filter(x => x.pick).length, P = pairs();
   return [
+    { id: 'vision', t: 'رؤيتنا في التحسين والاستدامة', icon: 'bulb', c: '#c9a24a', sub: 'أهمية التحسين وعائده على الطالبات والوطن ورؤية 2030، والتقنية، والمحافظة على التميز', has: true },
     { id: 'rank', t: 'ترتيب المؤشرات والمجالات', icon: 'trend', c: '#6d4bb3', sub: 'فرز تصاعدي أو تنازلي، فتعرفين أضعف ما عندك وأقواه', has: P.length > 0 },
     { id: 'external', t: 'التقويم الخارجي', icon: 'shield', c: '#1f6fa8', sub: 'صفحات إنفوجرافيك مثل شاشة العرض', has: bookHas('external'), modes: [['b', 'مختصر: النظرة العامة والمجالات'], ['f', 'كامل: كل المجالات ومؤشراتها']] },
     { id: 'self', t: 'التقويم الذاتي', icon: 'eye', c: '#0d7a60', sub: 'صفحات إنفوجرافيك مثل شاشة العرض', has: bookHas('self'), modes: [['b', 'مختصر: النظرة العامة والمجالات'], ['f', 'كامل: كل المجالات ومؤشراتها']] },
     { id: 'nafs', t: 'نتائج نافس', icon: 'award', c: '#c08a1e', sub: 'المواد ومهاراتها لكل صف، إنفوجرافيك', has: bookHas('nafs'), modes: [['b', 'مختصر: النظرة العامة والمواد'], ['f', 'كامل: كل مادة ومهاراتها']] },
+    { id: 'gaps', t: 'مناقشة الفجوات', icon: 'search', c: '#8a3b8f', sub: 'متى يكون التقدير الذاتي أعلى من الأثر في الطالبات، وكيف نعالجه، مع فجوات مدرستنا من البيانات', has: P.some(p => p.self != null) },
     { id: 'swot', t: 'تحليل سوات', icon: 'grid', c: '#b2434b', sub: pk ? `العبارات التي اخترتِها فقط (${pk} من ${sw.length})` : `كل العبارات (${sw.length})، لأنك ما اخترتِ عبارات بعد`, has: sw.length > 0, modes: [['ig', 'إنفوجرافيك'], ['tbl', 'جدول مكتوب']] },
     { id: 'prio', t: 'أولويات التحسين', icon: 'target', c: '#d0612a', sub: 'المؤشرات المختارة في شاشة العرض ونسبها', has: P.some(p => p.main != null && p.main < 90), modes: [['b', 'صفحة الأولويات بنسبها'], ['f', 'مع صفحة لكل أولوية']] },
     ...plansOf().map(p => ({ id: 'p:' + p.id, t: PLAN[p.type] || 'خطة', icon: { improve: 'trend', support: 'support', operational: 'gear' }[p.type] || 'plan', c: '#0c3b43', sub: `${p.title}، ${cnt(p.items.length, 'إجراء واحد', 'إجراءان', 'إجراءات', 'إجراءً')}`, has: true, p }))]; }
 
 // اختيارات المشرفة تُحفظ في المتصفح
-const BK = 'sanad-book', DEF = { on: { rank: 1, external: 1, self: 1, nafs: 1, swot: 1, prio: 1 }, m: {}, rk: { src: 'external', unit: 'ind', order: 'both', n: '5', pos: 'start' }, or: 'l', title: 'الخطة المدرسية' };
+const BK = 'sanad-book', DEF = { on: { vision: 1, gaps: 1, rank: 1, external: 1, self: 1, nafs: 1, swot: 1, prio: 1 }, m: {}, rk: { src: 'external', unit: 'ind', order: 'both', n: '5', pos: 'start' }, or: 'l', title: 'الخطة المدرسية' };
 const st = () => { try { const v = JSON.parse(localStorage.getItem(BK) || 'null'); return v ? { ...DEF, ...v, rk: { ...DEF.rk, ...v.rk }, m: { ...v.m }, on: { ...DEF.on, ...v.on } } : structuredClone(DEF); } catch { return structuredClone(DEF); } };
 const keep = s => { try { localStorage.setItem(BK, JSON.stringify(s)); } catch { /* المتصفح يمنع الحفظ */ } };
 const isOn = (s, x) => x.has && (x.p ? s.on[x.id] !== 0 : !!s.on[x.id]);
@@ -126,14 +170,16 @@ const modeOf = (s, x) => s.m[x.id] || x.modes?.[0][0];
 
 export async function book(s) {
   const L = sections().filter(x => isOn(s, x)); if (!L.length) throw new Error('اختاري قسمًا واحدًا على الأقل.');
-  const rk = L.find(x => x.id === 'rank'), body = L.filter(x => x.id !== 'rank'), S = rk ? (s.rk.pos === 'end' ? [...body, rk] : [rk, ...body]) : body;
+  const vi = L.filter(x => x.id === 'vision'), rk = L.find(x => x.id === 'rank'), body = L.filter(x => x.id !== 'rank' && x.id !== 'vision'), S = [...vi, ...(rk ? (s.rk.pos === 'end' ? [...body, rk] : [rk, ...body]) : body)];
   const parts = [], names = [];
   for (const [i, x] of S.entries()) {
     const head = x.p ? x.p.title : x.t, m = modeOf(s, x); names.push(x.t);
-    const sub = x.id === 'rank' ? `${RK.unit.find(u => u[0] === s.rk.unit)[1]} في ${RK.src.find(u => u[0] === s.rk.src)[1]}` : x.p ? PLAN[x.p.type] : x.id === 'swot' ? 'نقاط القوة والضعف، والفرص والتحديات' : x.id === 'prio' ? 'مؤشرات دون مستوى التميز، الأدنى درجة أولًا' : 'ما حققته المدرسة، بالرسوم';
+    const sub = x.id === 'rank' ? `${RK.unit.find(u => u[0] === s.rk.unit)[1]} في ${RK.src.find(u => u[0] === s.rk.src)[1]}` : x.p ? PLAN[x.p.type] : x.id === 'swot' ? 'نقاط القوة والضعف، والفرص والتحديات' : x.id === 'prio' ? 'الهدف 100% في كل أولوية: أين كنا وأين وصلنا' : x.id === 'vision' ? 'رؤية مشرفة الدعم المدرسي' : x.id === 'gaps' ? 'حين يختلف التقدير عن الأثر' : 'ما حققته المدرسة، بالرسوم';
     parts.push({ sec: head }, banner(i + 1, head, sub));
     if (x.p) parts.push(...planSpec(x.p).parts.slice(0, -1));
     else if (x.id === 'rank') parts.push(...rankParts(s.rk));
+    else if (x.id === 'vision') parts.push(...visionParts());
+    else if (x.id === 'gaps') parts.push(...gapParts());
     else if (x.id === 'swot') { parts.push(...swotGuide(), { br: 1 }); if (m === 'tbl') parts.push(...swotParts()); else (await bookPages()).forEach(f => parts.push({ fig: f, nat: [1600, 1000] })); }
     else if (x.id === 'prio') bookPrios(m === 'f').forEach(z => parts.push(slide(z)));
     else bookSlides(x.id, m === 'f').forEach(z => parts.push(slide(z)));
@@ -155,7 +201,7 @@ function page() {
   <section class="card bkpage"><header>${ic('docs')}<h2>شكل الملف</h2></header><div class="flt">
     <div class="fld"><label for="bk-t">العنوان على الغلاف</label><input id="bk-t" data-ch="bkOpt" data-k="title" value="${s.title}" placeholder="الخطة المدرسية"></div>
     <div class="fld"><label for="bk-or">اتجاه الصفحة</label>${sel('or', [['l', 'A4 عرضي (أنسب للجداول والإنفوجرافيك)'], ['p', 'A4 طولي']], s.or, raw('id="bk-or"'))}</div></div>
-    <p class="mut sm">الترتيب في الملف: ${on.length ? h`${(s.rk.pos === 'end' ? [...on.filter(x => x.id !== 'rank'), ...on.filter(x => x.id === 'rank')] : [...on.filter(x => x.id === 'rank'), ...on.filter(x => x.id !== 'rank')]).map(x => x.t).join('، ')}` : 'لم تختاري أقسامًا بعد'}.</p>
+    <p class="mut sm">الترتيب في الملف: ${on.length ? h`${(() => { const v = on.filter(x => x.id === 'vision'), r = on.filter(x => x.id === 'rank'), b = on.filter(x => x.id !== 'rank' && x.id !== 'vision'); return [...v, ...(s.rk.pos === 'end' ? [...b, ...r] : [...r, ...b])].map(x => x.t).join('، '); })()}` : 'لم تختاري أقسامًا بعد'}.</p>
     <div class="row">${btn('bookGo', 'تصدير PDF', 'down', { cls: 'gold' })}</div></section>`;
 }
 export const views = { export: { html: page } };
