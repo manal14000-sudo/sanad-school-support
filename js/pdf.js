@@ -193,7 +193,7 @@ export async function exportWord(spec) {
   const land = !spec.portrait, CW = land ? 15438 : 10506, F = 'Arial';
   const run = (t, o = {}) => new TextRun({ text: String(t ?? ''), font: F, size: o.size || 22, bold: o.bold, color: o.color, rightToLeft: true });
   const par = (t, o = {}) => new Paragraph({ children: [run(t, o)], bidirectional: true, alignment: o.center ? AlignmentType.CENTER : undefined, spacing: { after: o.after ?? 80 } });
-  const tx = x => { const d = document.createElement('div'); put(d, x); return d.textContent.replace(/\s+/g, ' ').trim(); };
+  const tx = x => { const d = document.createElement('div'); put(d, x); const L = d.querySelectorAll('li'); if (L.length) return [...L].map(l => '• ' + l.textContent.replace(/\s+/g, ' ').trim()).join('\n'); return d.textContent.replace(/\s+/g, ' ').trim(); };
   const table = (head, rows, w) => { const sum = w.reduce((a, b) => a + b, 0), cw = w.map(x => Math.round(CW * x / sum)); const cell = (t, j, o = {}) => new TableCell({ children: String(t).split('\n').map(l => par(l, { size: 18, bold: o.b, color: o.c, center: o.center, after: 0 })), width: { size: cw[j], type: WidthType.DXA }, shading: o.fill ? { type: ShadingType.CLEAR, color: 'auto', fill: o.fill } : undefined });
     return new Table({ visuallyRightToLeft: true, width: { size: CW, type: WidthType.DXA }, columnWidths: cw, layout: TableLayoutType.FIXED, rows: [...(head ? [new TableRow({ tableHeader: true, children: head.map((t, j) => cell(t, j, { b: 1, c: 'FFFFFF', fill: '0C3B43', center: 1 })) })] : []), ...rows.map(r => new TableRow({ children: r.map((t, j) => cell(t, j)) }))] }); };
   // جزء HTML: كل جدول جدول، وكل كتلة نصية فقرة (العناوين بخط عريض)

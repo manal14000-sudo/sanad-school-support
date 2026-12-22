@@ -39,7 +39,15 @@ const open = id => notesOf(id).filter(n => n.authorRole === 'observer' && !n.don
 const mineEdit = d => can('supervisor') && d.owner === S.me.id;
 const yearNow = () => String(hparts(today()).y);
 const sec = (d, k) => SECS[d.kind].find(s => s.k === k);
+// خانة فيها أكثر من إجراء أو جملة تُعرض تعدادًا نقطيًا: كل سطر وكل جملة تنتهي بنقطة بند مستقل
+// (لا تُقسم الأرقام العشرية مثل 13.3 ولا الألقاب المختصرة مثل «أ.»)
+export const points = v => String(v ?? '').split(/\n+/).map(l => l.trim().replace(/^(?:[-•*▪●◦]\s*|\d{1,2}[-.)]\s+)/, '')).filter(Boolean)
+  .flatMap(l => l.split(/(?<=[^\s.]{2}[.؟!])\s+(?=\S)/)).map(x => x.trim()).filter(Boolean);
+const bul = (c, v) => { if (c[3] === 'date' || c[3] === 'num' || Array.isArray(c[3]) || v == null) return null; const P = points(v); return P.length > 1 ? P : null; };
 const shown = (c, v) => c[3] === 'date' ? (v ? fmt(v) : '') : (v ?? '');
+const cell = (c, v) => { const P = bul(c, v); return P ? h`<ul class="tlbul">${P.map(x => h`<li>${x}</li>`)}</ul>` : shown(c, v); };
+// للتصدير: HTML بتعداد نقطي في PDF والصورة، ونص بنقاط في Word
+const cellX = (c, v) => { const P = bul(c, v); if (!P) return shown(c, v); const r = raw(h`<ul class="tlbul">${P.map(x => h`<li>${x}</li>`)}</ul>`); r.toString = () => P.map(x => '• ' + x).join('\n'); return r; };
 
 // ───── الحساب الآلي للخلاصة الكمية ─────
 function sums(d) {
@@ -73,7 +81,7 @@ function docView(d) {
     <dl class="tlinfo lv">${LEVELS.map(([k, l]) => h`<div><dt>${l}</dt><dd>${lv[k] ?? '' !== '' ? lv[k] : '—'}</dd></div>`)}</dl></section>` : '';
   const secs = SECS[d.kind].map(s => { const R = d.rows?.[s.k] || [];
     return h`<section class="card tlb"><header><span class="tln">${s.n}</span><div class="grow"><h2>${s.title}</h2>${s.q ? h`<small class="mut">${s.q}</small>` : ''}</div>${ed ? btn('tlRowAdd', 'إضافة صف', 'plus', { id: d.id, data: s.k, cls: 'ghost mini' }) : ''}</header>
-    ${R.length ? h`<div class="tlw"><table class="tlt"><thead><tr>${s.cols.map(c => h`<th style="width:${c[2]}%">${c[1]}</th>`)}<th class="tla"></th></tr></thead><tbody>${R.map((r, i) => h`<tr>${s.cols.map(c => h`<td>${shown(c, r[c[0]])}</td>`)}<td class="tla">${fb(d, 'row:' + r.id, `${s.title}: الصف ${i + 1}`)}${ed ? h`<button class="icb" data-act="tlRowEdit" data-id="${d.id}" data-v="${s.k}|${r.id}" aria-label="تعديل الصف">${ic('edit')}</button><button class="icb" data-act="tlRowDel" data-id="${d.id}" data-v="${s.k}|${r.id}" aria-label="حذف الصف">${ic('trash')}</button>` : ''}</td></tr>`)}</tbody></table></div>` : h`<p class="mut">${ed ? 'لا صفوف بعد. أضيفيها من «إضافة صف».' : 'لم يُعبّأ هذا القسم بعد.'}</p>`}
+    ${R.length ? h`<div class="tlw"><table class="tlt"><thead><tr>${s.cols.map(c => h`<th style="width:${c[2]}%">${c[1]}</th>`)}<th class="tla"></th></tr></thead><tbody>${R.map((r, i) => h`<tr>${s.cols.map(c => h`<td>${cell(c, r[c[0]])}</td>`)}<td class="tla">${fb(d, 'row:' + r.id, `${s.title}: الصف ${i + 1}`)}${ed ? h`<button class="icb" data-act="tlRowEdit" data-id="${d.id}" data-v="${s.k}|${r.id}" aria-label="تعديل الصف">${ic('edit')}</button><button class="icb" data-act="tlRowDel" data-id="${d.id}" data-v="${s.k}|${r.id}" aria-label="حذف الصف">${ic('trash')}</button>` : ''}</td></tr>`)}</tbody></table></div>` : h`<p class="mut">${ed ? 'لا صفوف بعد. أضيفيها من «إضافة صف».' : 'لم يُعبّأ هذا القسم بعد.'}</p>`}
     ${s.tip ? h`<p class="tltip">${ic('bulb')}<span><b>إضاءة:</b> ${s.tip}</span></p>` : ''}</section>`; });
   const X = d.extra || {}, sumT = h`<section class="card tlb"><header>${ic('table')}<h2>${d.kind === 't1' ? 'الخلاصة الكمية للتخطيط والتحديات المتوقعة' : 'الخلاصة الكمية للتنفيذ والتحديات الناشئة'}</h2><span class="sp row">${fb(d, 'summary', 'الخلاصة الكمية')}${ed ? btn('tlExtra', 'تعديل', 'edit', { id: d.id, cls: 'ghost mini' }) : ''}</span></header>
     <dl class="tlinfo">${sums(d).map(([a, b]) => h`<div><dt>${a}</dt><dd class="num">${b}</dd></div>`)}</dl><small class="mut">تُحسب الأعداد تلقائيًا من الجداول${d.kind === 't2' ? '، وغير المنفذ والفجوة من «بوصلة الدعم» المرتبطة' : ''}.</small>
@@ -180,7 +188,7 @@ function spec(d) {
   const info = INFO[d.kind].map(([k, l, t]) => [l, t === 'date' ? (I[k] ? fmt(I[k]) : '') : I[k] || '']);
   const parts = [h`<h3>البيانات الأساسية</h3>`, { head: ['البيان', 'القيمة', 'البيان', 'القيمة'], w: [22, 28, 22, 28], rows: pairs(info) }];
   if (d.kind === 't1') parts.push(h`<h3>مستوى المدرسة في التقويم المدرسي والاختبارات الوطنية</h3>`, { head: ['البيان', 'القيمة', 'البيان', 'القيمة'], w: [26, 24, 26, 24], rows: pairs(LEVELS.map(([k, l]) => [l, d.levels?.[k] ?? ''])) });
-  for (const s of SECS[d.kind]) { const R = d.rows?.[s.k] || []; parts.push(h`<h3>${s.n}. ${s.title}${s.q ? ` (${s.q})` : ''}</h3>`, { head: s.cols.map(c => c[1]), w: s.cols.map(c => c[2]), rows: R.length ? R.map(r => s.cols.map(c => shown(c, r[c[0]]))) : [s.cols.map(() => '')] }); }
+  for (const s of SECS[d.kind]) { const R = d.rows?.[s.k] || []; parts.push(h`<h3>${s.n}. ${s.title}${s.q ? ` (${s.q})` : ''}</h3>`, { head: s.cols.map(c => c[1]), w: s.cols.map(c => c[2]), rows: R.length ? R.map(r => s.cols.map(c => cellX(c, r[c[0]]))) : [s.cols.map(() => '')] }); }
   parts.push(h`<h3>${d.kind === 't1' ? 'الخلاصة الكمية للتخطيط والتحديات المتوقعة' : 'الخلاصة الكمية للتنفيذ والتحديات الناشئة'}</h3>`, { head: ['البيان', 'العدد', 'البيان', 'العدد'], w: [30, 20, 30, 20], rows: pairs(sums(d)) },
     { head: [d.kind === 't1' ? 'أبرز التحديات المتوقعة' : 'أبرز التحديات الناشئة أثناء التنفيذ', ...(d.kind === 't1' ? ['رابط خطة التحسين'] : [])], w: d.kind === 't1' ? [65, 35] : [100], rows: [[d.extra?.challenges || '', ...(d.kind === 't1' ? [d.extra?.barcode || ''] : [])]] },
     { head: ['اسم مدير/ة المدرسة', 'التوقيع', 'اسم مقدّم/ة خدمة الدعم المدرسي', 'التوقيع'], w: [30, 20, 30, 20], rows: [[d.signs?.principal || school().principal || '', '', I.provider || '', '']] });
