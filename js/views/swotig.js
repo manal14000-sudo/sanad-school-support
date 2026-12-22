@@ -71,7 +71,7 @@ export function stage(area = ui.area) {
   return h`<div class="igs${ui.dark ? ' dk' : ''}" data-step="${ui.step}">
     <header class="igh"><div class="igt"><small>${sch.name || ''}</small><h1>تحليل سوات للمدرسة${A ? h`<span>· ${A}</span>` : ''}</h1><p>نقاط القوة والضعف، والفرص والتحديات</p></div>${logoOn() ? h`<div class="igl">${LOGO}<b>سَنَد</b></div>` : ''}</header>
     <div class="igg">${Object.entries(Q).map(([k, q], qi) => { const L = X.filter(x => x.quad === k);
-      return h`<section class="igq ${k}" data-i="${qi + 1}" style="--qc:${q.c};--qr:${q.rgb};--ql:${q.lt}"><span class="igw">${svg(q.i)}</span><header><b class="igL">${q.L}</b><div><h2>${q.t}</h2><small>${q.sub}</small></div><span class="ign">${L.length}</span></header>
+      return h`<section class="igq ${k}" data-i="${qi + 1}" style="--qc:${q.c};--qr:${q.rgb};--ql:${q.lt}"><span class="igw">${svg(q.i)}</span><header>${raw(`<svg class="igL" viewBox="0 0 58 58" aria-hidden="true"><rect width="58" height="58" rx="16" fill="${q.c}"/><text x="29" y="40" text-anchor="middle" font-size="31" font-weight="800" fill="#fff" font-family="Segoe UI,Tahoma,Arial,sans-serif">${q.L}</text></svg>`)}<div><h2>${q.t}</h2><small>${q.sub}</small></div><span class="ign">${L.length}</span></header>
         ${L.length ? h`<ul class="${fit(L.length)}">${L.map(x => h`<li><span class="igc">${svg(iconFor(x.text, k))}</span><span>${x.text}</span></li>`)}</ul>` : h`<p class="ige">لا توجد عبارات في هذا القسم.</p>`}</section>`; })}
       <div class="igm" aria-hidden="true"><span class="s">S</span><span class="w">W</span><span class="o">O</span><span class="t">T</span></div></div>
     <footer class="igf"><span>${X.length} عبارة</span><span>أُعد عبر منصة سَنَد للدعم المدرسي</span></footer></div>`;
