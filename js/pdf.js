@@ -162,9 +162,9 @@ async function layout({ title, sub, parts, portrait, book }) {
   for (const x of parts) {
     if (fl && !x?.sec && !x?.br) { page(); fl = 0; }
     // صفحة مصوّرة (إنفوجرافيك أو شريحة عرض) تملأ ما بقي من الصفحة، أو صفحة جديدة إذا ضاق المكان
-    if (x?.fig) { const top = () => pc.offsetTop + (pc.lastElementChild ? pc.lastElementChild.offsetTop + pc.lastElementChild.offsetHeight + 10 : 0);
+    if (x?.fig) { const top = () => { const l = pc.lastElementChild; return l ? l.offsetTop + l.offsetHeight + 10 : pc.offsetTop; };
       if (pc.children.length && bot() - top() < (bot() - pc.offsetTop) * .62) page();
-      const d = document.createElement('div'); d.className = 'blk bkfig'; pc.append(d); const hh = bot() - top(), cw = pc.clientWidth;
+      const hh = bot() - top(), cw = pc.clientWidth, d = document.createElement('div'); d.className = 'blk bkfig'; pc.append(d);
       if (x.nat) { const [w0, h0] = x.nat, k = Math.min(cw / w0, hh / h0); put(d, h`<div class="bkig" style="width:${w0 * k}px;height:${h0 * k}px"><div style="width:${w0}px;height:${h0}px;transform:scale(${k})">${x.fig}</div></div>`); }
       else { const ar = x.ar || 16 / 9, w = Math.min(cw, hh * ar); put(d, h`<div class="bkpv" style="width:${w}px;height:${w / ar}px">${x.fig}</div>`); }
       fl = 1; continue; }

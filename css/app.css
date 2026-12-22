@@ -653,3 +653,4 @@ table.tbl{width:100%;border-collapse:collapse}.tbl th,.tbl td{border:1px solid v
 .fav .ic{transition:.18s}
 .fav.on{color:#e0a82e}.fav.on .ic{fill:#e0a82e;stroke:#c08a1e}
 .vh h1 .fav{vertical-align:middle;margin-inline-start:6px}
+.pg .bkpv h3{background:none;padding:0;border-radius:0;margin:0;color:var(--si)}
