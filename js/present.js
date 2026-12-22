@@ -23,6 +23,7 @@ function build(deck) {
 const sty = s => `--qc:${s.c};--qr:${s.rgb || '13,122,96'};--ql:${s.lt || s.c}`;
 const badge = s => s.letter ? raw(`<svg class="pvL" viewBox="0 0 58 58" aria-hidden="true"><rect width="58" height="58" rx="16" fill="${s.c}"/><text x="29" y="40" text-anchor="middle" font-size="31" font-weight="800" fill="#fff" font-family="Segoe UI,Tahoma,Arial,sans-serif">${s.letter}</text></svg>`) : h`<span class="pvI">${s.svg ? raw(s.svg) : ic(s.icon || 'grid')}</span>`;
 
+const legend = L => { const G = [...new Map(L.filter(x => x.gc).map(x => [x.tag, x.gc])).entries()]; return G.length > 1 ? h`<span class="pvleg">${G.map(([t, c]) => h`<i style="--dc:${c}">${t}</i>`)}</span>` : ''; };
 function slide() {
   const d = P.deck, [si, shown] = P.steps[P.step], sl = P.built.slides[si];
   const head = h`<header class="pvh"><div><small>${d.school || ''}</small><b>${d.title}</b></div>${d.logo !== false ? h`<span class="pvlogo">${LOGO}<b>سَنَد</b></span>` : ''}</header>`;
@@ -33,8 +34,8 @@ function slide() {
   const s = d.sections[sl.si];
   return h`<div class="pvs" style="${sty(s)}">${head}
     <div class="pvsec"><div class="pvst">${badge(s)}<div><h2>${s.t}${sl.part ? h`<span>${sl.part}</span>` : ''}</h2>${s.sub ? h`<small>${s.sub}</small>` : ''}</div><span class="pvn">${s.items.length}</span></div>
-      ${!s.items.length ? h`<p class="pvempty">لا توجد عبارات في هذا القسم.</p>` : h`<ol class="pvl">${sl.items.map((it, j) => h`<li class="${j < shown ? (j === shown - 1 ? 'on now' : 'on') : ''}"><span class="pvk">${it.svg ? raw(it.svg) : h`<b>${sl.start + j + 1}</b>`}</span><div><p>${it.text}</p>${it.sub ? h`<small>${it.sub}</small>` : ''}</div>${it.tag ? h`<em>${it.tag}</em>` : ''}</li>`)}</ol>`}</div>
-    <footer class="pvf"><span>${s.t}</span><span>${Math.min(shown, sl.items.length) + sl.start} من ${s.items.length}</span></footer></div>`;
+      ${!s.items.length ? h`<p class="pvempty">لا توجد عبارات في هذا القسم.</p>` : h`<ol class="pvl">${sl.items.map((it, j) => h`<li class="${j < shown ? (j === shown - 1 ? 'on now' : 'on') : ''}${it.gc ? ' gc' : ''}" style="${it.gc ? `--dc:${it.gc}` : ''}"><span class="pvk">${it.svg ? raw(it.svg) : h`<b>${sl.start + j + 1}</b>`}</span><div><p>${it.text}</p>${it.sub ? h`<small>${it.sub}</small>` : ''}</div>${it.tag ? h`<em>${it.tag}</em>` : ''}</li>`)}</ol>`}</div>
+    <footer class="pvf"><span>${s.t}</span>${legend(sl.items)}<span>${Math.min(shown, sl.items.length) + sl.start} من ${s.items.length}</span></footer></div>`;
 }
 function draw() {
   const box = $('#pvx .pvbox'); if (!box) return; box.innerHTML = String(slide()); const s = box.firstElementChild; if (P.dark) s.classList.add('dk'); fit();
@@ -57,8 +58,22 @@ const key = e => {
 function close() { stop(); $('#pvx')?.remove(); removeEventListener('keydown', key, true); removeEventListener('resize', fit); if (document.fullscreenElement) document.exitFullscreen?.(); }
 
 /** يفتح العرض. deck = { title, sub, school, date, sections: [{ t, sub, c, rgb, lt, letter|icon|svg, items: [{ text, sub, tag, svg }] }] } */
-export function present(deck) {
-  if (!deck.sections.some(s => s.items.length)) return toast('لا يوجد محتوى للعرض بعد');
+// قبل العرض: اختيار المجالات التي تُعرض، إذا كانت العبارات موزعة على أكثر من مجال
+function choose(deck, pre) {
+  const G = deck.groups.filter(g => deck.sections.some(s => s.items.some(i => i.gid === g.id))); if (G.length < 2) return start(deck);
+  const n = id => deck.sections.reduce((a, s) => a + s.items.filter(i => i.gid === id).length, 0);
+  document.body.insertAdjacentHTML('beforeend', String(h`<div id="pvpick" class="veil" role="dialog" aria-modal="true" aria-label="اختيار المجالات للعرض"><form class="pvpk card"><header>${ic('play')}<h2>ماذا تعرضين؟</h2></header><p class="mut">اختاري المجالات، وكل مجال يظهر في العرض بلونه.</p>
+    <label class="pvall"><input type="checkbox" data-all checked>كل المجالات</label><div class="pvgs">${G.map(g => h`<label style="--dc:${g.c}"><input type="checkbox" value="${g.id}" ${!pre || pre === g.id ? 'checked' : ''}><i></i><b>${g.name}</b><em>${n(g.id)}</em></label>`)}</div>
+    <footer class="row"><button class="btn gold" type="submit">${ic('play')}ابدأ العرض</button><button class="btn ghost" type="button" data-x>إلغاء</button></footer></form></div>`));
+  const box = $('#pvpick'), all = box.querySelector('[data-all]'), cbs = [...box.querySelectorAll('.pvgs input')], sync = () => { all.checked = cbs.every(c => c.checked); };
+  sync(); all.addEventListener('change', () => cbs.forEach(c => { c.checked = all.checked; })); cbs.forEach(c => c.addEventListener('change', sync));
+  box.querySelector('[data-x]').addEventListener('click', () => box.remove());
+  box.querySelector('form').addEventListener('submit', e => { e.preventDefault(); const on = new Set(cbs.filter(c => c.checked).map(c => c.value)); if (!on.size) return toast('اختاري مجالًا واحدًا على الأقل');
+    const names = G.filter(g => on.has(g.id)).map(g => g.name); box.remove();
+    start({ ...deck, title: deck.title + (on.size < G.length ? ` · ${names.join('، ')}` : ''), sections: deck.sections.map(s => ({ ...s, items: s.items.filter(i => on.has(i.gid)) })) }); });
+}
+export function present(deck, pre = '') { if (!deck.sections.some(s => s.items.length)) return toast('لا يوجد محتوى للعرض بعد'); if (deck.groups) return choose(deck, pre); start(deck); }
+function start(deck) {
   close(); P.deck = deck; P.built = build(deck); P.steps = P.built.steps; P.step = 0;
   document.body.insertAdjacentHTML('beforeend', String(h`<div id="pvx" role="dialog" aria-modal="true" aria-label="عرض ${deck.title}"><div class="pvbox"></div>
     <div class="pvbar"><button class="icb" data-act="pvPrev" aria-label="السابق">${ic('back')}</button><button class="btn mini" data-act="pvNext">التالي ${raw('<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg>')}</button>${autoBtn()}

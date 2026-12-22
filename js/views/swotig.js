@@ -2,7 +2,7 @@
 // تُعرض على الشاشة (ملء الشاشة، وعرض تقديمي سطرًا سطرًا) وتُصدَّر PDF أو صورة. الأيقونات مرسومة داخل الكود.
 import { h, raw, ic, toast, LOGO, $ } from '../ui.js';
 import { all, school } from '../store.js';
-import { AREAS, areaRank, areaName } from '../data.js';
+import { AREAS, areaRank, areaName, areaColor } from '../data.js';
 import { exportNode, logoOn } from '../pdf.js';
 import { present } from '../present.js';
 
@@ -72,7 +72,7 @@ const wt = n => Math.sqrt(Math.max(2, n));
 const span = (a, b) => { const r = Math.min(2.4, Math.max(1 / 2.4, wt(a) / wt(b))); return `${r.toFixed(3)}fr 1fr`; };
 const qsec = (k, L, cols, part = '', total = L.length) => { const q = Q[k];
   return h`<section class="igq ${k}" style="--qc:${q.c};--qr:${q.rgb};--ql:${q.lt}"><span class="igw">${svg(q.i)}</span><header>${raw(`<svg class="igL" viewBox="0 0 58 58" aria-hidden="true"><rect width="58" height="58" rx="16" fill="${q.c}"/><text x="29" y="40" text-anchor="middle" font-size="31" font-weight="800" fill="#fff" font-family="Segoe UI,Tahoma,Arial,sans-serif">${q.L}</text></svg>`)}<div><h2>${q.t}${part ? h`<em>${part}</em>` : ''}</h2><small>${q.sub}</small></div><span class="ign">${total}</span></header>
-    ${L.length ? h`<ul class="c${cols}">${L.map(x => h`<li><span class="igc">${svg(iconFor(x.text, k))}</span><span>${x.text}</span></li>`)}</ul>` : h`<p class="ige">لا توجد عبارات في هذا القسم.</p>`}</section>`; };
+    ${L.length ? h`<ul class="c${cols}">${L.map(x => h`<li style="--dc:${areaColor(x.area)}"><span class="igc">${svg(iconFor(x.text, k))}</span><span>${x.text}</span></li>`)}</ul>` : h`<p class="ige">لا توجد عبارات في هذا القسم.</p>`}</section>`; };
 // صفحة واحدة من الإنفوجرافيك. p = { kind: 'four'|'two'|'one', parts: [[k, items, part, total]], gc, gr }
 function page(p, X, i, n, area) {
   const sch = school() || {}, A = area ? areaName(area) : '';
@@ -81,7 +81,7 @@ function page(p, X, i, n, area) {
     <header class="igh"><div class="igt"><small>${sch.name || ''}</small><h1>تحليل سوات للمدرسة${A ? h`<span>· ${A}</span>` : ''}</h1><p>نقاط القوة والضعف، والفرص والتحديات</p></div>${logoOn() ? h`<div class="igl">${LOGO}<b>سَنَد</b></div>` : ''}</header>
     <div class="igg" style="${p.gc ? `grid-template-columns:${p.gc};` : ''}${p.gr ? `grid-template-rows:${p.gr}` : ''}">${p.parts.map(([k, L, part, total]) => qsec(k, L, cols(k, L), part, total))}
       ${p.kind === 'four' ? h`<div class="igm" aria-hidden="true"><span class="s">S</span><span class="w">W</span><span class="o">O</span><span class="t">T</span></div>` : ''}</div>
-    <footer class="igf"><span>${X.length} عبارة${n > 1 ? ` · صفحة ${i + 1} من ${n}` : ''}</span><span>أُعد عبر منصة سَنَد للدعم المدرسي</span></footer></div>`;
+    <footer class="igf"><span>${X.length} عبارة${n > 1 ? ` · صفحة ${i + 1} من ${n}` : ''}</span>${(() => { const A = AREAS.filter(a => X.some(x => (x.area || 'oth') === a.id)); return A.length > 1 ? h`<span class="igleg">${A.map(a => h`<i style="--dc:${a.c}">${a.name}</i>`)}</span>` : ''; })()}<span>أُعد عبر منصة سَنَد للدعم المدرسي</span></footer></div>`;
 }
 // مكان قياس خارج الشاشة بالحجم الحقيقي
 function probe() { let m = $('#igprobe'); if (!m) { m = document.createElement('div'); m.id = 'igprobe'; m.setAttribute('aria-hidden', 'true'); document.body.append(m); } return m; }
@@ -128,14 +128,15 @@ const bar = () => h`<div class="igbar"><b>${ic('grid')}إنفوجرافيك تح
 export function deck(area = ui.area) {
   const X = rows(area), sch = school() || {};
   return { title: 'تحليل سوات للمدرسة' + (area ? ` · ${areaName(area)}` : ''), sub: 'نقاط القوة والضعف، والفرص والتحديات', school: sch.name || '', logo: logoOn(), endTitle: 'شكرًا لكن', endSub: 'نتحاور في هذه النقاط ونبني عليها خطة التحسين.',
-    sections: Object.entries(Q).map(([k, q]) => ({ t: q.t, sub: q.sub, c: q.c, rgb: q.rgb, lt: q.lt, letter: q.L, items: X.filter(x => x.quad === k).map(x => ({ text: x.text, tag: area ? '' : areaName(x.area), svg: String(svg(iconFor(x.text, k))) })) })) };
+    sections: Object.entries(Q).map(([k, q]) => ({ t: q.t, sub: q.sub, c: q.c, rgb: q.rgb, lt: q.lt, letter: q.L, items: X.filter(x => x.quad === k).map(x => ({ text: x.text, tag: areaName(x.area), gid: x.area || 'oth', gc: areaColor(x.area), svg: String(svg(iconFor(x.text, k))) })) })),
+    groups: area ? null : AREAS.map(a => ({ id: a.id, name: a.name, c: a.c })) };
 }
 
 export const acts = {
   swIg: async e => { ui.area = e.dataset.id || ''; ui.page = 0; if (!all('swot').length) return toast('أدخلي عبارات التحليل أولًا'); close();
     document.body.insertAdjacentHTML('beforeend', `<div id="igx" role="dialog" aria-modal="true" aria-label="إنفوجرافيك تحليل سوات">${bar()}<div class="igbox"></div></div>`);
     ui.pages = await plan(); draw(); addEventListener('keydown', key); addEventListener('resize', scale); },
-  swShow: e => present(deck(e.dataset.id !== undefined && !$('#igx') ? e.dataset.id : ui.area)),
+  swShow: e => { const a = e.dataset.id !== undefined && !$('#igx') ? e.dataset.id : ui.area; present(deck(''), a); },
   igClose: close,
   igPg: e => turn(+e.dataset.v),
   igFull: async () => { const x = $('#igx'); try { if (document.fullscreenElement) await document.exitFullscreen(); else await x.requestFullscreen(); } catch { toast('المتصفح لم يسمح بملء الشاشة'); } setTimeout(scale, 250); },

@@ -1,11 +1,12 @@
 // ثوابت المنصة: مجالات العمل، مستويات الأداء، وبنك الإجراءات المقترحة
 export const AREAS = [
-  { id: 'tea', name: 'التدريس', icon: 'board' },
-  { id: 'out', name: 'نواتج التعلم', icon: 'target' },
-  { id: 'act', name: 'الأنشطة المدرسية', icon: 'star' },
-  { id: 'gui', name: 'التوجيه الطلابي', icon: 'heart' },
-  { id: 'oth', name: 'المجالات الأخرى', icon: 'layers' },
+  { id: 'tea', c: '#6c4fc4', name: 'التدريس', icon: 'board' },
+  { id: 'out', c: '#0e8f8c', name: 'نواتج التعلم', icon: 'target' },
+  { id: 'act', c: '#d0547f', name: 'الأنشطة المدرسية', icon: 'star' },
+  { id: 'gui', c: '#b8862b', name: 'التوجيه الطلابي', icon: 'heart' },
+  { id: 'oth', c: '#64748b', name: 'المجالات الأخرى', icon: 'layers' },
 ];
+export const areaColor = id => AREAS.find(a => a.id === id)?.c || '#64748b';
 export const areaName = id => AREAS.find(a => a.id === id)?.name || 'المجالات الأخرى';
 export const areaRank = id => { const i = AREAS.findIndex(a => a.id === id); return i < 0 ? 9 : i; };
 export function guessArea(text, domain = '') {
