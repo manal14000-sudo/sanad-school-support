@@ -75,6 +75,14 @@ function page() {
 }
 // إحصائية الشهادات العليا: بطاقة واحدة بالعدد الكلي وتحتها ماجستير | دكتوراه
 const CAP = raw('<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9l10-5 10 5-10 5zM6 11v5c3 2.5 9 2.5 12 0v-5M22 9v6"/></svg>');
+// أيقونات بطاقات الإحصائية: الأوسمة للرخصة، وأيقونة معبّرة لكل بطاقة
+const SI = {
+  none: '<circle cx="12" cy="13" r="8.5" stroke-dasharray="3 2.4"/><path d="M9.8 10.6a2.3 2.3 0 1 1 3.3 2.1c-.7.4-1.1.9-1.1 1.7M12 17.2v.3"/><path d="M8.5 2.5h7"/>',
+  tr: '<path d="M3 4h18v11H3zM12 15v3M8 21l4-3 4 3"/><path d="M7 11l3-3 2 2 4-4"/><circle cx="18.5" cy="6" r="0.6"/>',
+  en: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>',
+  pc: '<path d="M4 5h16v10H4zM2 19h20M10 9l-2 2 2 2M14 9l2 2-2 2"/>',
+};
+const statIcon = (k, v) => k === 'lic' && MED[v] ? medal(v, 'xs') : raw(`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${SI[k === 'lic' ? 'none' : k] || ''}</svg>`);
 function hiTile(O, F) {
   const m = O.filter(o => o.degree === 'ماجستير').length, d = O.filter(o => o.degree === 'دكتوراه').length;
   return h`<div class="card cvhi1" aria-pressed="${String(['high', 'ماجستير', 'دكتوراه'].includes(F.deg))}"><button class="cvhm" data-act="cvStat" data-id="deg" data-v="high" aria-pressed="${String(F.deg === 'high')}"><span class="cvcap">${CAP}</span><b class="num">${m + d}</b><small>شهادات عليا</small></button><div class="cvsplit">${[['ماجستير', m], ['دكتوراه', d]].map(([l, n]) => h`<button data-act="cvStat" data-id="deg" data-v="${l}" aria-pressed="${String(F.deg === l)}"><b>${n}</b><small>${l}</small></button>`)}</div></div>`;
@@ -88,7 +96,7 @@ function dirPage() {
   const sel = (k, label, opts) => h`<label class="cvfl"><small>${label}</small><select data-ch="cvF" data-id="${k}"><option value="">الكل</option>${opts.map(([v, t]) => h`<option value="${v}" ${F[k] === v ? raw('selected') : ''}>${t}</option>`)}</select></label>`;
   const any = Object.values(F).some(Boolean);
   return h`<section class="card cvdh"><button class="btn ghost mini" data-act="cvWho" data-id="">${ic('back')}عودة إلى سيرتي</button><div><h1>سير المنسوبات</h1><p class="mut">${O.length} سيرة ذاتية في المدرسة. اكتشفي الخبرات والمهارات لتنظيم الورش ونقل المعرفة.</p></div><span class="sp">${expBtns('cvDirPdf', 'تصدير القائمة', { fmts: ['word', 'pdf'] })}</span></section>
-  <div class="cvstat">${hiTile(O, F)}${st.map(([l, n, k, v, c]) => h`<button class="card ${c}" data-act="cvStat" data-id="${k}" data-v="${v}" aria-pressed="${String(F[k] === v)}"><b class="num">${n}</b><small>${l}</small></button>`)}</div>
+  <div class="cvstat">${hiTile(O, F)}${st.map(([l, n, k, v, c]) => h`<button class="card ${c}" data-act="cvStat" data-id="${k}" data-v="${v}" aria-pressed="${String(F[k] === v)}"><span class="cvsti">${statIcon(k, v)}</span><b class="num">${n}</b><small>${l}</small></button>`)}</div>
   ${O.some(o => o.degree) ? h`<section class="card cvtop"><header>${ic('school')}<h2>المؤهلات العلمية</h2></header><div class="cvbars">${DEG.map(d => [d, O.filter(o => o.degree === d).length]).filter(([, n]) => n).map(([d, n]) => h`<button class="cvbar" data-act="cvStat" data-id="deg" data-v="${d}" aria-pressed="${String(F.deg === d)}"><span>${d}</span><i style="width:${Math.round(n / Math.max(1, O.length) * 100)}%"></i><b>${n}</b></button>`)}</div></section>` : ''}
   ${techs.length ? h`<section class="card cvtop"><header>${ic('tool')}<h2>المهارات التقنية واللغوية في المدرسة</h2></header><div class="cvbars">${techs.slice(0, 8).map(([t, n]) => h`<button class="cvbar" data-act="cvStat" data-id="tech" data-v="${t}" aria-pressed="${String(F.tech === t)}"><span>${t}</span><i style="width:${Math.round(n / Math.max(1, O.length) * 100)}%"></i><b>${n}</b></button>`)}</div></section>` : ''}
   <section class="card cvfilt">${sel('lic', 'الرخصة المهنية', [...LIC.map(x => [x, x]), ['none', 'بدون رخصة مسجلة']])}${sel('deg', 'المؤهل', [...DEG.map(x => [x, x]), ['high', 'الشهادات العليا (ماجستير أو دكتوراه)']])}${sel('tr', 'شهادة مدرب', [['1', 'حاصلة على شهادة مدرب']])}${sel('en', 'الإنجليزية', [50, 60, 70, 80, 90].map(n => [String(n), `${n}% فأكثر`]))}${sel('pc', 'مهارات الحاسب', [50, 60, 70, 80, 90].map(n => [String(n), `${n}% فأكثر`]))}${sel('tech', 'المهارة', techs.map(([t, n]) => [t, `${t} (${n})`]))}
