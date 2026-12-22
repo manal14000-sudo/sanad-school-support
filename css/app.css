@@ -622,3 +622,14 @@ table.tbl{width:100%;border-collapse:collapse}.tbl th,.tbl td{border:1px solid v
 .pg .bkg .sig{text-align:left;font-weight:700;color:#0c3b43;margin-top:6px}
 .pg .bkh3{display:flex;align-items:center;gap:8px;font:800 16px Cairo;color:#0c3b43;margin:6px 0}
 .pg .bkh3 .ic{color:#c9a24a}
+/* تحليل النتائج (قريبًا) */
+.rsh{display:flex;align-items:center;gap:20px;background:linear-gradient(135deg,color-mix(in srgb,var(--em,#0d7a60) 14%,var(--card)),var(--card))}
+.rsh h2{margin:8px 0 6px}.rsh p{margin:0;line-height:1.8}
+.rsi{flex:none;display:grid;place-items:center;width:84px;height:84px;border-radius:24px;background:color-mix(in srgb,var(--em,#0d7a60) 18%,transparent);color:var(--em,#0d7a60)}.rsi .ic{width:44px;height:44px}
+.rsxs{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.rsx{display:flex;gap:10px;align-items:flex-start;padding:12px;border-radius:14px;border:1px solid var(--line);--tc:#0d7a60}
+.rsx b{display:block}.rsx p{margin:2px 0 0}
+.rsn{flex:none;display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#c9a24a;color:#fff;font:800 13px Cairo}
+.rsd{opacity:.75}
+.rsbars{display:flex;align-items:flex-end;gap:12px;height:140px;padding:10px 6px 0;border-bottom:2px solid var(--line);margin-top:12px}
+.rsbars i{flex:1;border-radius:8px 8px 0 0;background:linear-gradient(to top,#0d7a60,#4fc795)}
