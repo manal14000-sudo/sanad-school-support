@@ -94,8 +94,8 @@ function allSlides() {
 const BRIEF = ['نظرة عامة', 'المجالات بالأعمدة', 'المواد بالأعمدة', 'أين وصلنا؟'];
 export const bookHas = k => !!latest(k);
 export function bookSlides(k, full) {
-  const r = latest(k); if (!r) return []; const O = deck(mine(r));
-  return (full ? O : O.filter(s => BRIEF.includes(s.t))).map(s => ({ sec: SRC[k][0], ic: SRC[k][1], t: s.t, sub: [s.gr && gradeName(s.gr), r.cycle].filter(Boolean).join('، '), b: s.b }));
+  const r = latest(k); if (!r) return []; const m = mine(r), O = deck(m), mv = (m.parts || [m]).some(p => p.moved);
+  return (full ? O : O.filter(s => BRIEF.includes(s.t) && (mv || s.t !== 'أين وصلنا؟'))).map(s => ({ sec: SRC[k][0], ic: SRC[k][1], t: s.t, sub: [s.gr && gradeName(s.gr), r.cycle].filter(Boolean).join('، '), b: s.b }));
 }
 export function bookPrios(full) { const L = prioSel(); if (!L.length) return [];
   const O = prioSlides(L), head = chunk(L, 8).map((C, j, A) => ({ ...O[0], t: 'أولوياتنا' + (A.length > 1 ? ` (${j + 1} من ${A.length})` : ''), b: prioSlides(C, j * 8)[0].b }));
