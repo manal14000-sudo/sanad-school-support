@@ -1,8 +1,8 @@
 // شاشة العرض: لوحة رسوم بيانية لشاشة المدرسة، مع تحديث درجات المؤشرات أولًا بأول
 import { h, raw, ic, put, $, $$, LOGO, btn, empty, head, pc, formBox, confirmBox, toast, modal, fmt, cnt } from '../ui.js';
 import { all, get, can, S, api, school } from '../store.js';
-import { AREAS, LEVELS, levelOf, SOURCES, areaName, areaRank, gradeName, GRADES } from '../data.js';
-import { refresh, latest, avg } from './home.js';
+import { AREAS, LEVELS, levelOf, SOURCES, areaName, areaRank, areaColor, gradeName, GRADES, QUADS } from '../data.js';
+import { refresh, latest, avg, pairs } from './home.js';
 const SRC = { self: ['التقويم الذاتي', 'eye', 'قابل للتحديث أولًا بأول كلما تقدم العمل'], external: ['التقويم الخارجي', 'shield', 'نتائج فريق التقويم وما تحقق بعدها'], nafs: ['نافس', 'award', 'نتائج المواد ومهاراتها'] };
 const STATE = { strong: ['متميز، نحافظ عليه', 'award', 'st1'], done: ['أُنجز', 'check', 'st2'], work: ['نعمل عليه', 'clock', 'st3'], todo: ['لم نبدأ به', 'alert', 'st4'] };
 const ORD = ['todo', 'work', 'done', 'strong'];
@@ -54,6 +54,33 @@ function slides(m, e) {
   return O;
 }
 
+// ───── أولويات التحسين: مؤشرات دون التميز، الأدنى أولًا، وتختار المشرفة ما يُعرض منها ─────
+const PK = 'sanad-prio';
+export const prios = () => pairs().filter(p => p.main != null && p.main < 90).sort((a, b) => a.main - b.main);
+const prioSaved = () => { try { const v = JSON.parse(localStorage.getItem(PK) || 'null'); return Array.isArray(v) ? v : null; } catch { return null; } };
+export const prioSel = () => { const P = prios(), v = prioSaved(); return v ? P.filter(p => v.includes(p.key)) : P.slice(0, 5); };
+const prioSave = keys => { try { localStorage.setItem(PK, JSON.stringify(keys)); } catch { /* المتصفح يمنع الحفظ */ } };
+const prLevel = v => levelOf(v);
+function prioSlides(L) {
+  if (!L.length) return [];
+  const O = [{ sec: 'أولويات التحسين', ic: 'target', t: 'أولوياتنا', sub: `${cnt(L.length, 'أولوية واحدة', 'أولويتان', 'أولويات', 'أولوية')}، الأدنى درجة أولًا`, b: h`<div class="pn fl"><p class="big">${ic('target')} نركز على هذه المؤشرات حتى تبلغ مستوى التميز <b class="ltr">90%</b></p><div class="prl">${L.map((p, i) => h`<div style="--dc:${areaColor(p.area)}"><span class="n">${i + 1}</span><span class="t">${p.text}<small>${areaName(p.area)}</small></span><span class="br"><i style="width:${p.main}%"></i><s style="right:90%"></s></span><b class="ltr">${p.main}%</b></div>`)}</div></div>` }];
+  L.forEach((p, i) => { const l = prLevel(p.main), gap = +(90 - p.main).toFixed(2);
+    O.push({ sec: 'أولويات التحسين', ic: 'target', t: `الأولوية ${i + 1} من ${L.length}`, sub: areaName(p.area), b: h`<div class="pr1" style="--dc:${areaColor(p.area)}"><div class="rw big2">${donut(p.main, p.main, false)}<b class="ltr">${p.main}%</b></div><div class="tx"><span class="ar">${ic(AREAS.find(a => a.id === p.area)?.icon || 'layers')}${areaName(p.area)}</span><h3>${p.text}</h3>${l ? h`<span class="lv ${l.cls}">${ic(l.icon)}${l.name}</span>` : ''}<p class="gap">${ic('trend')} تحتاج <b class="ltr">${gap}</b> نقطة لتبلغ التميز</p>${p.ext != null && p.self != null ? h`<p class="mut2">الخارجي <b class="ltr">${p.ext}%</b> · الذاتي <b class="ltr">${p.self}%</b></p>` : ''}</div></div>` }); });
+  return O;
+}
+// ───── تحليل سوات كاملًا: كل قسم شرائح، والعبارات ملونة بمجالها ─────
+const SWQ = { s: ['award', 'q4'], w: ['alert', 'q2'], o: ['rocket', 'q3'], t: ['shield', 'q1'] };
+function swotSlides() {
+  const X = all('swot'), P = X.filter(x => x.pick), U = P.length ? P : X, O = [];
+  Object.entries(QUADS).forEach(([q, [t]]) => { const L = U.filter(x => x.quad === q).sort((a, b) => areaRank(a.area) - areaRank(b.area) || (a.n || 0) - (b.n || 0)); chunk(L, 6).forEach((C, i, A) => O.push({ sec: 'تحليل سوات', ic: 'grid', t: t + (A.length > 1 ? ` (${i + 1} من ${A.length})` : ''), sub: `${L.length} عبارة`, b: h`<div class="pn fl swq ${SWQ[q][1]}"><p class="big">${ic(SWQ[q][0])} ${t}</p><ul class="swl">${C.map(x => h`<li style="--dc:${areaColor(x.area)}"><span>${x.text}</span><em>${areaName(x.area)}</em></li>`)}</ul></div>` })); });
+  return O;
+}
+// كل ما في المدرسة بالتتابع: الخارجي ثم الذاتي ثم الأولويات ثم سوات
+function allSlides() {
+  const O = []; for (const k of ['external', 'self']) { const r = latest(k); if (!r) continue; const m = mine(r); deck(m).forEach(s => O.push({ sec: SRC[k][0], ic: SRC[k][1], t: s.t, sub: [s.gr && gradeName(s.gr), r.cycle].filter(Boolean).join('، '), b: s.b })); }
+  O.push(...prioSlides(prioSel()), ...swotSlides()); return O;
+}
+
 // ───── العرض الكامل ─────
 let P = null; // المشغّل المفتوح
 export function play({ data, name, types, pick, pickG, edit, close, light }) {
@@ -61,8 +88,8 @@ export function play({ data, name, types, pick, pickG, edit, close, light }) {
   let i = 0, on = true, sec = 14, t = 0, m, O, hide, lock; const reduce = matchMedia('(prefers-reduced-motion:reduce)').matches;
   const draw = soft => {
     m = data(); if (!m) { put(el, h`<div class="sc-e">${LOGO}<p>لا يوجد تقرير معتمد لعرضه بعد.</p>${close ? h`<button data-c="x">إغلاق</button>` : ''}</div>`); return; }
-    O = deck(m, !!edit); i = Math.min(i, O.length - 1); const s = O[i];
-    put(el, h`<header>${LOGO}<div><h1>${SRC[m.r.type][0]}<small>${[s.gr && gradeName(s.gr), name(), m.r.cycle].filter(Boolean).join('، ')}</small></h1></div><h2>${s.t}</h2></header><main class="${soft || reduce ? '' : 'in'}">${s.b}</main><footer><div class="dots">${O.map((x, k) => h`<button data-k="${k}" aria-label="${x.t}" aria-current="${String(k === i)}"></button>`)}</div><div class="ct">${types?.length > 1 ? types.map(k => h`<button data-s="${k}" aria-pressed="${String(k === m.r.type)}">${ic(SRC[k][1])}${SRC[k][0]}</button>`) : ''}${m.grades.length > 1 ? [...m.grades, ''].map(g => h`<button data-gr="${g}" aria-pressed="${String(g === m.grade)}">${g ? 'الصف ' + g : 'كل الصفوف'}</button>`) : ''}<button data-c="p" aria-label="السابق">${ic('back')}</button><button data-c="o" aria-label="${on ? 'إيقاف التنقل التلقائي' : 'تشغيل التنقل التلقائي'}">${ic(on ? 'pause' : 'play')}</button><button data-c="n" aria-label="التالي">${ic('go')}</button><button data-c="t">${sec} ث</button><button data-c="l" aria-label="لون فاتح أو داكن">${ic(el.classList.contains('lt') ? 'moon' : 'sun')}</button><button data-c="f" aria-label="ملء الشاشة">${ic('tv')}</button>${close ? h`<button data-c="x">${ic('x')}إغلاق</button>` : ''}</div><span class="by">سَنَد | للدعم المدرسي${m.at ? `، آخر تحديث ${fmt(m.at)}` : ''}</span></footer>`);
+    O = m.slides || deck(m, !!edit); i = Math.min(i, O.length - 1); const s = O[i];
+    put(el, h`<header>${LOGO}<div><h1>${m.slides ? h`${s.ic ? ic(s.ic) : ''}${s.sec}` : SRC[m.r.type][0]}<small>${(m.slides ? [s.sub, name()] : [s.gr && gradeName(s.gr), name(), m.r.cycle]).filter(Boolean).join('، ')}</small></h1></div><h2>${s.t}</h2></header><main class="${soft || reduce ? '' : 'in'}">${s.b}</main><footer><div class="dots">${O.map((x, k) => h`<button data-k="${k}" aria-label="${x.t}" aria-current="${String(k === i)}"></button>`)}</div><div class="ct">${!m.slides && types?.length > 1 ? types.map(k => h`<button data-s="${k}" aria-pressed="${String(k === m.r.type)}">${ic(SRC[k][1])}${SRC[k][0]}</button>`) : ''}${!m.slides && m.grades.length > 1 ? [...m.grades, ''].map(g => h`<button data-gr="${g}" aria-pressed="${String(g === m.grade)}">${g ? 'الصف ' + g : 'كل الصفوف'}</button>`) : ''}<button data-c="p" aria-label="السابق">${ic('back')}</button><button data-c="o" aria-label="${on ? 'إيقاف التنقل التلقائي' : 'تشغيل التنقل التلقائي'}">${ic(on ? 'pause' : 'play')}</button><button data-c="n" aria-label="التالي">${ic('go')}</button><button data-c="t">${sec} ث</button><button data-c="l" aria-label="لون فاتح أو داكن">${ic(el.classList.contains('lt') ? 'moon' : 'sun')}</button><button data-c="f" aria-label="ملء الشاشة">${ic('tv')}</button>${close ? h`<button data-c="x">${ic('x')}إغلاق</button>` : ''}</div><span class="by">سَنَد | للدعم المدرسي${m.at ? `، آخر تحديث ${fmt(m.at)}` : ''}</span></footer>`);
   };
   const go = k => { i = (k + O.length) % O.length; t = 0; draw(); }, wake = async () => { try { lock = await navigator.wakeLock?.request('screen'); } catch { /* غير مدعوم */ } };
   const iv = setInterval(() => { if (on && O && !document.querySelector('.modal') && ++t >= sec) go(i + 1); }, 1000), show = () => { el.classList.remove('quiet'); clearTimeout(hide); hide = setTimeout(() => el.classList.add('quiet'), 4000); };
@@ -87,7 +114,7 @@ export async function tv(token, G = '') {
 
 // ───── صفحة الإعداد والتحديث ─────
 const ui = { src: '', st: '', a: '', g: null }, editor = () => can('supervisor', 'principal');
-const cur = () => { const A = Object.keys(SRC).filter(latest); if (!A.includes(ui.src)) ui.src = A[0] || ''; const r = ui.src && latest(ui.src), L = gradesOf(r); if (ui.g == null || ui.g && !L.includes(ui.g)) ui.g = L[0] || null; return r; };
+const cur = () => { const A = Object.keys(SRC).filter(latest); if (ui.src === 'prio') return latest(A[0]) || null; if (!A.includes(ui.src)) ui.src = A[0] || ''; const r = ui.src && latest(ui.src), L = gradesOf(r); if (ui.g == null || ui.g && !L.includes(ui.g)) ui.g = L[0] || null; return r; };
 async function save(r, key, part) {
   const x = r.rows.find(q => keyOf(q) === key), id = trackId(r.id, x), o = get('tracks', id), v = part.now ?? o?.now ?? x.score;
   if (!(v >= 0 && v <= 100)) throw new Error('الدرجة من 0 إلى 100.');
@@ -100,9 +127,10 @@ function editCard(r, key) {
 }
 function page() {
   const r = cur(), A = Object.keys(SRC); if (!r) return h`${head('شاشة العرض', 'رسوم بيانية لنتائج المدرسة، جاهزة للعرض على شاشة الإدارة أو الساحة.')}${empty('chart', 'نحتاج تقريرًا معتمدًا أولًا', 'بعد اعتماد تقرير التقويم الذاتي أو الخارجي تظهر رسومه هنا.', can('supervisor') ? h`<a class="btn" href="#reports">إلى التقارير</a>` : '')}`;
+  if (ui.src === 'prio') return prioPage(A);
   const m = mine(r, ui.g), O = deck(m), n = s => m.rows.filter(x => x.state === s).length, L = m.rows.filter(x => (!ui.st || x.state === ui.st) && (!ui.a || x.g === ui.a)).sort((a, b) => ORD.indexOf(a.state) - ORD.indexOf(b.state) || (m.N ? 0 : areaRank(a.g) - areaRank(b.g)) || a.now - b.now);
-  return h`${head('شاشة العرض', 'اختاري التقويم، ثم اعرضي رسومه البيانية على شاشة الإدارة أو الساحة.')}
-  <div class="srcs">${A.map(k => { const q = latest(k), z = q && mine(q); return h`<button class="card hov" data-act="scSrc" data-id="${k}" aria-pressed="${String(k === ui.src)}" ${q ? '' : raw('disabled')}><span class="ib">${ic(SRC[k][1])}</span><span><b>${SRC[k][0]}</b><small>${q ? SRC[k][2] : 'لا يوجد تقرير معتمد'}</small></span>${q ? h`<strong class="ltr">${z.N ? z.rows.length : z.now + '%'}</strong>` : ''}</button>`; })}</div>
+  return h`${head('شاشة العرض', 'اختاري التقويم، ثم اعرضي رسومه البيانية على شاشة الإدارة أو الساحة.', allBtn())}
+  <div class="srcs">${A.map(k => { const q = latest(k), z = q && mine(q); return h`<button class="card hov" data-act="scSrc" data-id="${k}" aria-pressed="${String(k === ui.src)}" ${q ? '' : raw('disabled')}><span class="ib">${ic(SRC[k][1])}</span><span><b>${SRC[k][0]}</b><small>${q ? SRC[k][2] : 'لا يوجد تقرير معتمد'}</small></span>${q ? h`<strong class="ltr">${z.N ? z.rows.length : z.now + '%'}</strong>` : ''}</button>`; })}${prioCard()}</div>
   <section class="card scgo"><div class="prev" aria-hidden="true"><div class="scr in-page">${h`<header>${LOGO}<div><h1>${SRC[r.type][0]}${O[0].gr ? h`<small>${gradeName(O[0].gr)}</small>` : ''}</h1></div><h2>نظرة عامة</h2></header><main>${O[0].b}</main>`}</div></div><div class="list"><h2>${SRC[r.type][0]}</h2>${m.grades.length > 1 ? h`<div class="fld"><b>المرحلة والصف</b><div class="seg wrap">${[...m.grades, ''].map(g => h`<button data-act="scG" data-id="${g}" aria-pressed="${String(g === m.grade)}">${g ? gradeName(g) : 'كل الصفوف بالتتابع'}</button>`)}</div></div>` : m.grade ? h`<p><b>${gradeName(m.grade)}</b></p>` : ''}<p class="mut">${cnt(O.length, 'شاشة واحدة', 'شاشتان', 'شاشات', 'شاشة')} تتنقل تلقائيًا: دوائر وأعمدة ومستويات، وما أُنجز وما ينتظر.</p><div class="acts">${btn('scPlay', 'عرض على هذه الشاشة', 'tv', { cls: 'gold' })}${editor() && S.mode === 'hosted' ? btn('scLink', 'رابط لشاشة التلفزيون', 'link', { cls: 'ghost' }) : ''}</div><p class="mut sm">الرابط يفتح الرسوم وحدها على التلفزيون دون تسجيل دخول، ويتحدث تلقائيًا كل دقيقة.</p></div></section>
   <section class="card"><header>${ic('trend')}<h2>${editor() ? 'تحديث المؤشرات' : 'حالة المؤشرات'}</h2><span class="tag">${L.length}</span></header>${editor() ? h`<p class="mut">غيّري الدرجة كلما تقدم العمل أو تراجع، فتتغير الرسوم على الشاشة. درجة التقرير الأصلية لا تتأثر.</p>` : ''}
   <div class="seg wrap">${[['', 'الكل', m.rows.length], ...Object.entries(STATE).map(([k]) => [k, stName(k, m.N), n(k)])].map(([k, t, c]) => h`<button data-act="scSt" data-id="${k}" aria-pressed="${String(ui.st === k)}">${t} <small>${c}</small></button>`)}</div>
@@ -110,8 +138,23 @@ function page() {
   ${L.length ? h`<div class="list tks">${L.map(x => h`<div class="it tkr"><div><b>${x.label}</b><small class="mut">${[m.N ? '' : areaName(x.g), x.sub, `التقرير ${x.base}%`].filter(Boolean).join('، ')}</small></div><span class="si ${STATE[x.state][2]}">${ic(STATE[x.state][1])}${stName(x.state, m.N)}</span>${editor() ? h`<div class="stp"><button class="icb" data-act="scStep" data-id="${x.key}" data-v="-1" aria-label="إنقاص درجة ${x.label}">−</button><input type="number" min="0" max="100" step="any" value="${x.now}" data-ch="scNow" data-id="${x.key}" aria-label="الدرجة الحالية: ${x.label}"><button class="icb" data-act="scStep" data-id="${x.key}" data-v="1" aria-label="زيادة درجة ${x.label}">+</button></div><button class="icb" data-act="scEdit" data-id="${x.key}" aria-label="تفاصيل ${x.label}">${ic('edit')}</button>` : h`<b class="ltr">${x.now}%</b>`}</div>`)}</div>` : h`<p class="mut">لا توجد مؤشرات بهذه التصفية.</p>`}
   ${editor() && all('tracks').some(t => t.report === r.id) ? h`<div>${btn('scReset', 'العودة إلى درجات التقرير', 'x', { cls: 'ghost mini' })}</div>` : ''}</section>`;
 }
+const allBtn = () => h`<button class="btn gold" data-act="scAll" title="يعرض الخارجي والذاتي والأولويات وسوات تلقائيًا بلا توقف">${ic('tv')}عرض الجميع</button>`;
+const prioCard = () => { const P = prios(); return h`<button class="card hov" data-act="scPrio" aria-pressed="${String(ui.src === 'prio')}" ${P.length ? '' : raw('disabled')}><span class="ib">${ic('target')}</span><span><b>أولويات التحسين</b><small>${P.length ? 'مؤشرات دون التميز تُعرض شرائح بنسبها' : 'لا توجد أولويات بعد'}</small></span>${P.length ? h`<strong class="ltr">${prioSel().length}</strong>` : ''}</button>`; };
+function prioPage(A) {
+  const P = prios(), S_ = new Set(prioSel().map(p => p.key)), O = prioSlides(prioSel());
+  return h`${head('شاشة العرض', 'اختاري التقويم، ثم اعرضي رسومه البيانية على شاشة الإدارة أو الساحة.', allBtn())}
+  <div class="srcs">${A.map(k => { const q = latest(k), z = q && mine(q); return h`<button class="card hov" data-act="scSrc" data-id="${k}" aria-pressed="false" ${q ? '' : raw('disabled')}><span class="ib">${ic(SRC[k][1])}</span><span><b>${SRC[k][0]}</b><small>${q ? SRC[k][2] : 'لا يوجد تقرير معتمد'}</small></span>${q ? h`<strong class="ltr">${z.N ? z.rows.length : z.now + '%'}</strong>` : ''}</button>`; })}${prioCard()}</div>
+  <section class="card scgo"><div class="prev" aria-hidden="true">${O[1] ? h`<div class="scr in-page"><header>${LOGO}<div><h1>أولويات التحسين</h1></div><h2>${O[1].t}</h2></header><main>${O[1].b}</main></div>` : ''}</div><div class="list"><h2>أولويات التحسين</h2><p class="mut">كل أولوية شريحة بنسبتها والفجوة عن التميز، وتتقلب الشرائح لحالها. اختاري ما يُعرض منها.</p><div class="acts">${btn('scPrioPlay', 'عرض على هذه الشاشة', 'tv', { cls: 'gold' })}</div></div></section>
+  <section class="card"><header>${ic('target')}<h2>اختيار الأولويات للعرض</h2><span class="tag">${S_.size} من ${P.length}</span><span class="sp row">${btn('scPrioAll', 'الكل', 'check', { cls: 'ghost mini' })}${btn('scPrioTop', 'أدنى 5', 'trend', { cls: 'ghost mini' })}</span></header>
+  <div class="list prpk">${P.map(p => h`<label class="it" style="--dc:${areaColor(p.area)}"><input type="checkbox" data-ch="scPrioPick" data-id="${p.key}" ${S_.has(p.key) ? raw('checked') : ''}><span><b>${p.text}</b><small class="mut">${areaName(p.area)}</small></span><b class="ltr">${pc(p.main)}</b></label>`)}</div></section>`;
+}
 export const views = { screen: { html: page } };
 export const acts = {
+  scPrio: () => { ui.src = 'prio'; refresh(); },
+  scPrioPick: e => { const k = new Set(prioSel().map(p => p.key)); e.checked ? k.add(e.dataset.id) : k.delete(e.dataset.id); prioSave([...k]); refresh(); },
+  scPrioAll: () => { prioSave(prios().map(p => p.key)); refresh(); }, scPrioTop: () => { prioSave(prios().slice(0, 5).map(p => p.key)); refresh(); },
+  scPrioPlay: () => { if (!prioSel().length) return toast('اختاري أولوية واحدة على الأقل'); play({ data: () => ({ slides: prioSlides(prioSel()) }), name: () => school().name || '', close: () => refresh() }); document.documentElement.requestFullscreen?.().catch(() => 0); },
+  scAll: () => { if (!allSlides().length) return toast('لا يوجد محتوى للعرض بعد'); play({ data: () => ({ slides: allSlides() }), name: () => school().name || '', close: () => refresh() }); document.documentElement.requestFullscreen?.().catch(() => 0); },
   goScreen: () => { location.hash = 'screen'; }, scSrc: e => { ui.src = e.dataset.id; ui.st = ui.a = ''; refresh(); }, scG: e => { ui.g = e.dataset.id; ui.st = ui.a = ''; refresh(); }, scSt: e => { ui.st = e.dataset.id; refresh(); }, scA: e => { ui.a = e.value; e.blur(); refresh(); },
   scPlay: () => { cur(); const T = Object.keys(SRC).filter(latest); play({ data: () => latest(ui.src) && mine(latest(ui.src), cur() && ui.g), name: () => school().name || '', pickG: g => { ui.g = g; }, types: T, pick: k => { ui.src = k; }, edit: editor() ? k => editCard(latest(ui.src), k) : null, close: () => refresh() }); document.documentElement.requestFullscreen?.().catch(() => 0); },
   scNow: async e => { const v = e.value; e.blur(); if (v === '') return refresh(); try { await save(cur(), e.dataset.id, { now: +v }); toast('تحدّثت الشاشة'); } catch (x) { refresh(); throw x; } },
