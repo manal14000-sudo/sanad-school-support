@@ -95,6 +95,6 @@ export const acts = {
   igFull: async () => { const x = $('#igx'); try { if (document.fullscreenElement) await document.exitFullscreen(); else await x.requestFullscreen(); } catch { toast('المتصفح لم يسمح بملء الشاشة'); } setTimeout(scale, 250); },
   igStep: () => { ui.step = ui.step < 4 ? 4 : 0; $('#igx .igbar').outerHTML = String(bar()); draw(); if (!ui.step) toast('اضغطي السهم أو المسافة لإظهار الأقسام واحدًا تلو الآخر'); },
   igDark: () => { ui.dark = !ui.dark; $('#igx .igbar').outerHTML = String(bar()); draw(); },
-  igPdf: async e => { const fmt = e.dataset.v, st = ui.step; ui.step = 4; toast('جارٍ إعداد الملف…'); const p = $('#paper'), d = document.createElement('div'); d.innerHTML = String(stage()); p.append(d);
+  igPdf: async e => { const fmt = e.dataset.v, st = ui.step; ui.step = 4; toast('جارٍ إعداد الملف…'); const p = $('#paper'), d = document.createElement('div'); d.innerHTML = String(stage()); d.firstElementChild.classList.add('x'); p.append(d);
     try { await exportNode(d.firstElementChild, `إنفوجرافيك تحليل سوات${ui.area ? ' - ' + areaName(ui.area) : ''}`, { fmt, bg: ui.dark ? '#0c2230' : '#f6f3ea' }); } finally { d.remove(); ui.step = st; } },
 };
