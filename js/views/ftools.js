@@ -62,7 +62,7 @@ async function images(L) { const { PDFDocument } = await PL(), out = await PDFDo
 // ───── 4) وورد إلى PDF: يُعرض الملف في الصفحة كما هو ثم يُصوَّر صفحةً صفحة ─────
 async function word(f) {
   if (!/\.docx$/i.test(f.name)) return toast('اختاري ملف وورد بصيغة docx. الملفات القديمة doc تُحفظ أولًا بصيغة docx من وورد.', 'bad');
-  await ZIP(); const dx = await lib(CDN + 'docx-preview@0.3.2/dist/docx-preview.min.js', 'docx'), [h2c, js] = await Promise.all([lib(CDN + 'html2canvas-pro@1.5.8/dist/html2canvas-pro.min.js', 'html2canvas'), lib(CDN + 'jspdf@2.5.2/dist/jspdf.umd.min.js', 'jspdf')]);
+  const dx = await import(CDN + 'docx-preview@0.3.2/+esm'), [h2c, js] = await Promise.all([lib(CDN + 'html2canvas-pro@1.5.8/dist/html2canvas-pro.min.js', 'html2canvas'), lib(CDN + 'jspdf@2.5.2/dist/jspdf.umd.min.js', 'jspdf')]);
   const box = document.createElement('div'); box.className = 'ftdocx'; document.body.append(box);
   try {
     await dx.renderAsync(await f.arrayBuffer(), box, null, { inWrapper: false, ignoreLastRenderedPageBreak: false, breakPages: true, experimental: true, useBase64URL: true });
