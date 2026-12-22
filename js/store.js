@@ -1,9 +1,9 @@
 // طبقة البيانات: واجهة واحدة، وخلفيتان (Supabase للمنصة المنشورة، وقاعدة العرض داخل Claude لنسخة المعاينة)
 import { CALENDAR } from './cal.js';
 import { SUPABASE_URL, SUPABASE_KEY } from './config.js';
-export const TABLES = ['reports', 'swot', 'plans', 'proposals', 'programs', 'progress', 'certificates', 'communities', 'posts', 'comments', 'links', 'events', 'notifications', 'settings', 'awards', 'initiatives', 'initnotes', 'quizzes', 'quizkeys', 'answers', 'bulletins', 'reads', 'contribs', 'bank', 'quotes', 'tracks', 'goals', 'meetings', 'signs', 'needs', 'needs_ans', 'tools', 'tool_notes'];
+export const TABLES = ['reports', 'swot', 'plans', 'proposals', 'programs', 'progress', 'certificates', 'communities', 'posts', 'comments', 'links', 'events', 'notifications', 'settings', 'awards', 'initiatives', 'initnotes', 'quizzes', 'quizkeys', 'answers', 'bulletins', 'reads', 'contribs', 'bank', 'quotes', 'tracks', 'goals', 'meetings', 'signs', 'needs', 'needs_ans', 'tools', 'tool_notes', 'cvs'];
 // جداول أُضيفت لاحقًا: إن لم يُنفَّذ تحديث قاعدة البيانات بعد، تبقى فارغة ولا تتعطل المنصة
-const LATE = new Set(['goals', 'meetings', 'signs', 'needs', 'needs_ans', 'tools', 'tool_notes']);
+const LATE = new Set(['goals', 'meetings', 'signs', 'needs', 'needs_ans', 'tools', 'tool_notes', 'cvs']);
 export const T = Object.fromEntries(TABLES.map(t => [t, new Map()]));
 T.profiles = new Map();
 export const S = { me: null, mode: null, ready: false };
@@ -104,7 +104,7 @@ function supa() {
     async upload(file, restricted) {
       if (file.size > 50 * 1048576) throw new Error(`حجم «${file.name}» أكبر من 50 م.ب. ارفعيه إلى يوتيوب أو Google Drive وضعي رابطه.`);
       const ext = (file.name.match(/\.[a-z0-9]{1,5}$/i) || [''])[0].toLowerCase();
-      const key = `${restricted ? 'restricted' : 'shared'}/${S.me.id}/${crypto.randomUUID()}${ext}`;
+      const key = `${typeof restricted === 'string' ? restricted : restricted ? 'restricted' : 'shared'}/${S.me.id}/${crypto.randomUUID()}${ext}`;
       ok(await sb.storage.from('sanad').upload(key, file, { contentType: file.type || undefined })); return { key, name: file.name, type: file.type, size: file.size };
     },
     async url(f, download) { return ok(await sb.storage.from('sanad').createSignedUrl(f.key, 3600, download ? { download: f.name } : {})).signedUrl; },
