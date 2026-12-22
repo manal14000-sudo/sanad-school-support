@@ -101,11 +101,11 @@ export function cvStage(id = ig.who) {
   const yrsT = [['في التعليم', c.teach], [(SECOND[role] || SECOND.supervisor).replace('سنوات الخدمة ', ''), c.super], ['إجمالي الخدمة', total(c)]];
   return h`<div class="igs cvig${ig.dark ? ' dk' : ''}">
     <aside class="cvigp">${logoOn() ? h`<div class="cvigl">${LOGO}<b>سَنَد</b></div>` : ''}<div class="cvigav">${avatar(c.avatar || DEF_AVATAR)}</div><h1>${name}</h1><p class="cvigt">${c.title || deftitle(role)}</p>${sch.name ? h`<p class="cvigs">${sch.name}</p>` : ''}
-      <div class="cvigb">${[c.license ? `الرخصة المهنية: ${c.license}` : '', degText(c), c.trainer ? 'مدربة معتمدة' : ''].filter(Boolean).map(t => h`<span>${t}</span>`)}</div>
+      ${degText(c) ? h`<p class="cvigdeg">${CAP}<span>${degText(c)}</span></p>` : ''}<div class="cvigb">${[c.license ? `الرخصة المهنية: ${c.license}` : '', c.trainer ? 'مدربة معتمدة' : ''].filter(Boolean).map(t => h`<span>${t}</span>`)}</div>
       ${c.bio ? h`<p class="cvigbio">${c.bio}</p>` : ''}
       <div class="cvigy">${yrsT.map(([l, v]) => h`<div><b>${yrs(v)}</b><small>${l}</small></div>`)}</div></aside>
     <main class="cvigm">
-      <div class="cvigc">${CNT.map(([k, l, i]) => h`<div><span>${ic(i)}</span><b>${(c[k] || []).length}</b><small>${l}</small></div>`)}</div>
+      <div class="cvigc">${CNT.map(([k, l, i]) => h`<div><span>${ic(i)}</span><b>${k === 'quals' ? Math.max((c.quals || []).length, c.degree ? 1 : 0) : (c[k] || []).length}</b><small>${l}</small></div>`)}</div>
       <div class="cvigrow">
         <section class="cvigbox"><h2>${ic('trend')}الخبرات العملية</h2>${ex.length ? h`<ol class="cvigtl">${ex.map(x => h`<li><b>${x.role || ''}</b><small>${[x.org, [x.from, x.to].filter(Boolean).join(' - ')].filter(Boolean).join(' · ')}</small></li>`)}</ol>` : h`<p class="ige">لم تُضف خبرات بعد.</p>`}</section>
         <section class="cvigbox"><h2>${ic('star')}المهارات</h2>${skills.length ? h`<div class="cvigchips">${skills.slice(0, 10).map(x => h`<span>${x}</span>`)}</div>` : h`<p class="ige">لم تُضف مهارات بعد.</p>`}
