@@ -69,12 +69,10 @@ function page() {
     : can('supervisor') && me ? h`<aside class="card cvside cvsc"><button class="cvsb" data-act="cvDir"><span class="cvst">${others.slice(0, 5).map(o => h`<span class="cvca">${avatar(o.avatar || DEF_AVATAR)}</span>`)}${others.length > 5 ? h`<span class="cvmore" dir="ltr">+${others.length - 5}</span>` : ''}${!others.length ? h`<span class="cvca">${avatar('girl')}</span>` : ''}</span><b>سير المنسوبات</b><small>${others.length ? `${others.length} سيرة · خبير ${others.filter(o => o.license === 'خبير').length} · مدربات ${others.filter(o => o.trainer).length}` : 'تظهر هنا السير الذاتية للمعلمات ومديرة المدرسة بعد أن يضفنها'}</small><span class="cvgo">${ic('back')}عرض السير والإحصائية</span></button></aside>` : '';
   return side ? h`<div class="cvgrid"><div class="cvmain">${main}</div>${side}</div>` : main;
 }
-// شكل إحصائية الشهادات العليا: 'one' بطاقة واحدة بالعدد الكلي وتحتها ماجستير | دكتوراه، و'two' بطاقتان منفصلتان
-export const HI = { style: 'one' };
+// إحصائية الشهادات العليا: بطاقة واحدة بالعدد الكلي وتحتها ماجستير | دكتوراه
 const CAP = raw('<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9l10-5 10 5-10 5zM6 11v5c3 2.5 9 2.5 12 0v-5M22 9v6"/></svg>');
 function hiTile(O, F) {
   const m = O.filter(o => o.degree === 'ماجستير').length, d = O.filter(o => o.degree === 'دكتوراه').length;
-  if (HI.style === 'two') return [['ماجستير', m], ['دكتوراه', d]].map(([l, n]) => h`<button class="card" data-act="cvStat" data-id="deg" data-v="${l}" aria-pressed="${String(F.deg === l)}"><b class="num">${n}</b><small>${l}</small></button>`);
   return h`<div class="card cvhi1" aria-pressed="${String(['high', 'ماجستير', 'دكتوراه'].includes(F.deg))}"><button class="cvhm" data-act="cvStat" data-id="deg" data-v="high" aria-pressed="${String(F.deg === 'high')}"><span class="cvcap">${CAP}</span><b class="num">${m + d}</b><small>شهادات عليا</small></button><div class="cvsplit">${[['ماجستير', m], ['دكتوراه', d]].map(([l, n]) => h`<button data-act="cvStat" data-id="deg" data-v="${l}" aria-pressed="${String(F.deg === l)}"><b>${n}</b><small>${l}</small></button>`)}</div></div>`;
 }
 function dirPage() {
