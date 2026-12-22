@@ -211,7 +211,7 @@ export async function book(s) {
     else if (x.id === 'vision') parts.push(...visionParts());
     else if (x.id === 'vm') parts.push(...vmParts());
     else if (x.id === 'gaps') parts.push(...gapParts());
-    else if (x.id === 'swot') { parts.push(...swotGuide(), { br: 1 }); if (m === 'tbl') parts.push(...swotParts()); else (await bookPages()).forEach(f => parts.push({ fig: f, nat: [1600, 1000] })); }
+    else if (x.id === 'swot') { parts.push(...swotGuide(), { br: 1 }); if (m === 'tbl') parts.push(...swotParts()); else (await bookPages()).forEach(f => parts.push({ fig: raw(f), nat: [1600, 1000] })); }
     else if (x.id === 'prio') bookPrios(m === 'f').forEach(z => parts.push(slide(z)));
     else bookSlides(x.id, m === 'f').forEach(z => parts.push(slide(z)));
   }
