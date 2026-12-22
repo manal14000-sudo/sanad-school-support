@@ -420,3 +420,14 @@ table.tbl{width:100%;border-collapse:collapse}.tbl th,.tbl td{border:1px solid v
 .cvsti{display:grid;place-items:center;width:48px;height:48px;margin-bottom:2px}.cvsti .ic{width:34px;height:34px;fill:none;stroke:#0d7a60;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}.cvstat .warn .cvsti .ic{stroke:#c47a1e}.cvstat .gold .cvsti .ic{stroke:#c9a24a}
 .cvmed.xs svg{width:36px;height:48px;filter:drop-shadow(0 2px 4px rgba(0,0,0,.2))}.cvmed.xs small,.cvmed.xs em{display:none}
 .cvhi1 .cvcap{width:40px;height:40px;background:none}.cvhi1 .cvcap .ic{width:28px;height:28px}
+
+/* القائمة الجانبية المطوية */
+#side nav{gap:6px}
+#side .nh{display:flex;align-items:center;gap:11px;width:100%;min-height:48px;padding:6px 10px;border-radius:14px;border:1px solid #ffffff1f;background:#ffffff0d;color:#fff;font:700 15.5px Tajawal,Tahoma,sans-serif;cursor:pointer;text-align:start;transition:.18s;position:relative}
+#side .nh .ib{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;background:#ffffff1a;color:#e2bd6a;flex:none}#side .nh .ib .ic{width:18px;height:18px}
+#side .nh b{flex:1}#side .nh .chev{width:9px;height:9px;border-inline-end:2px solid #ffffffb0;border-bottom:2px solid #ffffffb0;transform:rotate(45deg);transition:transform .2s;margin-inline-end:4px}
+#side .nh:hover{background:#ffffff1c}#side .ng.open .nh{background:#ffffff22;border-color:#e2bd6a80}#side .ng.open .nh .chev{transform:rotate(-135deg)}
+#side .ng:not(.open) .nh:has(+ .nl .bdg:not([hidden]))::after{content:"";position:absolute;top:9px;inset-inline-end:30px;width:9px;height:9px;border-radius:50%;background:#e2bd6a;box-shadow:0 0 0 2px #0c3b43}
+#side .nl{display:grid;grid-template-rows:0fr;transition:grid-template-rows .25s ease}#side .nl>div{overflow:hidden;display:grid;gap:3px;padding-inline-start:10px}#side .ng.open .nl{grid-template-rows:1fr}#side .ng.open .nl>div{padding-top:4px;padding-bottom:4px}
+#side .nl a{min-height:42px;font-size:15px}
+@media (prefers-reduced-motion:reduce){#side .nl,#side .nh .chev{transition:none}}
