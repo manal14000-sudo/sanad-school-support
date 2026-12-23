@@ -12,7 +12,9 @@ const year = () => ui.y || String(hparts(today()).y);
 const whose = () => can('observer') ? (all('goals').find(g => g.owner)?.owner || '') : S.me.id;
 const mineAll = () => all('goals').filter(g => g.owner === whose());
 const goals = (y = year()) => mineAll().filter(g => g.kind === 'goal' && g.year === y).sort((a, b) => (a.n ?? 0) - (b.n ?? 0) || (a.created || '').localeCompare(b.created || ''));
-const charterId = y => `charter-${y}-${S.me.id}`;
+const charterId = y => `charter-${y}-${whose()}`;
+// اسم صاحبة الأهداف: عند مشرف التنفيذ اسم مشرفة الدعم التي يتابعها، لا اسمه
+const ownerName = () => (whose() !== S.me.id && get('profiles', whose())?.name) || S.me.name;
 const charter = (y = year()) => get('goals', charterId(y)) || {};
 const pct = g => { const t = +g.target || 0, d = +g.done || 0; return t > 0 ? Math.min(100, Math.round(100 * d / t)) : d > 0 ? 100 : 0; };
 const total = G => { const w = G.reduce((s, g) => s + (+g.weight || 0), 0); return w ? Math.round(G.reduce((s, g) => s + (+g.weight || 0) * pct(g), 0) / w) : G.length ? Math.round(G.reduce((s, g) => s + pct(g), 0) / G.length) : 0; };
@@ -47,7 +49,7 @@ function page() {
     <div class="kpi"><span class="ib">${ic('clock')}</span><span><b class="sm">${next ? fmt(next.due) : 'لا موعد قريب'}</b><span>${next ? 'أقرب موعد إنجاز' : 'أضيفي موعدًا لكل هدف'}</span></span></div></div>
     ${w !== 100 ? h`<p class="err full">مجموع الأوزان ${w}%، ويُفترض أن يكون 100%. عدّلي أوزان الأهداف.</p>` : ''}</section>
   <section class="card"><header>${ic('shield')}<h2>بيانات الميثاق</h2><span class="sp row">${btn('goalCharter', 'تعديل', 'edit', { cls: 'ghost mini' })}${btn('goalSign', ch.sig ? 'إعادة توقيعي' : 'توقيعي على الميثاق', 'edit', { cls: 'mini' })}</span></header>
-    <dl class="it" style="border:0;padding:0">${[['الاسم', 'أ. ' + (ch.name || S.me.name)], ['الفئة', ch.title2 || 'لمنسوبي قسم الإشراف التربوي (الكادر الإشرافي)'], ['تاريخ الاتفاق', ch.date ? fmt(ch.date) : 'لم يُحدد'], ['المشرف المنسق', ch.coord || 'لم يُحدد'], ['رئيس قسم الإشراف التربوي', ch.head || 'لم يُحدد']].map(([a, b]) => h`<div><dt>${a}</dt><dd>${b}</dd></div>`)}${ch.sig ? h`<div><dt>توقيعك</dt><dd><img class="sgi" src="${ch.sig}" alt="توقيعك"></dd></div>` : ''}</dl></section>
+    <dl class="it" style="border:0;padding:0">${[['الاسم', 'أ. ' + (ch.name || ownerName())], ['الفئة', ch.title2 || 'لمنسوبي قسم الإشراف التربوي (الكادر الإشرافي)'], ['تاريخ الاتفاق', ch.date ? fmt(ch.date) : 'لم يُحدد'], ['المشرف المنسق', ch.coord || 'لم يُحدد'], ['رئيس قسم الإشراف التربوي', ch.head || 'لم يُحدد']].map(([a, b]) => h`<div><dt>${a}</dt><dd>${b}</dd></div>`)}${ch.sig ? h`<div><dt>توقيعك</dt><dd><img class="sgi" src="${ch.sig}" alt="توقيعك"></dd></div>` : ''}</dl></section>
   <div class="list">${G.map(card)}</div>`
   : empty('target', 'أهدافك تبدأ من هنا', 'أضيفي أهداف ميثاق الأداء الوظيفي، وتابعي إنجاز كل هدف بالشواهد حتى نهاية العام.', h`<div class="row">${btn('goalTpl', `ابدئي بأهداف ميثاق ${y} المعتادة`, 'star', { cls: 'gold' })}${btn('goalNew', 'إضافة هدف بنفسي', 'plus', { cls: 'ghost' })}</div>`)}`;
 }
@@ -100,14 +102,14 @@ export const acts = {
     const y = year(), G = goals(y), c = charter(y); if (!G.length) throw new Error('أضيفي الأهداف أولًا.'); toast('جارٍ إعداد الميثاق…');
     await exportPdf({ title: `ميثاق الأداء الوظيفي للعام ${y} هـ`, sub: c.title2 || 'لمنسوبي قسم الإشراف التربوي (الكادر الإشرافي)', portrait: true, name: `ميثاق الأداء ${y}`, parts: [
       { head: ['م', 'الأهداف', 'معيار المقياس', 'الوزن النسبي', 'الناتج المستهدف'], w: [6, 56, 13, 12, 13], rows: G.map((g, i) => [i + 1, g.text, g.measure, `${+g.weight || 0}%`, g.target]) },
-      h`<p class="cht">تم الاتفاق على الأهداف المدونة أعلاه مع رئيس القسم والالتزام بتنفيذها في المواعيد المحددة وتقديم الشواهد الداعمة لذلك.</p><div class="chm"><div><b>الاسم:</b> أ. ${c.name || S.me.name}</div><div><b>التاريخ:</b> ${c.date ? fmt(c.date) : '...... / ...... / ...... هـ  الموافق ...... / ...... / ...... م'}</div><div class="row"><b>التوقيع:</b> ${c.sig ? h`<img class="sgi" src="${c.sig}" alt="">` : raw('........................')}</div></div>`,
+      h`<p class="cht">تم الاتفاق على الأهداف المدونة أعلاه مع رئيس القسم والالتزام بتنفيذها في المواعيد المحددة وتقديم الشواهد الداعمة لذلك.</p><div class="chm"><div><b>الاسم:</b> أ. ${c.name || ownerName()}</div><div><b>التاريخ:</b> ${c.date ? fmt(c.date) : '...... / ...... / ...... هـ  الموافق ...... / ...... / ...... م'}</div><div class="row"><b>التوقيع:</b> ${c.sig ? h`<img class="sgi" src="${c.sig}" alt="">` : raw('........................')}</div></div>`,
       h`<div class="sg two blk"><div><b>المشرف المنسق</b>${c.coord || raw('&nbsp;')}<br><small>التوقيع: ........................</small></div><div><b>رئيس قسم الإشراف التربوي</b>${c.head || raw('&nbsp;')}<br><small>التوقيع: ........................</small></div></div>`,
     ] });
   },
   goalReport: async () => {
     const y = year(), G = goals(y), c = charter(y); toast('جارٍ إعداد تقرير الإنجاز…');
     const log = G.flatMap((g, i) => (g.log || []).map(l => [i + 1, fmt(l.at), l.done, l.note || '', l.files || 0])).sort((a, b) => a[0] - b[0]);
-    await exportPdf({ title: `تقرير إنجاز أهداف ميثاق الأداء ${y} هـ`, sub: `أ. ${c.name || S.me.name}، نسبة تحقيق الأهداف ${total(G)}%`, portrait: true, name: `تقرير إنجاز الأهداف ${y}`, parts: [
+    await exportPdf({ title: `تقرير إنجاز أهداف ميثاق الأداء ${y} هـ`, sub: `أ. ${c.name || ownerName()}، نسبة تحقيق الأهداف ${total(G)}%`, portrait: true, name: `تقرير إنجاز الأهداف ${y}`, parts: [
       h`<div class="mini blk"><div><b>${total(G)}%</b>نسبة التحقيق الموزونة</div><div><b>${G.length}</b>الأهداف</div><div><b>${G.filter(g => pct(g) >= 100).length}</b>المكتملة</div><div><b>${G.reduce((s, g) => s + (g.files || []).length, 0)}</b>الشواهد</div></div>`,
       { head: ['م', 'الهدف', 'المقياس', 'الوزن', 'المستهدف', 'المنجز', 'الإنجاز', 'الشواهد'], w: [5, 43, 10, 8, 9, 8, 8, 9], rows: G.map((g, i) => [i + 1, g.text, g.measure, `${+g.weight || 0}%`, g.target, +g.done || 0, `${pct(g)}%`, (g.files || []).length]) },
       ...(log.length ? [h`<h3>سجل الإنجاز</h3>`, { head: ['الهدف', 'التاريخ', 'المنجز', 'ما تم إنجازه', 'الشواهد'], w: [8, 26, 8, 48, 10], rows: log }] : []),
