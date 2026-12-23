@@ -52,10 +52,10 @@ const INKS = [['', 'لون الحبر الأصلي'], ['#0c2a4a', 'أزرق دا
 export async function cutBox(file, { title = 'إزالة الخلفية', intro = '', kind = 'free', ok = 'حفظ' } = {}) {
   if (!file) return null; if (!/^image\//.test(file.type || 'image/')) { toast('اختاري صورة JPG أو PNG.'); return null; }
   const im = await load(file), lim = kind === 'sign' ? [520, 200] : kind === 'stamp' ? [420, 420] : [1600, 1600];
-  let st = { s: 50, ink: kind === 'stamp' ? '' : '' }, out = null, res = null;
+  let st = { s: 60, ink: "" }, out = null, res = null;
   return new Promise(done => {
     const m = modal(title, h`${intro ? h`<p class="lead">${intro}</p>` : ''}<div class="icx"><figure><figcaption>الصورة كما رفعتِها</figcaption><div class="icv"><img data-src alt="الصورة الأصلية"></div></figure><figure><figcaption>بعد إزالة الخلفية</figcaption><div class="icv chk"><img data-out alt="النتيجة الشفافة"></div></figure></div>
-      <div class="ics"><label for="ic-s">قوة الإزالة <small class="mut">(ارفعيها إن بقي أثر للورق، وخفّضيها إن اختفى جزء من الحبر)</small></label><input id="ic-s" type="range" min="0" max="100" step="5" value="50" data-s></div>
+      <div class="ics"><label for="ic-s">قوة الإزالة <small class="mut">(ارفعيها إن بقي أثر للورق، وخفّضيها إن اختفى جزء من الحبر)</small></label><input id="ic-s" type="range" min="0" max="100" step="5" value="60" data-s></div>
       <div class="seg wrap" role="group" aria-label="لون الحبر">${INKS.map(([v, t]) => h`<button type="button" data-ink="${v}" aria-pressed="${String(v === st.ink)}">${t}</button>`)}</div>
       <p class="mut sm">${ic('lock')} تتم المعالجة داخل متصفحك، ولا ترتفع الصورة إلى أي مكان.</p>
       <div class="acts"><button class="btn" type="button" data-ok>${ic('check')}${ok}</button><button class="btn ghost" type="button" data-x>إلغاء</button></div>`, { wide: true, onClose: () => done(res) });
