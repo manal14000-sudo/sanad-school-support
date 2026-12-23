@@ -738,3 +738,14 @@ table.tbl{width:100%;border-collapse:collapse}.tbl th,.tbl td{border:1px solid v
 .cvby div{display:grid;gap:4px}.cvby small{font:500 14px Tajawal;color:#e2bd6a}.cvby b{font:700 20px Cairo;color:#fff}
 .cvv{display:flex;align-items:center;gap:10px;margin-top:22px;padding:8px 18px;border:1px solid rgba(226,189,106,.6);border-radius:999px;background:rgba(255,255,255,.04)}
 .cvv span{font:700 16px Cairo;color:#fff}.cvv b{font:800 22px/1 Cairo;color:#f1d48a}.cvv small{font:500 14px Tajawal;color:#cfe3dd;padding-inline-start:10px;border-inline-start:1px solid rgba(226,189,106,.45)}
+/* الغلاف الأمامي بإطار المعيّنات */
+.bkcov.cvd{background:#fbfaf6;color:#0c3b43}
+.cvc{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center;max-width:560px}
+.cvd .cvlg{gap:10px}.cvd .cvlg .logo{width:56px;height:56px}.cvd .cvlg b{color:#0c3b43}.cvd .cvlg small{color:#b8892e}
+.cvd .logo .g1{fill:#0c3b43}.cvd .logo .g2{fill:#0d7a60}.cvd .logo .g3{fill:#c9a24a}.cvd .logo .g4{fill:#1aa0a3}.cvd .logo .g5{stroke:#1aa0a3}
+.cvd .cvsch{margin:8px 0 0;color:#b8892e}
+.bkcov.cvd h1{margin:0;font:800 72px/1.2 Cairo;color:#0c3b43;text-shadow:none}.bkcov.cvd.port h1{font-size:68px}
+.cvd .cvyr{color:#0d7a60;font-size:24px}.cvd .cvyr i{width:60px;height:1.5px;background:linear-gradient(90deg,transparent,#c9a24a)}.cvd .cvyr i:last-child{background:linear-gradient(270deg,transparent,#c9a24a)}.cvd .cvyr b{background:#c9a24a}
+.cvd .cvby{margin-top:14px;padding-top:14px;border-top:1px solid rgba(201,162,74,.45);justify-content:center}.cvd .cvby small{color:#b8892e}.cvd .cvby b{color:#0c3b43}
+.cvd.port .cvby{flex-direction:column;gap:12px}
+.cvv30{background:#fff;border-radius:16px;padding:10px 18px;margin-top:10px;border:1px solid rgba(226,189,106,.6)}.cvv30 img{display:block;width:150px;height:auto}

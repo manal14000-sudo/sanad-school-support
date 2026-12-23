@@ -57,19 +57,32 @@ const corner = (c = '#c9a24a') => `<svg viewBox="0 0 120 120" aria-hidden="true"
 const corners = c => raw(`<div class="bkcn">${[0, 1, 2, 3].map(() => `<i>${corner(c)}</i>`).join('')}</div>`);
 const years = () => { const d = new Date(); return [`${hparts(d).y} هـ`, `${d.getFullYear()} م`]; };
 const dims = port => port ? [794, 1123] : [1123, 794];
-// الغلاف الأمامي: تصميم تحريري عصري، المحتوى في جهة البداية، والدوائر والخطوط الذهبية تمتد من الخلفي عند الكعب، ولمسة رؤية 2030
+// الغلاف الأمامي: وسط فاتح للعنوان، وحوله إطار من المعيّنات بألوان سَنَد تفصلها خطوط مائلة رفيعة، وشعار رؤية 2030 في الغلاف الخلفي
+const ICP = ['book', 'chart', 'cap', 'bulb', 'target', 'users', 'award', 'compass', 'trend', 'school'];
+const FILLS = [['#0c3b43', '#0d7a60'], ['#127f88', '#1aa0a3'], ['#0a2f36', '#0c3b43'], ['#dff1ea', '#c4e6da'], ['#0d7a60', '#36a383'], ['#e9d29b', '#c9a24a'], ['#1f6fa8', '#127f88'], ['#eef6f3', '#d7ece4']];
+function diamonds(W, H, port) {
+  const r = port ? 132 : 128, g = 7, cx = W / 2, cy = H / 2, kx = W * (port ? .4 : .37), ky = H * (port ? .38 : .4), D = [], L = [];
+  let n = 0;
+  for (let y = -r; y <= H + r; y += r) for (let x = (Math.round(y / r) % 2 ? r : 0) - 2 * r; x <= W + 2 * r; x += 2 * r) {
+    if (Math.abs(x - cx) / kx + Math.abs(y - cy) / ky < 1.05) continue;
+    const [a, b] = FILLS[(n * 5 + Math.round(x / r) * 3) % FILLS.length], id = `dg${n}`, q = r - g, dark = !/^#[de]/.test(a);
+    D.push(`<linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient><path d="M${x} ${y - q}L${x + q} ${y}L${x} ${y + q}L${x - q} ${y}Z" fill="url(#${id})"/>`);
+    if (n % 3 === 1) D.push(`<g transform="translate(${x - 30} ${y - 30}) scale(2.5)" fill="none" stroke="${dark ? '#fff' : '#0d7a60'}" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" opacity="${dark ? .45 : .55}">${String(ic(ICP[n % ICP.length])).replace(/^<svg[^>]*>|<\/svg>$/g, '')}</g>`);
+    n++;
+  }
+  // خطوط مائلة رفيعة بالذهبي والتركوازي فوق الفواصل
+  [[.0, '#c9a24a'], [.5, '#1aa0a3'], [1, '#c9a24a']].forEach(([f, c], i) => { const o = (i - 1) * r; L.push(`<path d="M${-H + o + f * 0} ${H}L${o} 0M${W - o} 0L${W + H - o} ${H}" stroke="${c}" stroke-width="2.5" opacity=".75"/>`); });
+  return `<defs>${D.filter(x => x.startsWith('<linear')).join('')}</defs>` + D.join('').replace(/<linearGradient[\s\S]*?<\/linearGradient>/g, '') + L.join('');
+}
 const frontCover = (title, port) => { const [W, H] = dims(port), [hy, gy] = years(), s = sch();
-  return h`<div class="bkcov cvf${port ? ' port' : ''}">${raw(`<svg class="bkart" viewBox="${W} 0 ${W} ${H}" preserveAspectRatio="none">${spread(W, H, 'f', 0)}</svg>`)}
-    <div class="cv30" aria-hidden="true"><b>2030</b></div>
-    <div class="cvx">${logoOn() ? h`<div class="cvlg">${LOGO}<span><b>سَنَد</b><small>للدعم المدرسي</small></span></div>` : ''}
-      ${s.name ? h`<p class="cvsch">${s.name}</p>` : ''}<h1>${title}</h1><i class="cvbar"></i>
-      <div class="cvyr"><span>${hy}</span><b></b><span>${gy}</span></div>
-      <div class="cvby"><div><small>إعداد مشرفة الدعم المدرسي</small><b>${sup()}</b></div>${s.principal ? h`<div><small>مديرة المدرسة</small><b>${s.principal}</b></div>` : ''}</div>
-      <div class="cvv"><span>رؤية</span><b>2030</b><small>نحو مستهدفات رؤية المملكة</small></div></div></div>`; };
+  return h`<div class="bkcov cvd${port ? ' port' : ''}">${raw(`<svg class="bkart" viewBox="0 0 ${W} ${H}">${diamonds(W, H, port)}</svg>`)}
+    <div class="cvc">${logoOn() ? h`<div class="cvlg">${LOGO}<span><b>سَنَد</b><small>للدعم المدرسي</small></span></div>` : ''}
+      ${s.name ? h`<p class="cvsch">${s.name}</p>` : ''}<h1>${title}</h1><div class="cvyr"><i></i><span>${hy}</span><b></b><span>${gy}</span><i></i></div>
+      <div class="cvby"><div><small>إعداد مشرفة الدعم المدرسي</small><b>${sup()}</b></div>${s.principal ? h`<div><small>مديرة المدرسة</small><b>${s.principal}</b></div>` : ''}</div></div></div>`; };
 const backCover = port => { const [W, H] = dims(port), s = sch();
   return h`<div class="bkcov cvb${port ? ' port' : ''}">${raw(`<svg class="bkart" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${spread(W, H, 'b')}</svg>`)}${corners('#e2bd6a')}
     <div class="bkc"><div class="bkmed">${raw(`<svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="96" fill="none" stroke="#e2bd6a" stroke-width="2"/><circle cx="100" cy="100" r="86" fill="rgba(4,32,38,.45)" stroke="#e2bd6a" stroke-width=".8" stroke-dasharray="2 6"/><path transform="translate(60 60)" d="${STAR}" fill="none" stroke="#e2bd6a" stroke-width="1.2" opacity=".55"/></svg>`)}${logoOn() ? LOGO : ''}</div>
-      <p class="bkline">${QUOTES[0]}</p><div class="bkrule"><i></i><b></b><i></i></div>${s.name ? h`<p class="bksch">${s.name}</p>` : ''}<p class="bksm">أُعد عبر منصة سَنَد للدعم المدرسي</p></div></div>`; };
+      <p class="bkline">${QUOTES[0]}</p><div class="bkrule"><i></i><b></b><i></i></div>${s.name ? h`<p class="bksch">${s.name}</p>` : ''}<div class="cvv30"><img src="icons/vision2030.png" alt="رؤية المملكة 2030"></div><p class="bksm">أُعد عبر منصة سَنَد للدعم المدرسي</p></div></div>`; };
 // زخرفة الصفحات الداخلية: زوايا ذهبية وشعار شفاف أسفل الصفحة
 export const pageDeco = () => raw(`<div class="bkpd">${[0, 1, 2, 3].map(() => `<i>${corner()}</i>`).join('')}<span class="bkwm">${LOGO}</span></div>`);
 const basmala = () => h`<div class="bkbas"><div class="bkorn"></div><p>بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</p><div class="bkorn"></div></div>`;
