@@ -232,6 +232,7 @@ export function sections() {
     { id: 'prio', t: 'أولويات التحسين', icon: 'target', c: '#d0612a', sub: 'المؤشرات المختارة في شاشة العرض ونسبها', has: P.some(p => p.main != null && p.main < 90), modes: [['b', 'صفحة الأولويات بنسبها'], ['f', 'مع صفحة لكل أولوية']] },
     ...planRows(), ...toolRows()]; }
 // أداتا مقدّمة خدمة الدعم: «بوصلة الدعم» و«بصمة الأثر»، لمشرفة الدعم فقط
+const normT = t => String(t || '').replace(/[\u064b-\u0652]/g, '').replace(/ة/g, 'ه').replace(/\s+/g, ' ').trim();
 const toolRows = () => !can('supervisor') ? [] : Object.entries(TK).flatMap(([k, K]) => { const L = all('tools').filter(d => d.kind === k).sort((a, b) => (b.updated || b.created || '').localeCompare(a.updated || a.created || ''));
   return L.length ? L.map(d => ({ id: 't:' + d.id, t: K.name, icon: K.icon, c: k === 't1' ? '#2f6fb0' : '#8a3b8f', sub: d.title || K.sub, has: true, tool: d })) : [{ id: 't:' + k, t: K.name, icon: K.icon, c: k === 't1' ? '#2f6fb0' : '#8a3b8f', sub: K.sub, has: false, none: 'لا توجد أداة محفوظة بعد. أنشئيها من «أداء مهامي» ثم «أدوات الدعم».' }]; });
 // الخطط الثلاث تظهر دائمًا للاختيار: الخطة المحفوظة بإجراءاتها، وإن لم توجد يطلع في الملف جدولها فارغًا للتعبئة
@@ -262,7 +263,7 @@ export async function book(s) {
   const vi = L.filter(x => x.id === 'vision' || x.id === 'vm'), rk = L.find(x => x.id === 'rank'), body = L.filter(x => !['rank', 'vision', 'vm'].includes(x.id)), S = [...vi, ...(rk ? (s.rk.pos === 'end' ? [...body, rk] : [rk, ...body]) : body)];
   const parts = [], names = [];
   for (const [i, x] of S.entries()) {
-    const head = x.p ? x.p.title : x.tool ? `${x.t}: ${x.tool.title || ''}` : x.t, m = modeOf(s, x); names.push(x.t);
+    const head = x.p ? x.p.title : x.tool ? (normT(x.tool.title) && normT(x.tool.title) !== normT(x.t) ? `${x.t}: ${x.tool.title}` : x.t) : x.t, m = modeOf(s, x); names.push(x.t);
     const sub = x.tool ? TK[x.tool.kind].sub : x.empty ? 'جدول للتعبئة' : x.id === 'rank' ? `${RK.unit.find(u => u[0] === s.rk.unit)[1]} في ${RK.src.find(u => u[0] === s.rk.src)[1]}` : x.p ? PLAN[x.p.type] : x.id === 'swot' ? 'نقاط القوة والضعف، والفرص والتحديات' : x.id === 'prio' ? 'الهدف 100% في كل أولوية: أين كنا وأين وصلنا' : x.id === 'vision' ? 'رؤية مشرفة الدعم المدرسي' : x.id === 'vm' ? 'بوصلة المدرسة وبوصلة المعلمة' : x.id === 'gaps' ? 'حين يختلف التقدير عن الأثر' : 'ما حققته المدرسة، بالرسوم';
     parts.push({ sec: head }, banner(i + 1, head, sub));
     if (x.p && pdfOnly(x.p)) parts.push(...await pdfPages(x.p.file));
