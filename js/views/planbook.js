@@ -8,6 +8,7 @@ import { planSpec } from './plans.js';
 import { pairs, avg, refresh, latest } from './home.js';
 import { bookSlides, bookPrios, bookHas } from './screen.js';
 import { bookPages, picked } from './swotig.js';
+import { KINDS as TK, spec as toolSpec } from './tools.js';
 
 // عبارات تحفيزية تتنوع أسفل الصفحات
 const QUOTES = [
@@ -243,7 +244,10 @@ export function sections() {
     { id: 'gaps', t: 'مناقشة الفجوات', icon: 'search', c: '#8a3b8f', sub: 'متى يكون التقدير الذاتي أعلى من الأثر في الطالبات، وكيف نعالجه، مع فجوات مدرستنا من البيانات', has: P.some(p => p.self != null) },
     { id: 'swot', t: 'تحليل سوات', icon: 'grid', c: '#b2434b', sub: pk ? `العبارات التي اخترتِها فقط (${pk} من ${sw.length})` : `كل العبارات (${sw.length})، لأنك ما اخترتِ عبارات بعد`, has: sw.length > 0, modes: [['ig', 'إنفوجرافيك'], ['tbl', 'جدول مكتوب']] },
     { id: 'prio', t: 'أولويات التحسين', icon: 'target', c: '#d0612a', sub: 'المؤشرات المختارة في شاشة العرض ونسبها', has: P.some(p => p.main != null && p.main < 90), modes: [['b', 'صفحة الأولويات بنسبها'], ['f', 'مع صفحة لكل أولوية']] },
-    ...planRows()]; }
+    ...planRows(), ...toolRows()]; }
+// أداتا مقدّمة خدمة الدعم: «بوصلة الدعم» و«بصمة الأثر»، لمشرفة الدعم فقط
+const toolRows = () => !can('supervisor') ? [] : Object.entries(TK).flatMap(([k, K]) => { const L = all('tools').filter(d => d.kind === k).sort((a, b) => (b.updated || b.created || '').localeCompare(a.updated || a.created || ''));
+  return L.length ? L.map(d => ({ id: 't:' + d.id, t: K.name, icon: K.icon, c: k === 't1' ? '#2f6fb0' : '#8a3b8f', sub: d.title || K.sub, has: true, tool: d })) : [{ id: 't:' + k, t: K.name, icon: K.icon, c: k === 't1' ? '#2f6fb0' : '#8a3b8f', sub: K.sub, has: false, none: 'لا توجد أداة محفوظة بعد. أنشئيها من «أداء مهامي» ثم «أدوات الدعم».' }]; });
 // الخطط الثلاث تظهر دائمًا للاختيار: الخطة المحفوظة بإجراءاتها، وإن لم توجد يطلع في الملف جدولها فارغًا للتعبئة
 const PIC = { improve: ['trend', '#0d7a60'], support: ['support', '#1f6fa8'], operational: ['gear', '#b9861f'] };
 const planRows = () => Object.keys(ORDER).flatMap(type => { const L = plansOf().filter(p => p.type === type), [icon, c] = PIC[type];
@@ -264,10 +268,11 @@ export async function book(s) {
   const vi = L.filter(x => x.id === 'vision' || x.id === 'vm'), rk = L.find(x => x.id === 'rank'), body = L.filter(x => !['rank', 'vision', 'vm'].includes(x.id)), S = [...vi, ...(rk ? (s.rk.pos === 'end' ? [...body, rk] : [rk, ...body]) : body)];
   const parts = [], names = [];
   for (const [i, x] of S.entries()) {
-    const head = x.p ? x.p.title : x.t, m = modeOf(s, x); names.push(x.t);
-    const sub = x.empty ? 'جدول للتعبئة' : x.id === 'rank' ? `${RK.unit.find(u => u[0] === s.rk.unit)[1]} في ${RK.src.find(u => u[0] === s.rk.src)[1]}` : x.p ? PLAN[x.p.type] : x.id === 'swot' ? 'نقاط القوة والضعف، والفرص والتحديات' : x.id === 'prio' ? 'الهدف 100% في كل أولوية: أين كنا وأين وصلنا' : x.id === 'vision' ? 'رؤية مشرفة الدعم المدرسي' : x.id === 'vm' ? 'بوصلة المدرسة وبوصلة المعلمة' : x.id === 'gaps' ? 'حين يختلف التقدير عن الأثر' : 'ما حققته المدرسة، بالرسوم';
+    const head = x.p ? x.p.title : x.tool ? `${x.t}: ${x.tool.title || ''}` : x.t, m = modeOf(s, x); names.push(x.t);
+    const sub = x.tool ? TK[x.tool.kind].sub : x.empty ? 'جدول للتعبئة' : x.id === 'rank' ? `${RK.unit.find(u => u[0] === s.rk.unit)[1]} في ${RK.src.find(u => u[0] === s.rk.src)[1]}` : x.p ? PLAN[x.p.type] : x.id === 'swot' ? 'نقاط القوة والضعف، والفرص والتحديات' : x.id === 'prio' ? 'الهدف 100% في كل أولوية: أين كنا وأين وصلنا' : x.id === 'vision' ? 'رؤية مشرفة الدعم المدرسي' : x.id === 'vm' ? 'بوصلة المدرسة وبوصلة المعلمة' : x.id === 'gaps' ? 'حين يختلف التقدير عن الأثر' : 'ما حققته المدرسة، بالرسوم';
     parts.push({ sec: head }, banner(i + 1, head, sub));
     if (x.p) parts.push(...planSpec(x.p).parts.slice(0, -1));
+    else if (x.tool) parts.push(...toolSpec(x.tool).parts);
     else if (x.empty) parts.push(...emptyPlan(x.empty));
     else if (x.id === 'rank') parts.push(...rankParts(s.rk));
     else if (x.id === 'vision') parts.push(...visionParts());
@@ -285,12 +290,12 @@ export async function book(s) {
 const sel = (k, L, v, attrs) => h`<select data-ch="bkOpt" data-k="${k}" ${attrs || ''}>${L.map(([a, b]) => h`<option value="${a}" ${a === v ? raw('selected') : ''}>${b}</option>`)}</select>`;
 function page() {
   const s = st(), L = sections(), on = L.filter(x => isOn(s, x));
-  const row = x => { const o = isOn(s, x); return h`<div class="bkx${o ? ' on' : ''}${x.has ? '' : ' off'}" style="--tc:${x.c}"><label class="bkck"><input type="checkbox" data-ch="bkOn" data-id="${x.id}" ${o ? raw('checked') : ''} ${x.has ? '' : raw('disabled')}><span class="tpi">${ic(x.icon)}</span><span><b>${x.t}</b><small>${x.has ? x.sub : 'لا توجد بيانات معتمدة لهذا القسم بعد'}</small></span></label>
+  const row = x => { const o = isOn(s, x); return h`<div class="bkx${o ? ' on' : ''}${x.has ? '' : ' off'}" style="--tc:${x.c}"><label class="bkck"><input type="checkbox" data-ch="bkOn" data-id="${x.id}" ${o ? raw('checked') : ''} ${x.has ? '' : raw('disabled')}><span class="tpi">${ic(x.icon)}</span><span><b>${x.t}</b><small>${x.has ? x.sub : x.none || 'لا توجد بيانات معتمدة لهذا القسم بعد'}</small></span></label>
     ${x.modes && x.has ? h`<div class="bko"><label class="bkf"><small>${x.id === 'swot' ? 'شكل العرض' : 'التفصيل'}</small>${sel('m:' + x.id, x.modes, modeOf(s, x), o ? '' : raw('disabled'))}</label></div>` : ''}
     ${x.id === 'rank' && x.has ? h`<div class="bko rk">${[['src', 'من أي تقويم؟'], ['unit', 'ماذا نرتب؟'], ['order', 'اتجاه الترتيب'], ['n', 'العدد'], ['pos', 'مكانه في الملف']].map(([k, t]) => h`<label class="bkf"><small>${t}</small>${sel('rk:' + k, RK[k], s.rk[k], o ? '' : raw('disabled'))}</label>`)}</div>` : ''}</div>`; };
   return h`${head('تصدير الخطة', 'اختاري الأقسام وطريقة عرض كل قسم، ويطلع ملف PDF واحد مرتب بغلاف وبسملة ومقدمة وفهرس وختام، وعبارة تحفيزية أسفل كل صفحة.')}
   <section class="card bkpage"><header>${ic('layers')}<h2>أقسام الملف</h2><span class="tag">${cnt(on.length, 'قسم واحد', 'قسمان', 'أقسام', 'قسمًا')}</span></header>
-    <div class="bkxs">${L.map(row)}</div></section>
+    <div class="bkxs">${L.map((x, i) => { const g = k => /^[pe]:/.test(k) ? 'p' : /^t:/.test(k) ? 't' : '', gi = g(x.id), gp = i ? g(L[i - 1].id) : ''; return h`${gi && gi !== gp ? h`<p class="bkgrp">${gi === 'p' ? 'الخطط' : 'أدوات مقدّمة خدمة الدعم'}</p>` : ''}${row(x)}`; })}</div></section>
   <section class="card bkpage"><header>${ic('edit')}<h2>نصوص الملف</h2><span class="tag ${get('settings', 'book') ? 'g' : 'gold'}">${get('settings', 'book') ? 'نص المدرسة' : 'نص مقترح'}</span></header>
     <p class="mut sm">المقدمة والرؤية والرسالة والخاتمة تطلع كل وحدة في صفحتها. النص المقترح معتمد لمدرسة متميزة في فئة «التقدم»، وتقدر كل مدرسة تعدّله بما يناسب أهدافها.</p>
     <form class="bktxf" data-bktx data-sub="bkTx">${TXF.map(([k, l, r]) => h`<div class="fld"><label for="bt-${k}">${l}</label><textarea id="bt-${k}" name="${k}" rows="${r}" maxlength="3000">${txt()[k]}</textarea></div>`)}
