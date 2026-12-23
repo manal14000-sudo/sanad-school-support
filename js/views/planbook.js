@@ -61,10 +61,10 @@ const dims = port => port ? [794, 1123] : [1123, 794];
 const ICP = ['book', 'chart', 'cap', 'bulb', 'target', 'users', 'award', 'compass', 'trend', 'school'];
 const FILLS = [['#0c3b43', '#0d7a60'], ['#127f88', '#1aa0a3'], ['#0a2f36', '#0c3b43'], ['#dff1ea', '#c4e6da'], ['#0d7a60', '#36a383'], ['#e9d29b', '#c9a24a'], ['#1f6fa8', '#127f88'], ['#eef6f3', '#d7ece4']];
 function diamonds(W, H, port) {
-  const r = port ? 132 : 128, g = 7, cx = W / 2, cy = H / 2, kx = W * (port ? .4 : .37), ky = H * (port ? .38 : .4), D = [], L = [];
+  const r = port ? 120 : 128, g = 7, wx = port ? 215 : 290, wy = port ? 250 : 190, cx = W / 2, cy = H / 2, kx = W * (port ? .4 : .37), ky = H * (port ? .38 : .4), D = [], L = [];
   let n = 0;
   for (let y = -r; y <= H + r; y += r) for (let x = (Math.round(y / r) % 2 ? r : 0) - 2 * r; x <= W + 2 * r; x += 2 * r) {
-    if (Math.abs(x - cx) / kx + Math.abs(y - cy) / ky < 1.05) continue;
+    if (Math.abs(x - cx) / kx + Math.abs(y - cy) / ky < 1.05 || (Math.abs(x - cx) < wx + r * .55 && Math.abs(y - cy) < wy + r * .55)) continue;
     const [a, b] = FILLS[(((n * 5 + Math.round(x / r) * 3) % FILLS.length) + FILLS.length) % FILLS.length], id = `dg${n}`, q = r - g, dark = !/^#[de]/.test(a);
     D.push(`<linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient><path d="M${x} ${y - q}L${x + q} ${y}L${x} ${y + q}L${x - q} ${y}Z" fill="url(#${id})"/>`);
     if (n % 3 === 1) D.push(`<g transform="translate(${x - 30} ${y - 30}) scale(2.5)" fill="none" stroke="${dark ? '#fff' : '#0d7a60'}" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" opacity="${dark ? .45 : .55}">${String(ic(ICP[n % ICP.length])).replace(/^<svg[^>]*>|<\/svg>$/g, '')}</g>`);
@@ -73,7 +73,7 @@ function diamonds(W, H, port) {
   // خطوط ملونة رفيعة في الفواصل بين المعيّنات، ووسط فاتح يغطيها خلف العنوان
   const C = ['#c9a24a', '#1aa0a3', '#7fd1b6'], S = [];
   for (let m = -Math.ceil(H / r) - 3, k = 0; (2 * m + 1) * r <= W + H + 3 * r; m++, k++) { const c = (2 * m + 1) * r; if (k % 2) continue; const col = C[(k / 2) % 3]; S.push(`<path d="M${c} 0L${c - H} ${H}M${c} 0L${c + H} ${H}" stroke="${col}" stroke-width="5" opacity=".9"/>`); }
-  const zx = kx * 1.05, zy = ky * 1.05, Z = `<path d="M${cx - zx} ${cy}L${cx} ${cy - zy}L${cx + zx} ${cy}L${cx} ${cy + zy}Z" fill="#fbfaf6"/>`;
+  const zx = kx * 1.05, zy = ky * 1.05, Z = `<path d="M${cx - zx} ${cy}L${cx} ${cy - zy}L${cx + zx} ${cy}L${cx} ${cy + zy}Z" fill="#fbfaf6"/><rect x="${cx - wx - r * .55}" y="${cy - wy - r * .55}" width="${2 * (wx + r * .55)}" height="${2 * (wy + r * .55)}" fill="#fbfaf6"/>`;
   const G = D.filter(x => x.startsWith('<linear')).map(x => x.match(/<linearGradient[\s\S]*?<\/linearGradient>/)[0]).join('');
   return `<defs>${G}</defs>${S.join('')}${Z}` + D.join('').replace(/<linearGradient[\s\S]*?<\/linearGradient>/g, '');
 }
