@@ -72,7 +72,7 @@ function diamonds(W, H, port) {
   }
   // خطوط ملونة رفيعة في الفواصل بين المعيّنات، ووسط فاتح يغطيها خلف العنوان
   const C = ['#c9a24a', '#1aa0a3', '#7fd1b6'], S = [];
-  for (let c = -H - 3 * r, k = 0; c <= W + H + 3 * r; c += 2 * r, k++) if (k % 2 === 0) { const col = C[(k / 2) % 3]; S.push(`<path d="M${c} 0L${c - H} ${H}M${c - W} 0L${c - W + H} ${H}" stroke="${col}" stroke-width="5" opacity=".9"/>`); }
+  for (let m = -Math.ceil(H / r) - 3, k = 0; (2 * m + 1) * r <= W + H + 3 * r; m++, k++) { const c = (2 * m + 1) * r; if (k % 2) continue; const col = C[(k / 2) % 3]; S.push(`<path d="M${c} 0L${c - H} ${H}M${c} 0L${c + H} ${H}" stroke="${col}" stroke-width="5" opacity=".9"/>`); }
   const zx = kx * 1.05, zy = ky * 1.05, Z = `<path d="M${cx - zx} ${cy}L${cx} ${cy - zy}L${cx + zx} ${cy}L${cx} ${cy + zy}Z" fill="#fbfaf6"/>`;
   const G = D.filter(x => x.startsWith('<linear')).map(x => x.match(/<linearGradient[\s\S]*?<\/linearGradient>/)[0]).join('');
   return `<defs>${G}</defs>${S.join('')}${Z}` + D.join('').replace(/<linearGradient[\s\S]*?<\/linearGradient>/g, '');
