@@ -834,3 +834,7 @@ table.tbl{width:100%;border-collapse:collapse}.tbl th,.tbl td{border:1px solid v
 .icv.chk{background-color:#fff;background-image:linear-gradient(45deg,#e7e7e7 25%,transparent 25%,transparent 75%,#e7e7e7 75%),linear-gradient(45deg,#e7e7e7 25%,transparent 25%,transparent 75%,#e7e7e7 75%);background-size:18px 18px;background-position:0 0,9px 9px}
 .ics{display:grid;gap:4px;margin:12px 0 8px}.ics input{width:100%;accent-color:var(--goldf)}
 @media(max-width:700px){.icx{grid-template-columns:1fr}}
+
+/* تقويم العام: اليوم الميلادي بالكحلي في الوسط، والهجري بالبنفسجي في الزاوية */
+.mini7 span:has(b){position:relative;height:25px;line-height:27px}.mini7 span b{font-weight:800;color:#12304f;font-size:13.5px}.mini7 span i{position:absolute;top:1px;inset-inline-start:3px;font:700 9.5px/1 Tajawal,sans-serif;color:#7a3fa8}
+.ky .kdu{gap:5px}.ky .kdu b,.ky .kdu em{font-style:normal;font-weight:800;padding:0 6px;border-radius:5px;background:#f1eef7}.ky .kdu b{color:#12304f;background:#e9eef5}.ky .kdu em{color:#7a3fa8}
