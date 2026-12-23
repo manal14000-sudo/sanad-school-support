@@ -73,6 +73,9 @@ const span = (a, b) => { const r = Math.min(2.4, Math.max(1 / 2.4, wt(a) / wt(b)
 const qsec = (k, L, cols, part = '', total = L.length) => { const q = Q[k];
   return h`<section class="igq ${k}" style="--qc:${q.c};--qr:${q.rgb};--ql:${q.lt}"><span class="igw">${svg(q.i)}</span><header>${raw(`<svg class="igL" viewBox="0 0 58 58" aria-hidden="true"><rect width="58" height="58" rx="16" fill="${q.c}"/><text x="29" y="40" text-anchor="middle" font-size="31" font-weight="800" fill="#fff" font-family="Segoe UI,Tahoma,Arial,sans-serif">${q.L}</text></svg>`)}<div><h2>${q.t}${part ? h`<em>${part}</em>` : ''}</h2><small>${q.sub}</small></div><span class="ign">${total}</span></header>
     ${L.length ? h`<ul class="c${cols}">${L.map(x => h`<li style="--dc:${areaColor(x.area)}"><span class="igc">${svg(iconFor(x.text, k))}</span><span>${x.text}</span></li>`)}</ul>` : h`<p class="ige">لا توجد عبارات في هذا القسم.</p>`}</section>`; };
+// الدائرة في ملتقى الأقسام الأربعة بالضبط (الأعمدة والصفوف غير متساوية، والفاصل 20px)
+const fr = (t, i) => { const v = String(t || '1fr 1fr').split(/\s+/).map(parseFloat); return v.length === 2 && v.every(x => x > 0) ? v[i] / (v[0] + v[1]) : .5; };
+const mid = p => `left:calc((100% - 20px) * ${fr(p.gc, 1).toFixed(4)} + 10px);top:calc((100% - 20px) * ${fr(p.gr, 0).toFixed(4)} + 10px)`;
 // صفحة واحدة من الإنفوجرافيك. p = { kind: 'four'|'two'|'one', parts: [[k, items, part, total]], gc, gr }
 function page(p, X, i, n, area) {
   const sch = school() || {}, A = area ? areaName(area) : '';
@@ -80,7 +83,7 @@ function page(p, X, i, n, area) {
   return h`<div class="igs${ui.dark ? ' dk' : ''} k-${p.kind}" style="--fs:${p.fs || 18}px">
     <header class="igh"><div class="igt"><small>${sch.name || ''}</small><h1>تحليل سوات للمدرسة${A ? h`<span>· ${A}</span>` : ''}</h1><p>نقاط القوة والضعف، والفرص والتحديات</p></div>${logoOn() ? h`<div class="igl">${LOGO}<b>سَنَد</b></div>` : ''}</header>
     <div class="igg" style="${p.gc ? `grid-template-columns:${p.gc};` : ''}${p.gr ? `grid-template-rows:${p.gr}` : ''}">${p.parts.map(([k, L, part, total]) => qsec(k, L, cols(k, L), part, total))}
-      ${p.kind === 'four' ? h`<div class="igm" aria-hidden="true"><span class="s">S</span><span class="w">W</span><span class="o">O</span><span class="t">T</span></div>` : ''}</div>
+      ${p.kind === 'four' ? h`<div class="igm" aria-hidden="true" style="${mid(p)}"><span class="s">S</span><span class="w">W</span><span class="o">O</span><span class="t">T</span></div>` : ''}</div>
     <footer class="igf"><span>${X.length} عبارة${n > 1 ? ` · صفحة ${i + 1} من ${n}` : ''}</span>${(() => { const A = AREAS.filter(a => X.some(x => (x.area || 'oth') === a.id)); return A.length > 1 ? h`<span class="igleg">${A.map(a => h`<i style="--dc:${a.c}">${a.name}</i>`)}</span>` : ''; })()}<span>أُعد عبر منصة سَنَد للدعم المدرسي</span></footer></div>`;
 }
 // مكان قياس خارج الشاشة بالحجم الحقيقي

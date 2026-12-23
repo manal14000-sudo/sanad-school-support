@@ -364,7 +364,7 @@ table.tbl{width:100%;border-collapse:collapse}.tbl th,.tbl td{border:1px solid v
 
 
 .ige{color:#7b8b97;margin:auto}
-.igm{position:absolute;grid-row:1;grid-column:1;left:-10px;bottom:-10px;transform:translate(-50%,50%);width:60px;height:60px;border-radius:50%;display:grid;grid-template-columns:1fr 1fr;overflow:hidden;box-shadow:0 0 0 5px #f6f3ea,0 6px 14px rgba(0,0,0,.15);z-index:2}
+.igm{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:60px;height:60px;border-radius:50%;display:grid;grid-template-columns:1fr 1fr;overflow:hidden;box-shadow:0 0 0 5px #f6f3ea,0 6px 14px rgba(0,0,0,.15);z-index:2}
 .igm span{display:grid;place-items:center;color:#fff;font:800 15px/1 "Segoe UI",Tahoma,sans-serif}.igm .s{background:#0d7a60}.igm .w{background:#c47a1e}.igm .o{background:#1f6fa8}.igm .t{background:#b2434b}
 .igf{display:flex;justify-content:space-between;color:#6a7c88;font-size:14px;padding:0 6px}
 .igq h2 em{font-style:normal;font-size:18px;margin-inline-start:10px;color:#6a7c88}.igs.k-two .igg{grid-template-rows:1fr}.igs.k-one .igg{grid-template-columns:1fr;grid-template-rows:1fr}
