@@ -724,7 +724,7 @@ table.tbl{width:100%;border-collapse:collapse}.tbl th,.tbl td{border:1px solid v
 .pg.bkpg>.bkcov{margin:0}
 /* الغلاف الأمامي العصري */
 .bkcov.cvf{display:block;text-align:start}
-.cv30{position:absolute;inset-inline-end:-30px;bottom:-70px;direction:ltr;pointer-events:none}.cv30 b{display:block;font:800 300px/1 Cairo;color:rgba(226,189,106,.075);letter-spacing:-6px}
+.cv30{position:absolute;left:-26px;bottom:-72px;direction:ltr;pointer-events:none}.cv30 b{display:block;font:800 300px/1 Cairo;color:rgba(226,189,106,.075);letter-spacing:-6px}
 .bkcov.cvf.port .cv30 b{font-size:250px}
 .cvx{position:absolute;inset-inline-start:96px;top:0;bottom:0;width:600px;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:16px;z-index:1}
 .bkcov.cvf.port .cvx{inset-inline-start:70px;width:640px}
