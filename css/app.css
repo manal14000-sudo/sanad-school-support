@@ -740,7 +740,7 @@ table.tbl{width:100%;border-collapse:collapse}.tbl th,.tbl td{border:1px solid v
 .cvv span{font:700 16px Cairo;color:#fff}.cvv b{font:800 22px/1 Cairo;color:#f1d48a}.cvv small{font:500 14px Tajawal;color:#cfe3dd;padding-inline-start:10px;border-inline-start:1px solid rgba(226,189,106,.45)}
 /* الغلاف الأمامي بإطار المعيّنات */
 .bkcov.cvd{background:#fbfaf6;color:#0c3b43}
-.cvc{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center;max-width:560px}
+.bkcov.cvd::after{display:none}.cvdc{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center;max-width:560px}
 .cvd .cvlg{gap:10px}.cvd .cvlg .logo{width:56px;height:56px}.cvd .cvlg b{color:#0c3b43}.cvd .cvlg small{color:#b8892e}
 .cvd .logo .g1{fill:#0c3b43}.cvd .logo .g2{fill:#0d7a60}.cvd .logo .g3{fill:#c9a24a}.cvd .logo .g4{fill:#1aa0a3}.cvd .logo .g5{stroke:#1aa0a3}
 .cvd .cvsch{margin:8px 0 0;color:#b8892e}

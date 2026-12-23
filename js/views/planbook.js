@@ -79,7 +79,7 @@ function diamonds(W, H, port) {
 }
 const frontCover = (title, port) => { const [W, H] = dims(port), [hy, gy] = years(), s = sch();
   return h`<div class="bkcov cvd${port ? ' port' : ''}">${raw(`<svg class="bkart" viewBox="0 0 ${W} ${H}">${diamonds(W, H, port)}</svg>`)}
-    <div class="cvc">${logoOn() ? h`<div class="cvlg">${LOGO}<span><b>سَنَد</b><small>للدعم المدرسي</small></span></div>` : ''}
+    <div class="cvdc">${logoOn() ? h`<div class="cvlg">${LOGO}<span><b>سَنَد</b><small>للدعم المدرسي</small></span></div>` : ''}
       ${s.name ? h`<p class="cvsch">${s.name}</p>` : ''}<h1>${title}</h1><div class="cvyr"><i></i><span>${hy}</span><b></b><span>${gy}</span><i></i></div>
       <div class="cvby"><div><small>إعداد مشرفة الدعم المدرسي</small><b>${sup()}</b></div>${s.principal ? h`<div><small>مديرة المدرسة</small><b>${s.principal}</b></div>` : ''}</div></div></div>`; };
 const backCover = port => { const [W, H] = dims(port), s = sch();
