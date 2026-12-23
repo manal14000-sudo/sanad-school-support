@@ -10,6 +10,7 @@ import { bookSlides, bookPrios, bookHas } from './screen.js';
 import { bookPages, picked } from './swotig.js';
 import { KINDS as TK, spec as toolSpec } from './tools.js';
 import { PDFJS } from './ftools.js';
+import { docBlocks, docParts, isDocx } from './plandoc.js';
 
 // عبارات تحفيزية تتنوع أسفل الصفحات
 const QUOTES = [
@@ -217,7 +218,9 @@ function rankParts(o) { const D = rankData(o); if (!D.length) return [];
 // ───── الأقسام المتاحة للكتاب، بالترتيب المنطقي: التشخيص ثم التحليل ثم الأولويات ثم الخطط ─────
 const ORDER = { improve: 1, support: 2, operational: 3 };
 const pdfOnly = p => !(p.items || []).length && /pdf/i.test(p.file?.type || p.file?.name || '');
-const plansOf = () => all('plans').filter(p => ((p.items || []).length || pdfOnly(p)) && (p.status === 'published' || can('supervisor'))).sort((a, b) => (ORDER[a.type] || 9) - (ORDER[b.type] || 9));
+const wordOnly = p => !(p.items || []).length && isDocx(p.file);
+const fileOnly = p => pdfOnly(p) || wordOnly(p);
+const plansOf = () => all('plans').filter(p => ((p.items || []).length || fileOnly(p)) && (p.status === 'published' || can('supervisor'))).sort((a, b) => (ORDER[a.type] || 9) - (ORDER[b.type] || 9));
 export function sections() {
   const sw = all('swot'), pk = sw.filter(x => x.pick).length, P = pairs();
   return [
@@ -238,7 +241,7 @@ const toolRows = () => !can('supervisor') ? [] : Object.entries(TK).flatMap(([k,
 // الخطط الثلاث تظهر دائمًا للاختيار: الخطة المحفوظة بإجراءاتها، وإن لم توجد يطلع في الملف جدولها فارغًا للتعبئة
 const PIC = { improve: ['trend', '#0d7a60'], support: ['support', '#1f6fa8'], operational: ['gear', '#b9861f'] };
 const planRows = () => Object.keys(ORDER).flatMap(type => { const L = plansOf().filter(p => p.type === type), [icon, c] = PIC[type];
-  return L.length ? L.map(p => ({ id: 'p:' + p.id, t: PLAN[type], icon, c, sub: pdfOnly(p) ? `${p.title}، ملف PDF مرفوع تُدرج صفحاته كما هي` : `${p.title}، ${cnt(p.items.length, 'إجراء واحد', 'إجراءان', 'إجراءات', 'إجراءً')}`, has: true, p }))
+  return L.length ? L.map(p => ({ id: 'p:' + p.id, t: PLAN[type], icon, c, sub: wordOnly(p) ? `${p.title}، ملف Word يُعاد تنسيقه بخطوط الملف وجداوله` : pdfOnly(p) ? `${p.title}، ملف PDF تُدرج صفحاته كما هي. ارفعيها ملف Word ليُعاد تنسيقها` : `${p.title}، ${cnt(p.items.length, 'إجراء واحد', 'إجراءان', 'إجراءات', 'إجراءً')}`, has: true, p }))
     : [{ id: 'e:' + type, t: PLAN[type], icon, c, sub: 'لا توجد خطة محفوظة بعد، فيطلع في الملف جدولها بأعمدته فارغًا للتعبئة', has: true, empty: type }]; });
 const PH = ['م', 'المؤشر', 'الدرجة', 'الإجراء', 'المسؤولية', 'الفترة', 'مؤشر القياس والمستهدف', 'الشواهد', 'الأثر المتوقع'];
 const emptyPlan = type => [h`<p class="bknote">${ic('edit')}لم تُحفظ ${PLAN[type]} في سَنَد بعد، وهذا جدولها للتعبئة. ابنيها من «التخطيط» فتطلع هنا بإجراءاتها.</p>`, { head: PH, w: [3, 14, 6, 22, 11, 8, 13, 10, 13], rows: Array.from({ length: 8 }, (_, i) => [i + 1, '', '', '', '', '', '', '', '']) }];
@@ -250,6 +253,11 @@ const keep = s => { try { localStorage.setItem(BK, JSON.stringify(s)); } catch {
 const isOn = (s, x) => x.has && (x.p ? s.on[x.id] !== 0 : !!s.on[x.id]);
 const modeOf = (s, x) => s.m[x.id] || x.modes?.[0][0];
 
+// خطة مرفوعة ملف Word: محتواها كما كتبته، بتنسيق كتاب الخطة
+async function wordParts(f) {
+  try { return docParts(await docBlocks(await (await fetch(await api.url(f))).arrayBuffer())); }
+  catch { return [h`<p class="bknote">${ic('file')}تعذر قراءة ملف الخطة. افتحيه من «الخطط» وتأكدي أنه ملف Word بصيغة docx.</p>`]; }
+}
 // خطة مرفوعة ملف PDF: كل صفحة منها صورة في الكتاب كما هي
 async function pdfPages(f) {
   try {
@@ -266,7 +274,8 @@ export async function book(s) {
     const head = x.p ? x.p.title : x.tool ? (normT(x.tool.title) && normT(x.tool.title) !== normT(x.t) ? `${x.t}: ${x.tool.title}` : x.t) : x.t, m = modeOf(s, x); names.push(x.t);
     const sub = x.tool ? TK[x.tool.kind].sub : x.empty ? 'جدول للتعبئة' : x.id === 'rank' ? `${RK.unit.find(u => u[0] === s.rk.unit)[1]} في ${RK.src.find(u => u[0] === s.rk.src)[1]}` : x.p ? PLAN[x.p.type] : x.id === 'swot' ? 'نقاط القوة والضعف، والفرص والتحديات' : x.id === 'prio' ? 'الهدف 100% في كل أولوية: أين كنا وأين وصلنا' : x.id === 'vision' ? 'رؤية مشرفة الدعم المدرسي' : x.id === 'vm' ? 'بوصلة المدرسة وبوصلة المعلمة' : x.id === 'gaps' ? 'حين يختلف التقدير عن الأثر' : 'ما حققته المدرسة، بالرسوم';
     parts.push({ sec: head }, banner(i + 1, head, sub));
-    if (x.p && pdfOnly(x.p)) parts.push(...await pdfPages(x.p.file));
+    if (x.p && wordOnly(x.p)) parts.push(...await wordParts(x.p.file));
+    else if (x.p && pdfOnly(x.p)) parts.push(...await pdfPages(x.p.file));
     else if (x.p) parts.push(...planSpec(x.p).parts.slice(0, -1));
     else if (x.tool) parts.push(...toolSpec(x.tool).parts);
     else if (x.empty) parts.push(...emptyPlan(x.empty));

@@ -171,6 +171,23 @@ async function layout({ title, sub, parts, portrait, book }) {
     fl = 0;
     if (x?.br) { if (pc.children.length) page(); continue; } // بداية صفحة جديدة
     if (x?.sec) { if (pc.children.length) page(); secs.push([x.sec, box.children.length]); continue; } // بداية قسم في الكتاب
+    if (x.doc) { // جدول من ملف Word: خلايا مدموجة أفقيًا، ودمج عمودي متصل، وصف طويل ينقسم بين صفحتين بدل أن يتجاوز الصفحة
+      let tb; const td = (c, top) => { const e = document.createElement(c.th ? 'th' : 'td'); if (c.cs > 1) e.colSpan = c.cs; if (c.vm) e.className = 'vm' + c.vm + (c.last ? ' vml' : ''); put(e, h`${c.ps.length ? c.ps : top && c.vm === 'c' ? c.src : ''}`); return e; };
+      const tbl = () => { const t = document.createElement('table'); t.className = 'blk dtb'; put(t, h`<colgroup>${x.w.map(w => h`<col style="width:${w}%">`)}</colgroup><thead></thead><tbody></tbody>`); x.head.forEach(r => { const tr = document.createElement('tr'); r.forEach(c => tr.append(td({ ...c, th: 1 }))); t.tHead.append(tr); }); pc.append(t); tb = t.tBodies[0]; return t; };
+      const addRow = (r, top) => { const tr = document.createElement('tr'); r.forEach(c => tr.append(td(c, top))); tb.append(tr); return tr; };
+      let t = tbl(); if (over()) { t.remove(); page(); t = tbl(); }
+      const Q = x.rows.map(r => r.map(c => ({ ...c, ps: [...c.ps] })));
+      while (Q.length) { const r = Q.shift(); let tr = addRow(r, !tb.rows.length);
+        if (!over()) continue;
+        if (tb.rows.length > 1) { tr.remove(); page(); tbl(); tr = addRow(r, true); if (!over()) continue; }
+        // الصف لا يتسع في صفحة كاملة: ينقل آخر الفقرات من كل خلية إلى صف تكملة في الصفحة التالية
+        const rest = r.map(c => ({ ...c, ps: [], vm: c.vm === 's' || c.vm === 'c' ? 'c' : '', src: c.src || c.ps }));
+        const cells = [...tr.children]; let moved = 0;
+        while (over()) { let k = -1, n = 0; r.forEach((c, i) => { if (c.ps.length > n) { n = c.ps.length; k = i; } }); if (n <= 1) break; rest[k].ps.unshift(r[k].ps.pop()); put(cells[k], h`${r[k].ps}`); moved++; }
+        if (over()) tr.classList.add('tight');
+        if (moved) { rest.forEach((c, i) => { if (!c.ps.length && r[i].vm !== 's' && r[i].vm !== 'c') c.vm = 'c', c.src = []; }); Q.unshift(rest); page(); tbl(); }
+      }
+      continue; }
     if (x.rows) {
       let tb; const tbl = () => { const t = document.createElement('table'); t.className = 'blk'; put(t, h`<colgroup>${x.w.map(w => h`<col style="width:${w}%">`)}</colgroup><thead><tr>${x.head.map(c => h`<th>${c}</th>`)}</tr></thead><tbody></tbody>`); pc.append(t); tb = t.tBodies[0]; return t; };
       let t = tbl(); if (over()) { t.remove(); page(); t = tbl(); }
