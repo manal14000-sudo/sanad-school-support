@@ -752,8 +752,8 @@ table.tbl{width:100%;border-collapse:collapse}.tbl th,.tbl td{border:1px solid v
 /* الغلافان بالصور */
 .bkcov.cvph{display:block;background:#f6f3ec;color:#0c3b43}.bkcov.cvph::after{display:none}
 .cvbg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
-.cvp{position:absolute;left:47.4%;right:2.3%;top:0;bottom:0;text-align:center}
-.cvp>*{position:absolute;left:0;right:0;margin:0}
+.cvph .cvp{position:absolute;left:47.4%;right:2.3%;top:0;bottom:0;text-align:center}
+.cvph .cvp>*{position:absolute;left:0;right:0;margin:0}
 .cvp-sch{top:39.3%;font:700 26px/1.4 Cairo;color:#a87c27}
 .cvp-orn{top:46.6%;display:flex;align-items:center;justify-content:center;gap:16px}.cvp-orn i{width:150px;height:1.5px;background:#c9a24a}.cvp-orn b{width:11px;height:11px;background:#c9a24a;transform:rotate(45deg)}
 .cvp-t{top:51.6%;font:800 80px/1.3 Cairo;color:#0c3b43;white-space:nowrap}
