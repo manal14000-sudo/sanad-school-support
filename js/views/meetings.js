@@ -9,6 +9,8 @@ import { template, readMinutes } from '../tpl.js';
 import { safeLink, passBox } from '../remind.js';
 import { refresh } from './home.js';
 import { qrBox } from './qrsign.js';
+import { roster, rosterById, rTitle, isTeacher, unregistered, rosterEdit } from './roster.js';
+import { normA } from '../forms.js';
 
 // النوع: [الاسم، عنوان المحضر، الأيقونة، تسمية من يقود، الجمع، اللون]
 export const TYPES = { meeting: ['اجتماع', 'محضر اجتماع', 'table', 'رئيسة الاجتماع', 'اجتماعات', '#2a659f'], workshop: ['ورشة عمل', 'تقرير ورشة عمل', 'tool', 'مقدمة الورشة', 'ورش', '#b9861f'], discuss: ['حلقة نقاش', 'محضر حلقة نقاش', 'chat', 'المنفذة', 'حلقات', '#127f88'], reading: ['قراءة موجهة', 'تقرير قراءة موجهة', 'docs', 'المنفذة', 'قراءات موجهة', '#6b5da8'], training: ['برنامج تدريبي', 'تقرير برنامج تدريبي', 'cap', 'المدربة', 'برامج تدريبية', '#0f8a6d'], plc: ['لقاء مجتمع تعلم', 'محضر لقاء مجتمع تعلم مهني', 'users', 'ميسّرة اللقاء', 'مجتمعات تعلم', '#a7566f'], meet: ['لقاء', 'محضر لقاء', 'support', 'مقدمة اللقاء', 'لقاءات', '#4f7486'], visit: ['زيارة', 'محضر زيارة', 'school', 'المشرفة الزائرة', 'زيارات', '#946912'], other: ['أخرى', 'محضر', 'docs', 'المسؤولة', 'أخرى', '#5a6a73'] };
@@ -26,8 +28,10 @@ const people = () => all('profiles').filter(p => ['teacher', 'principal', 'super
 const titleOf = p => p.subject || ROLES[p.role] || '';
 // كشف الحضور: المدعوات بالترتيب ثم من وقّعت دون دعوة
 function sheet(m) {
-  const S_ = signs(m.id).filter(s => s.kind === 'attend'), E = (m.expect || []).map(id => get('profiles', id)).filter(Boolean), used = new Set();
-  const R = E.map(p => { const s = S_.find(x => x.who === p.id); if (s) used.add(s.id); return { name: p.name, title: titleOf(p), sign: s, who: p.id }; });
+  // المدعوة: حساب في سَنَد، أو اسم من كشف المعلمات (r-…) يُطابق توقيعه بالمعرّف أو بالاسم إن وقّعت برمز QR
+  const S_ = signs(m.id).filter(s => s.kind === 'attend'), used = new Set();
+  const E = (m.expect || []).map(id => { const p = get('profiles', id); if (p) return { name: p.name, title: titleOf(p), who: p.id }; const r = String(id).startsWith('r-') && rosterById(id); return r ? { name: r.n, title: rTitle(r), who: r.id, ros: 1 } : null; }).filter(Boolean);
+  const R = E.map(p => { const s = S_.find(x => !used.has(x.id) && (x.who === p.who || (p.ros && !x.who && normA(x.name) === normA(p.name)))); if (s) used.add(s.id); return { name: p.name, title: p.title, sign: s, who: p.who }; });
   return [...R, ...S_.filter(s => !used.has(s.id)).sort((a, b) => (a.created || '').localeCompare(b.created || '')).map(s => ({ name: s.name, title: s.title || '', sign: s, who: s.who }))];
 }
 const mySign = m => signs(m.id).find(s => s.who === S.me.id && (s.kind === 'attend' || s.kind === 'principal'));
@@ -97,7 +101,7 @@ function kiosk(m) {
     <form class="form kadd" data-n><div class="fld"><label for="k-n">حاضرة غير مدرجة: الاسم</label><input id="k-n" name="n" required maxlength="80"></div><div class="fld"><label for="k-t">التخصص أو الصفة</label><input id="k-t" name="t" maxlength="60" placeholder="مثل: معلمة رياضيات"></div><div class="acts full"><button class="btn mini">${ic('edit')}التوقيع</button></div></form>`);
   };
   const go = async (name, title, who) => { const s = await signPad(`توقيع ${name}`, `${TY(m.type)[0]}: ${m.title}، ${fmt(m.date)}`); if (!s) return; try { await addSign(m, { kind: 'attend', name, title, who: who || '', img: s }, `${m.id}_${who || 'x' + uid()}`); toast(`شكرًا ${name}، سُجّل توقيعك`); } catch (e) { toast(e.message, 'bad'); } draw(); };
-  el.addEventListener('click', e => { const b = e.target.closest('[data-p]'); if (!b) return; const p = get('profiles', b.dataset.p); go(p.name, titleOf(p), p.id); });
+  el.addEventListener('click', e => { const b = e.target.closest('[data-p]'); if (!b) return; const p = get('profiles', b.dataset.p), r = !p && rosterById(b.dataset.p); if (p) go(p.name, titleOf(p), p.id); else if (r) go(r.n, rTitle(r), r.id); });
   el.addEventListener('submit', e => { e.preventDefault(); const f = e.target.elements; if (!f.n.value.trim()) return; go(f.n.value.trim(), f.t.value.trim(), ''); });
   draw();
 }
@@ -169,9 +173,21 @@ export const acts = {
   mtDel: async e => { const m = get('meetings', e.dataset.id); if (!await confirmBox('حذف الاجتماع', `سيُحذف «${m.title}» وبيان حضوره وتوقيعاته نهائيًا.`, 'حذف نهائي')) return; for (const s of signs(m.id)) await api.del('signs', s.id); await api.del('meetings', m.id); ui.id = null; refresh(); },
   mtOpenSign: async e => { const m = get('meetings', e.dataset.id); await api.patch('meetings', m.id, { open: !m.open }); toast(m.open ? 'أُغلق التوقيع' : 'فُتح التوقيع، ووصل إشعار إلى المعلمات والمديرة'); refresh(); },
   mtExpect: e => {
-    const m = get('meetings', e.dataset.id), P = people().filter(p => p.id !== S.me.id), on = new Set(m.expect || []);
-    const b = modal('قائمة المدعوات', h`<p class="lead">تظهر المحددات في بيان الحضور بالترتيب، ويبقى بجانب من لم توقّع مكان لتوقيعها.</p><div class="row">${btn('', 'تحديد كل المعلمات', 'check', { cls: 'ghost mini', data: 'all' })}${btn('', 'إلغاء التحديد', 'x', { cls: 'ghost mini', data: 'none' })}</div><form class="exl" data-e>${P.map(p => h`<label class="chk"><input type="checkbox" name="p" value="${p.id}" data-r="${p.role}" ${on.has(p.id) ? raw('checked') : ''}><span>${p.name} <small class="mut">${titleOf(p)}</small></span></label>`)}${P.length ? '' : h`<p class="mut">لم تسجّل المعلمات في المنصة بعد. يمكنك إضافة الحاضرات بأسمائهن عند التوقيع على هذا الجهاز.</p>`}<div class="acts"><button class="btn">حفظ القائمة</button><button class="btn ghost" type="button" data-x>إلغاء</button></div></form>`, { wide: true });
-    b.el.addEventListener('click', ev => { const v = ev.target.closest('button[data-v]')?.dataset.v; if (!v) return; ev.preventDefault(); ev.stopPropagation(); b.el.querySelectorAll('input[name=p]').forEach(i => { i.checked = v === 'all' ? i.dataset.r === 'teacher' || i.checked : false; }); }, true);
+    const m = get('meetings', e.dataset.id);
+    const draw = () => {
+      const P = people().filter(p => p.id !== S.me.id), on = new Set(m.expect || []), U0 = unregistered(), U = [...U0, ...roster().filter(r => on.has(r.id) && !U0.includes(r))];
+      const chk = (id, name, sub, teacher) => h`<label class="chk"><input type="checkbox" name="p" value="${id}" data-r="${teacher ? 'teacher' : ''}" ${on.has(id) ? raw('checked') : ''}><span>${name} <small class="mut">${sub}</small></span></label>`;
+      return h`<p class="lead">تظهر المحددات في بيان الحضور بالترتيب، ويبقى بجانب من لم توقّع مكان لتوقيعها.</p><div class="row">${btn('', 'تحديد كل المعلمات', 'check', { cls: 'ghost mini', data: 'all' })}${btn('', 'إلغاء التحديد', 'x', { cls: 'ghost mini', data: 'none' })}<button type="button" class="btn ghost mini" data-ros>${ic('users')}كشف أسماء المعلمات${roster().length ? ` (${roster().length})` : ''}</button></div>
+      <form class="exl" data-e>${P.length ? h`<p class="exh">${ic('check')}مسجّلات في سَنَد</p>${P.map(p => chk(p.id, p.name, titleOf(p), p.role === 'teacher'))}` : ''}
+      ${U.length ? h`<p class="exh">${ic('users')}من كشف الأسماء <small class="mut">لم يسجّلن في سَنَد، ويوقّعن على جهازك أو برمز QR</small></p>${U.map(r => chk(r.id, r.n, rTitle(r), isTeacher(r)))}` : ''}
+      ${P.length || U.length ? '' : h`<p class="mut">لم تسجّل المعلمات في المنصة بعد. أضيفي أسماءهن في «كشف أسماء المعلمات» فتظهر هنا، أو أضيفي الحاضرات بأسمائهن عند التوقيع على هذا الجهاز.</p>`}
+      <div class="acts"><button class="btn">حفظ القائمة</button><button class="btn ghost" type="button" data-x>إلغاء</button></div></form>`;
+    };
+    const b = modal('قائمة المدعوات', draw(), { wide: true });
+    b.el.addEventListener('click', ev => {
+      if (ev.target.closest('[data-ros]')) { ev.preventDefault(); b.close(); rosterEdit(() => setTimeout(() => acts.mtExpect(e), 0)); return; }
+      const v = ev.target.closest('button[data-v]')?.dataset.v; if (!v) return; ev.preventDefault(); ev.stopPropagation(); b.el.querySelectorAll('input[name=p]').forEach(i => { i.checked = v === 'all' ? i.dataset.r === 'teacher' || i.checked : false; });
+    }, true);
     $('[data-e]', b.el).onsubmit = async ev => { ev.preventDefault(); const ids = [...ev.target.querySelectorAll('input[name=p]:checked')].map(i => i.value); try { await api.patch('meetings', m.id, { expect: ids }); b.close(); toast(`حُفظت القائمة: ${cnt(ids.length, 'مدعوة واحدة', 'مدعوتان', 'مدعوات', 'مدعوة')}`); refresh(); } catch (x) { toast(x.message, 'bad'); } };
   },
   mtKiosk: e => kiosk(get('meetings', e.dataset.id)),
