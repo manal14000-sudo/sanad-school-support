@@ -7,7 +7,7 @@ import { refresh } from './home.js';
 const CDN = 'https://cdn.jsdelivr.net/npm/';
 const PL = () => lib(CDN + 'pdf-lib@1.17.1/dist/pdf-lib.min.js', 'PDFLib');
 const ZIP = () => lib(CDN + 'jszip@3.10.1/dist/jszip.min.js', 'JSZip');
-const PDFJS = async () => { const p = await lib(CDN + 'pdfjs-dist@3.11.174/build/pdf.min.js', 'pdfjsLib'); if (!p.GlobalWorkerOptions.workerSrc) p.GlobalWorkerOptions.workerSrc = URL.createObjectURL(new Blob([`importScripts(${JSON.stringify(CDN + 'pdfjs-dist@3.11.174/build/pdf.worker.min.js')})`], { type: 'text/javascript' })); return p; };
+export const PDFJS = async () => { const p = await lib(CDN + 'pdfjs-dist@3.11.174/build/pdf.min.js', 'pdfjsLib'); if (!p.GlobalWorkerOptions.workerSrc) p.GlobalWorkerOptions.workerSrc = URL.createObjectURL(new Blob([`importScripts(${JSON.stringify(CDN + 'pdfjs-dist@3.11.174/build/pdf.worker.min.js')})`], { type: 'text/javascript' })); return p; };
 const base = n => String(n || 'ملف').replace(/\.[^.]+$/, '').replace(/[^\p{L}\p{N} ._-]/gu, ' ').replace(/\s+/g, ' ').trim() || 'ملف';
 const pdfBlob = bytes => new Blob([bytes], { type: 'application/pdf' });
 const pick = (accept, multiple) => new Promise(res => { const i = document.createElement('input'); i.type = 'file'; i.accept = accept; i.multiple = !!multiple; i.onchange = () => res([...i.files]); i.oncancel = () => res([]); i.click(); });
