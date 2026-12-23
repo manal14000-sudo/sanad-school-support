@@ -183,7 +183,7 @@ export function mapTables(T, kind) {
 }
 
 // ───── التصدير: Word وPDF من مواصفات واحدة ─────
-function spec(d) {
+export function spec(d) {
   const I = d.info || {}, K = KINDS[d.kind], pairs = L => { const R = []; for (let i = 0; i < L.length; i += 2) R.push([L[i][0], L[i][1], L[i + 1]?.[0] || '', L[i + 1]?.[1] ?? '']); return R; };
   const info = INFO[d.kind].map(([k, l, t]) => [l, t === 'date' ? (I[k] ? fmt(I[k]) : '') : I[k] || '']);
   const parts = [h`<h3>البيانات الأساسية</h3>`, { head: ['البيان', 'القيمة', 'البيان', 'القيمة'], w: [22, 28, 22, 28], rows: pairs(info) }];
