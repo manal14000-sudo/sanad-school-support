@@ -364,14 +364,14 @@ table.tbl{width:100%;border-collapse:collapse}.tbl th,.tbl td{border:1px solid v
 
 
 .ige{color:#7b8b97;margin:auto}
-.igm{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:120px;height:120px;border-radius:50%;display:grid;grid-template-columns:1fr 1fr;overflow:hidden;box-shadow:0 0 0 8px #f6f3ea,0 10px 24px rgba(0,0,0,.15);z-index:2}
-.igm span{display:grid;place-items:center;color:#fff;font:800 26px/1 "Segoe UI",Tahoma,sans-serif}.igm .s{background:#0d7a60}.igm .w{background:#c47a1e}.igm .o{background:#1f6fa8}.igm .t{background:#b2434b}
+.igm{position:absolute;grid-row:1;grid-column:1;left:-10px;bottom:-10px;transform:translate(-50%,50%);width:60px;height:60px;border-radius:50%;display:grid;grid-template-columns:1fr 1fr;overflow:hidden;box-shadow:0 0 0 5px #f6f3ea,0 6px 14px rgba(0,0,0,.15);z-index:2}
+.igm span{display:grid;place-items:center;color:#fff;font:800 15px/1 "Segoe UI",Tahoma,sans-serif}.igm .s{background:#0d7a60}.igm .w{background:#c47a1e}.igm .o{background:#1f6fa8}.igm .t{background:#b2434b}
 .igf{display:flex;justify-content:space-between;color:#6a7c88;font-size:14px;padding:0 6px}
 .igq h2 em{font-style:normal;font-size:18px;margin-inline-start:10px;color:#6a7c88}.igs.k-two .igg{grid-template-rows:1fr}.igs.k-one .igg{grid-template-columns:1fr;grid-template-rows:1fr}
 .igpg{display:flex;align-items:center;gap:6px;margin-inline-start:12px}.igpg[hidden]{display:none}.igpg .icb{color:#eef5f3}.igpg .flip svg{transform:scaleX(-1)}.igpg span{font-weight:700;min-width:44px;text-align:center}
 #igprobe{position:fixed;left:-99999px;top:0;width:1600px;visibility:hidden;pointer-events:none}
-.igs.dk{background:#0c2230;color:#eef5f3}.igs.dk .igq{background:#11303f;box-shadow:none}.igs.dk .igq header small,.igs.dk .igf{color:#a9bdc6}.igs.dk .ign,.igs.dk .igc{background:rgba(var(--qr),.25);color:var(--ql)}.igs.dk .igq h2{color:var(--ql)}.igs.dk .igm{box-shadow:0 0 0 8px #0c2230}.igs.dk .igw{opacity:.12}
-.igs.x .igq{box-shadow:none;border:1px solid #e6e1d3;border-top:7px solid var(--qc)}.igs.x.dk .igq{border-color:#1d4456;border-top-color:var(--qc)}.igs.x .igL{box-shadow:none}.igs.x .igm{box-shadow:none;border:8px solid #f6f3ea}.igs.x.dk .igm{border-color:#0c2230}
+.igs.dk{background:#0c2230;color:#eef5f3}.igs.dk .igq{background:#11303f;box-shadow:none}.igs.dk .igq header small,.igs.dk .igf{color:#a9bdc6}.igs.dk .ign,.igs.dk .igc{background:rgba(var(--qr),.25);color:var(--ql)}.igs.dk .igq h2{color:var(--ql)}.igs.dk .igm{box-shadow:0 0 0 5px #0c2230}.igs.dk .igw{opacity:.12}
+.igs.x .igq{box-shadow:none;border:1px solid #e6e1d3;border-top:7px solid var(--qc)}.igs.x.dk .igq{border-color:#1d4456;border-top-color:var(--qc)}.igs.x .igL{box-shadow:none}.igs.x .igm{box-shadow:none;border:5px solid #f6f3ea}.igs.x.dk .igm{border-color:#0c2230}
 /* سير المنسوبات: المؤهلات المهنية والدليل */
 .cvbd{display:flex;flex-wrap:wrap;gap:6px;margin:.4rem 0 0}.cvbd:empty{display:none}
 .cvpg{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin-bottom:10px}.cvpg>div{background:var(--card2);border-radius:12px;padding:9px 12px}.cvpg small{display:block;color:var(--mut)}.cvpg b{font-size:1.05rem}
