@@ -1,6 +1,6 @@
 // تصدير الخطة: صفحة تحت التنظيم تختار منها المشرفة الأقسام (التقويمات ونافس والترتيب وسوات والأولويات والخطط)، فيطلع ملف PDF واحد بتصميم موحد،
 // بغلاف أمامي وخلفي، وصفحة البسملة، ومقدمة، وفهرس، وختام، وعبارة تحفيزية أسفل كل صفحة.
-import { h, raw, ic, toast, LOGO, fmt, head, btn, cnt, hparts } from '../ui.js';
+import { h, raw, ic, toast, LOGO, fmt, head, btn, cnt, hparts, put } from '../ui.js';
 import { all, can, school, get, api } from '../store.js';
 import { PLAN, QUADS, AREAS, areaName, areaColor, levelOf, gradeName } from '../data.js';
 import { exportBook, SIGN, logoOn } from '../pdf.js';
@@ -279,7 +279,7 @@ export async function book(s) {
     else bookSlides(x.id, m === 'f').forEach(z => parts.push(slide(z)));
   }
   const T = s.title || 'الخطة المدرسية';
-  await exportBook({ title: T, sub: sch().name || '', name: T, portrait: s.or === 'p', parts, book: { front: [frontCover(T, s.or === 'p', s.cv), basmala(), intro(), schoolVM()], toc: true, back: [closing(), backCover(s.or === 'p', s.cv)], quotes: QUOTES.slice(1), deco: pageDeco() } });
+  await exportBook({ title: T, sub: sch().name || '', name: T, portrait: s.or === 'p', parts, onp: s.onp, book: { front: [frontCover(T, s.or === 'p', s.cv), basmala(), intro(), schoolVM()], toc: true, back: [closing(), backCover(s.or === 'p', s.cv)], quotes: QUOTES.slice(1), deco: pageDeco() } });
 }
 
 // ───── صفحة «تصدير الخطة» تحت التنظيم ─────
@@ -290,18 +290,22 @@ function page() {
     ${x.modes && x.has ? h`<div class="bko"><label class="bkf"><small>${x.id === 'swot' ? 'شكل العرض' : 'التفصيل'}</small>${sel('m:' + x.id, x.modes, modeOf(s, x), o ? '' : raw('disabled'))}</label></div>` : ''}
     ${x.id === 'rank' && x.has ? h`<div class="bko rk">${[['src', 'من أي تقويم؟'], ['unit', 'ماذا نرتب؟'], ['order', 'اتجاه الترتيب'], ['n', 'العدد'], ['pos', 'مكانه في الملف']].map(([k, t]) => h`<label class="bkf"><small>${t}</small>${sel('rk:' + k, RK[k], s.rk[k], o ? '' : raw('disabled'))}</label>`)}</div>` : ''}</div>`; };
   return h`${head('تصدير الخطة', 'اختاري الأقسام وطريقة عرض كل قسم، ويطلع ملف PDF واحد مرتب بغلاف وبسملة ومقدمة وفهرس وختام، وعبارة تحفيزية أسفل كل صفحة.')}
+  <section class="card bkpage"><header>${ic('docs')}<h2>الغلاف وشكل الملف</h2></header>
+    <p class="bkcvq">اختاري تصميم الغلاف</p>
+    <div class="bkcvs" role="radiogroup" aria-label="تصميم الغلاف">${[['photo', 'بالصور', 'مشاهد من المدارس', 'cov-photo.jpg'], ['classic', 'تقليدي', 'بدون صور أشخاص، مع شعار 2030', 'cov-classic.jpg']].map(([v, t, d, img]) => h`<button type="button" class="bkcv${(s.cv === 'classic' ? 'classic' : 'photo') === v ? ' on' : ''}" role="radio" aria-checked="${(s.cv === 'classic' ? 'classic' : 'photo') === v}" data-act="bkCv" data-v="${v}"><img src="icons/${img}" alt="" loading="lazy"><span><b>${ic((s.cv === 'classic' ? 'classic' : 'photo') === v ? 'check' : 'book')}${t}</b><small>${d}</small></span></button>`)}</div>
+    ${s.cv !== 'classic' && s.or === 'p' ? h`<small class="mut">غلاف الصور عرضي، ففي الاتجاه الطولي يطلع التقليدي.</small>` : ''}
+    <div class="flt">
+    <div class="fld"><label for="bk-t">العنوان على الغلاف</label><input id="bk-t" data-ch="bkOpt" data-k="title" value="${s.title}" placeholder="الخطة المدرسية"></div>
+    <div class="fld"><label for="bk-or">اتجاه الصفحة</label>${sel('or', [['l', 'A4 عرضي (أنسب للجداول والإنفوجرافيك)'], ['p', 'A4 طولي']], s.or, raw('id="bk-or"'))}</div></div>
+    <p class="mut sm">الترتيب في الملف: ${on.length ? h`${(() => { const v = on.filter(x => x.id === 'vision' || x.id === 'vm'), r = on.filter(x => x.id === 'rank'), b = on.filter(x => !['rank', 'vision', 'vm'].includes(x.id)); return [...v, ...(s.rk.pos === 'end' ? [...b, ...r] : [...r, ...b])].map(x => x.t).join('، '); })()}` : 'لم تختاري أقسامًا بعد'}.</p>
+    <div class="row">${btn('bookGo', 'تصدير PDF', 'down', { cls: 'gold' })}</div><div class="bkprog" id="bk-prog" hidden><div class="bkpb"><i></i></div><small></small></div></section>
   <section class="card bkpage"><header>${ic('layers')}<h2>أقسام الملف</h2><span class="tag">${cnt(on.length, 'قسم واحد', 'قسمان', 'أقسام', 'قسمًا')}</span></header>
     <div class="bkxs">${L.map((x, i) => { const g = k => /^[pe]:/.test(k) ? 'p' : /^t:/.test(k) ? 't' : '', gi = g(x.id), gp = i ? g(L[i - 1].id) : ''; return h`${gi && gi !== gp ? h`<p class="bkgrp">${gi === 'p' ? 'الخطط' : 'أدوات مقدّمة خدمة الدعم'}</p>` : ''}${row(x)}`; })}</div></section>
   <section class="card bkpage"><header>${ic('edit')}<h2>نصوص الملف</h2><span class="tag ${get('settings', 'book') ? 'g' : 'gold'}">${get('settings', 'book') ? 'نص المدرسة' : 'نص مقترح'}</span></header>
     <p class="mut sm">المقدمة والرؤية والرسالة والخاتمة تطلع كل وحدة في صفحتها. النص المقترح معتمد لمدرسة متميزة في فئة «التقدم»، وتقدر كل مدرسة تعدّله بما يناسب أهدافها.</p>
     <form class="bktxf" data-bktx data-sub="bkTx">${TXF.map(([k, l, r]) => h`<div class="fld"><label for="bt-${k}">${l}</label><textarea id="bt-${k}" name="${k}" rows="${r}" maxlength="3000">${txt()[k]}</textarea></div>`)}
     <div class="row">${can('supervisor', 'principal') ? h`<button class="btn">${ic('check')}حفظ النصوص</button><button type="button" class="btn ghost" data-act="bkTxReset">${ic('refresh')}استرجاع النص المقترح</button>` : ''}</div></form></section>
-  <section class="card bkpage"><header>${ic('docs')}<h2>شكل الملف</h2></header><div class="flt">
-    <div class="fld"><label for="bk-t">العنوان على الغلاف</label><input id="bk-t" data-ch="bkOpt" data-k="title" value="${s.title}" placeholder="الخطة المدرسية"></div>
-    <div class="fld"><label for="bk-cv">تصميم الغلاف</label>${sel('cv', [['photo', 'بالصور: مشاهد من المدارس'], ['classic', 'تقليدي: بدون صور أشخاص']], s.cv, raw('id="bk-cv"'))}${s.cv !== 'classic' && s.or === 'p' ? h`<small class="mut">غلاف الصور عرضي، ففي الطولي يطلع التقليدي.</small>` : ''}</div>
-    <div class="fld"><label for="bk-or">اتجاه الصفحة</label>${sel('or', [['l', 'A4 عرضي (أنسب للجداول والإنفوجرافيك)'], ['p', 'A4 طولي']], s.or, raw('id="bk-or"'))}</div></div>
-    <p class="mut sm">الترتيب في الملف: ${on.length ? h`${(() => { const v = on.filter(x => x.id === 'vision' || x.id === 'vm'), r = on.filter(x => x.id === 'rank'), b = on.filter(x => !['rank', 'vision', 'vm'].includes(x.id)); return [...v, ...(s.rk.pos === 'end' ? [...b, ...r] : [...r, ...b])].map(x => x.t).join('، '); })()}` : 'لم تختاري أقسامًا بعد'}.</p>
-    <div class="row">${btn('bookGo', 'تصدير PDF', 'down', { cls: 'gold' })}</div></section>`;
+`;
 }
 export const views = { export: { html: page } };
 async function saveTx(v) {
@@ -314,7 +318,13 @@ export const acts = {
   bkTxReset: () => { const f = document.querySelector('[data-bktx]'); if (f) TXF.forEach(([k]) => { f.elements[k].value = TXT[k]; }); toast('رجع النص المقترح. اضغطي «حفظ النصوص» لاعتماده.'); },
   bkOn: e => { const s = st(); s.on[e.dataset.id] = e.checked ? 1 : 0; keep(s); refresh(); },
   bkOpt: e => { const s = st(), [g, k] = e.dataset.k.split(':'); if (g === 'm') s.m[k] = e.value; else if (g === 'rk') s.rk[k] = e.value; else s[g] = e.value; keep(s); if (g !== 'title') refresh(); },
-  bookGo: async e => { const s = st(), t = document.getElementById('bk-t'); if (t) { s.title = t.value.trim(); keep(s); } e.disabled = true; const o = e.innerHTML; e.textContent = 'جارٍ إعداد الملف…';
-    try { await book(s); toast('جهز الملف'); } finally { e.disabled = false; e.innerHTML = o; } },
+  bkCv: e => { const s = st(); s.cv = e.dataset.v === 'classic' ? 'classic' : 'photo'; keep(s); refresh(); },
+  bookGo: async e => { const s = st(), t = document.getElementById('bk-t'); if (t) { s.title = t.value.trim(); keep(s); } if (e.disabled) return; e.disabled = true; const o = e.innerHTML;
+    const pr = document.getElementById('bk-prog'), bar = pr?.querySelector('i'), lab = pr?.querySelector('small'), say = (m, f) => { if (lab) lab.textContent = m; if (bar && f != null) bar.style.width = Math.round(f * 100) + '%'; };
+    put(e, h`<span class="spn" aria-hidden="true"></span>جاري التصدير…`); e.setAttribute('aria-busy', 'true'); if (pr) pr.hidden = false; say('نجهّز الأقسام…', .03);
+    await new Promise(r => requestAnimationFrame(() => setTimeout(r, 40)));
+    try { await book({ ...s, onp: (i, n) => say(i ? `نرسم صفحة ${i} من ${n}` : `رتّبنا ${n} صفحة، نبدأ الرسم…`, .08 + .9 * (i / n)) }); say('جهز الملف', 1); toast('جهز الملف'); }
+    catch (x) { toast(x.message || 'تعذر التصدير', 'bad'); }
+    finally { e.disabled = false; e.removeAttribute('aria-busy'); e.innerHTML = o; setTimeout(() => { if (pr) pr.hidden = true; }, 1500); } },
 };
 export const bookBtn = () => can('supervisor', 'principal') ? h`<button class="btn gold" data-act="bookOpen">${ic('book')}تصدير الخطة</button>` : '';

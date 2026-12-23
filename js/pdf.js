@@ -182,10 +182,11 @@ async function layout({ title, sub, parts, portrait, book }) {
   if (book?.tocEl) put($('ol', book.tocEl), h`${secs.map(([t, n], i) => h`<li><span class="n">${String(i + 1).padStart(2, '0')}</span><b>${t}</b><i></i><span class="p">${n}</span></li>`)}`);
   return box;
 }
-async function render(box, name, portrait) {
+async function render(box, name, portrait, onp) {
   const [h2c, js] = await Promise.all([lib(CDN + 'html2canvas-pro@1.5.8/dist/html2canvas-pro.min.js', 'html2canvas'), lib(CDN + 'jspdf@2.5.2/dist/jspdf.umd.min.js', 'jspdf')]);
   const doc = new js.jsPDF({ orientation: portrait ? 'p' : 'l', unit: 'mm', format: 'a4', compress: true }), [W, H] = portrait ? [210, 297] : [297, 210];
-  for (const [i, p] of [...box.children].entries()) { if (i) doc.addPage(); const c = await h2c(p, { scale: 2, backgroundColor: '#ffffff', logging: false }); doc.addImage(c.toDataURL('image/jpeg', .9), 'JPEG', 0, 0, W, H); }
+  const pgs = [...box.children]; onp?.(0, pgs.length); await new Promise(r => setTimeout(r, 0));
+  for (const [i, p] of pgs.entries()) { if (i) doc.addPage(); const c = await h2c(p, { scale: 2, backgroundColor: '#ffffff', logging: false }); doc.addImage(c.toDataURL('image/jpeg', .9), 'JPEG', 0, 0, W, H); onp?.(i + 1, pgs.length); await new Promise(r => setTimeout(r, 0)); }
   box.innerHTML = ''; await saveBlob(name.replace(/[^\p{L}\p{N} ._-]/gu, ' ').replace(/\s+/g, ' ').trim() + '.pdf', doc.output('blob'));
 }
 // تصدير عنصر واحد كما هو (مثل الإنفوجرافيك) إلى صفحة PDF أفقية أو صورة PNG
@@ -205,7 +206,7 @@ export const setLogo = on => { try { localStorage.setItem('sanad-logo', on ? '1'
 let want = 'pdf'; export const exportAs = f => { want = ['word', 'image'].includes(f) ? f : 'pdf'; };
 const fname = (n, ext) => n.replace(/[^\p{L}\p{N} ._-]/gu, ' ').replace(/\s+/g, ' ').trim() + ext;
 /** كتاب PDF موحد: spec.book = { front, back, quotes, toc } */
-export async function exportBook(spec) { const b = await layout(spec); await render(b, spec.name || spec.title, spec.portrait); }
+export async function exportBook(spec) { const b = await layout(spec); await render(b, spec.name || spec.title, spec.portrait, spec.onp); }
 export async function exportPdf(spec) { const f = want; want = 'pdf'; if (f === 'word') return exportWord(spec); if (f === 'image') return exportImage(spec); const b = await layout(spec); await render(b, spec.name || spec.title, spec.portrait); }
 /** الملف نفسه صورة PNG: صفحات التقرير متتابعة في صورة واحدة */
 export async function exportImage(spec) {
