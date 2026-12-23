@@ -1,12 +1,12 @@
 // اجتماعاتي: محاضر الاجتماعات والورش واللقاءات، وبيان الحضور بتوقيع المعلمات من الجوال أو الآيباد، واعتماد المديرة، والتصدير PDF وWord
 import { h, raw, ic, $, $$, put, tag, btn, empty, head, formBox, confirmBox, toast, fmt, wd, iso, today, cnt, signPad, modal, lib, saveBlob, expBtns, upBtn } from '../ui.js';
-import { all, get, can, S, api, school, uid } from '../store.js';
+import { all, get, can, S, api, school, uid, viewing } from '../store.js';
 import { exportPdf, logoOn } from '../pdf.js';
 import { present } from '../present.js';
 import { infographic, tint } from '../igcard.js';
 import { ROLES } from '../data.js';
 import { template, readMinutes } from '../tpl.js';
-import { safeLink, passBox, seesMeet, roleOf } from '../remind.js';
+import { safeLink, passBox, ownMeet, roleOf } from '../remind.js';
 import { groupsList, audText, groupsData, tagOf, teachers, GRADE_L } from './groups.js';
 import { refresh } from './home.js';
 import { qrBox } from './qrsign.js';
@@ -46,20 +46,23 @@ function sheet(m) {
 }
 const mySign = m => signs(m.id).find(s => s.who === S.me.id && (s.kind === 'attend' || s.kind === 'principal'));
 const canSign = m => m.open && !staff() && !mySign(m);
-const waiting = () => all('meetings').filter(m => canSign(m) && (!m.expect?.length || m.expect.includes(S.me.id) || can('principal'))).length;
+// محاضر غيري بانتظار توقيعي: تظهر حتى أوقّع ثم تختفي، فلا تُحفظ في قائمتي
+const toSign = () => viewing() ? [] : all('meetings').filter(m => !ownMeet(m) && canSign(m) && (!m.expect?.length || m.expect.includes(S.me.id) || can('principal')));
+const waiting = () => toSign().length;
 export const meetBadge = waiting;
 
 const card = m => { const L = sheet(m), n = L.filter(r => r.sign).length; const t = TY(m.type); return h`<button class="card hov ini mtc" style="--k:${t[5]}" data-act="mtOpen" data-id="${m.id}"><span class="row"><span class="mti">${ic(t[2])}</span>${tag(t[0], 'kk')}${m.open ? tag('التوقيع مفتوح', 'gold') : ''}${!staff() && mySign(m) ? tag('وقّعتِ', 'g') : ''}${isLive(m) ? tag('جارٍ الآن', 'r') : ''}${!minutes(m) ? tag(m.owner === S.me.id ? 'أنشأته' : 'من ' + (ROLES[roleOf(m.owner)] || ''), 'b') : ''}</span><b class="t">${m.title}</b><span class="mut">${wd(m.date)} ${fmt(m.date)}</span>${when(m) || m.place ? h`<small class="mut">${[when(m), m.place].filter(Boolean).join('، ')}</small>` : ''}${minutes(m) ? (sees() ? h`<small class="mut">${ic('users')} ${n} ${L.length > n ? `من ${L.length}` : ''} وقّعن الحضور</small>` : '') : m.expect?.length ? h`<small class="mut">${ic('users')} ${audText(m.expect, m.owner)}</small>` : ''}${canSign(m) ? h`<span class="tag r" style="justify-self:start">${ic('edit')}بانتظار توقيعك</span>` : ''}</button>`; };
 
 function list() {
-  const A = all('meetings').filter(seesMeet).sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.created || '').localeCompare(a.created || '')), F = [['', 'الكل', A.length], ...Object.entries(TYPES).map(([k, v]) => [k, v[4], A.filter(m => (m.type || 'other') === k).length, v]).filter(f => f[2] || ['discuss', 'workshop', 'meeting'].includes(f[0]))], L = A.filter(m => !ui.f || (m.type || 'other') === ui.f);
+  const P = toSign(), A = all('meetings').filter(ownMeet).sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.created || '').localeCompare(a.created || '')), F = [['', 'الكل', A.length], ...Object.entries(TYPES).map(([k, v]) => [k, v[4], A.filter(m => (m.type || 'other') === k).length, v]).filter(f => f[2] || ['discuss', 'workshop', 'meeting'].includes(f[0]))], L = A.filter(m => !ui.f || (m.type || 'other') === ui.f);
   const sub = staff() ? 'محاضر الاجتماعات والورش واللقاءات: الأهداف والمحاور والتوصيات، وبيان حضور توقّع فيه المعلمات من الجوال أو الآيباد، ثم التصدير PDF وWord. وتدعين لجنة أو معلمات مادة أو صف بضغطة.'
-    : obs() ? 'اجتماعاتك مع مشرفة الدعم والمديرة، ومع المعلمات أو اللجان عند الحاجة. أنشئ اجتماعًا برابطه، فيصل لكل مدعو في تقويمه مع تنبيه، ويصله تنبيه آخر حين تبدأ الاجتماع.'
-    : can('principal') ? 'الاجتماعات التي تُدعين إليها، واجتماعاتك أنتِ. أنشئي اجتماعًا برابطه واختاري المدعوين أفرادًا أو لجنة أو معلمات مادة أو صف، فيصل لكل مدعو في تقويمه مع تنبيه.'
-    : 'الاجتماعات والورش التي تُدعين إليها. وقّعي حضورك من جوالك أو من الآيباد.';
+    : obs() ? 'اجتماعاتك أنت، ولا يراها غيرك. أنشئ اجتماعًا برابطه، فيصل لكل مدعو في تقويمه مع تنبيه، ويصله تنبيه آخر حين تبدأ الاجتماع.'
+    : can('principal') ? 'اجتماعاتك أنتِ، ولا يراها غيرك. أنشئي اجتماعًا برابطه واختاري المدعوين، فيصل لكل مدعو في تقويمه مع تنبيه. ومحاضر غيرك تظهر هنا حتى توقّعيها فقط.'
+    : 'المحاضر التي بانتظار توقيعك تظهر هنا حتى توقّعي، والاجتماعات التي تُدعين إليها تجدينها في تقويمك.';
   return h`${head(staff() ? 'اجتماعاتي' : 'الاجتماعات', sub, staff() ? h`${btn('mtNew', 'اجتماع جديد', 'plus')}${btn('grpEdit', 'المجموعات واللجان', 'users', { cls: 'ghost' })}${btn('mtTpl', 'تحميل قالب', 'down', { cls: 'ghost' })}${upBtn('mtUp', 'رفع محضر معبّأ')}` : maker() ? btn('mtNew', 'اجتماع جديد', 'plus') : '')}
+  ${P.length ? h`<section class="card mtw"><header>${ic('edit')}<h2>بانتظار توقيعك</h2><span class="sp">${tag(String(P.length), 'gold')}</span></header><p class="mut sm">اقرئي المحضر ووقّعي، فيصل توقيعك إلى صاحبته ويختفي من هنا.</p><div class="g3">${P.map(card)}</div></section>` : ''}
   ${A.length ? h`<div class="seg wrap mtf">${F.map(([k, t, c, v]) => h`<button data-act="mtF" data-id="${k}" aria-pressed="${String(ui.f === k)}" style="${v ? '--k:' + v[5] : ''}">${v ? ic(v[2]) : ''}${t} <small>${c}</small></button>`)}</div><div class="g3">${L.map(card)}</div>`
-  : empty('users', staff() ? 'لا اجتماعات بعد' : 'لا اجتماعات حتى الآن', staff() ? 'اختاري نوع الاجتماع وتاريخه، ثم أضيفي الأهداف والمحاور والتوصيات وافتحي التوقيع للحضور.' : obs() ? 'يظهر هنا كل اجتماع تنشئه أو تُدعى إليه. اضغط «اجتماع جديد» واختر المدعوين.' : 'يظهر هنا كل اجتماع تُدعين إليه، ومعه زر توقيع الحضور.', maker() ? btn('mtNew', 'اجتماع جديد', 'plus') : '')}`;
+  : empty('users', staff() ? 'لا اجتماعات بعد' : 'لا اجتماعات حتى الآن', staff() ? 'اختاري نوع الاجتماع وتاريخه، ثم أضيفي الأهداف والمحاور والتوصيات وافتحي التوقيع للحضور.' : obs() ? 'يظهر هنا كل اجتماع تنشئه. اضغط «اجتماع جديد» واختر المدعوين.' : maker() ? 'يظهر هنا كل اجتماع تنشئينه. اضغطي «اجتماع جديد» واختاري المدعوين.' : 'حين يُرسل إليك محضر للتوقيع يظهر هنا حتى توقّعي.', maker() ? btn('mtNew', 'اجتماع جديد', 'plus') : '')}`;
 }
 
 const sec = (t, L, o = 1) => (o ? L?.length : L) ? h`<section class="card"><header><h2>${t}</h2></header>${o ? h`<ol class="mtl">${L.map(x => h`<li>${x}</li>`)}</ol>` : L}</section>` : '';

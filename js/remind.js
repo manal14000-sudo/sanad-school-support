@@ -1,6 +1,6 @@
 // تذكيرات المواعيد قبل وقتها، وبطاقة «يوجد بث مباشر الآن». تعمل والمنصة مفتوحة في المتصفح أو مثبتة كتطبيق
 import { h, ic, $, put, sound, fmt, wd, cnt } from './ui.js';
-import { all, S } from './store.js';
+import { all, S, viewing } from './store.js';
 import { notifyState, askNotify, notifyNow } from './app.js';
 
 export const REMS = [['r4320', 'قبل 3 أيام', 4320], ['r1440', 'قبل يوم', 1440], ['rday', 'صباح يوم الموعد', 'day'], ['r60', 'قبل ساعة', 60], ['r5', 'قبل 5 دقائق', 5], ['r1', 'قبل دقيقة', 1]];
@@ -22,7 +22,9 @@ export const until = (s, now = Date.now()) => {
 const timed = () => all('events').filter(e => startOf(e) && !e.hidden);
 // الاجتماعات التي تخصني: المشرفة ترى الكل، وغيرها يرى ما أنشأه أو دُعي إليه، والمفتوح للجميع، والمديرة ترى اجتماعات المشرفة
 export const roleOf = id => all('profiles').find(p => p.id === id)?.role;
-export const seesMeet = m => { const r = S.me?.role, E = m.expect || []; return r === 'supervisor' || m.owner === S.me?.id || E.includes(S.me?.id) || (!E.length && r !== 'observer') || (r === 'principal' && roleOf(m.owner) === 'supervisor'); };
+// اجتماعات كل دور خاصة به: يراها صاحبها، ويراها المدعو في تقويمه وبثّه فقط. وعند المشاهدة بعين دور آخر تظهر اجتماعات ذلك الدور
+export const ownMeet = m => viewing() ? roleOf(m.owner) === S.me?.role : m.owner === S.me?.id;
+export const seesMeet = m => ownMeet(m) || (!viewing() && (m.expect || []).includes(S.me?.id));
 /** اجتماعاتي في التقويم: تظهر في يومها مع رابط الانضمام، ويصل تذكير قبلها بيوم وبساعة وبخمس دقائق */
 export const meetEvents = () => all('meetings').filter(m => m.date && seesMeet(m)).map(m => ({ id: 'mt-' + m.id, mid: m.id, title: (m.type === 'workshop' ? 'ورشة: ' : 'اجتماع: ') + m.title, kind: 'meet', start: m.date, at: m.from || '', endAt: m.to || '', link: m.link, pass: m.pass, rem: m.from ? ['r1440', 'r60', 'r5'] : [], route: 'meetings' }));
 // الجلسات المباشرة: مواعيد التقويم والاجتماعات التي لها رابط انضمام ووقت
