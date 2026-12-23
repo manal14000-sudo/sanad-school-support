@@ -1,7 +1,7 @@
 // تصدير الخطة: صفحة تحت التنظيم تختار منها المشرفة الأقسام (التقويمات ونافس والترتيب وسوات والأولويات والخطط)، فيطلع ملف PDF واحد بتصميم موحد،
 // بغلاف أمامي وخلفي، وصفحة البسملة، ومقدمة، وفهرس، وختام، وعبارة تحفيزية أسفل كل صفحة.
 import { h, raw, ic, toast, LOGO, fmt, head, btn, cnt, hparts } from '../ui.js';
-import { all, can, school } from '../store.js';
+import { all, can, school, get, api } from '../store.js';
 import { PLAN, QUADS, AREAS, areaName, areaColor, levelOf, gradeName } from '../data.js';
 import { exportBook, SIGN, logoOn } from '../pdf.js';
 import { planSpec } from './plans.js';
@@ -28,13 +28,17 @@ const QUOTES = [
   'نعمل بروح الفريق، لأن نجاح طالباتنا مسؤولية مشتركة.',
   'التعليم رسالة، والتحسين المستمر وفاء لهذه الرسالة.',
 ];
-const INTRO = [
-  'تقوم المؤسسات الناجحة على مبدأ التحسين المستمر، إذ تراجع واقعها بصورة دورية، وتقيس أثر ممارساتها، وتبني قراراتها على البيانات والشواهد. والمدرسة بوصفها مؤسسة تربوية تعنى ببناء الإنسان، أولى المؤسسات بتبني هذا المبدأ وترسيخه في ثقافتها اليومية.',
-  'ويأتي هذا الملف ثمرة لعمل تشاركي بين مشرفة الدعم المدرسي وقيادة المدرسة ومعلماتها، انطلق من تشخيص الواقع وتحليل نتائج التقويم، وانتهى إلى خطط عملية واضحة الأهداف والإجراءات والمسؤوليات، تسعى إلى تعزيز نقاط القوة، ومعالجة جوانب الاحتياج، واستثمار الفرص المتاحة.',
-  'إن التطوير في التعليم ليس مهمة موسمية، بل مسار متصل يتطلب متابعة التنفيذ، وقياس الأثر، والتعلم من التجربة. ونأمل أن تكون هذه الخطط دليلًا عمليًا يوجه الجهود، ويوحد الرؤية، ويسهم في رفع جودة التعلم وتحقيق نواتج أفضل لطالباتنا.',
-];
-const CLOSE = 'نسأل الله أن يكتب لهذه الجهود القبول والتوفيق، وأن تكون هذه الخطط بداية لعمل متقن يلمس أثره في تعلم الطالبات ونموهن. والشكر موصول لقيادة المدرسة ومعلماتها على تعاونهن وحرصهن، فالنجاح ثمرة عمل مشترك، والتحسين طريق نمضي فيه معًا.';
-
+// نصوص الملف المقترحة: مقدمة ورؤية ورسالة وختام لمدرسة متميزة في فئة «التقدم»، وتعدّلها كل مدرسة من صفحة التصدير
+export const TXT = {
+  intro: 'بفضل الله، ثم بجهود منسوباتها المخلصات، تقف مدرستنا اليوم في فئة «التقدم» بين مدارس المملكة، وهي مكانة نعتز بها ونعدّها مسؤولية قبل أن تكون إنجازًا؛ فالتميز الحقيقي لا يقاس بما بلغناه فحسب، بل بقدرتنا على المحافظة عليه وتطويره عامًا بعد عام.\n\nوتأتي هذه الخطة امتدادًا لمسيرة التحسين المستمر، بُنيت على قراءة دقيقة لنتائج التقويم الخارجي والتقويم الذاتي واختبارات نافس، وتحليل واقع البيئة المدرسية، لنحدد بوضوح نقاط القوة التي نبني عليها، وفرص التحسين التي نعمل على معالجتها، والأولويات التي نوجه إليها جهودنا ومواردنا.\n\nونؤمن أن استدامة التميز عمل جماعي تتكامل فيه أدوار القيادة والمعلمات والطالبات والأسر، وتسنده رؤية المملكة 2030 في بناء جيل واعٍ منافس عالميًا. فلتكن هذه الخطة دليلنا المشترك نحو أثر أعمق في تعلم طالباتنا ونموهن.',
+  vision: 'مدرسة رائدة تحافظ على تميزها، وتصنع متعلمة واعية مبدعة منافسة عالميًا.',
+  mission: 'نقدم تعليمًا نوعيًا في بيئة آمنة محفزة، تقوده كوادر مهنية متجددة، ويوظف البيانات والتقنية في تحسين نواتج التعلم، ويعزز القيم والهوية الوطنية، بشراكة فاعلة مع الأسرة والمجتمع.',
+  close: 'وفي ختام هذه الخطة، نجدد العهد على أن يبقى التميز نهجًا راسخًا في مدرستنا لا محطة نصل إليها؛ فما تحقق في فئة «التقدم» ثمرة عمل مخلص، وما نطمح إليه يتطلب مزيدًا من الإتقان والمتابعة وقياس الأثر.\n\nنسأل الله أن يكتب لهذه الجهود القبول والتوفيق، والشكر موصول لقيادة المدرسة ومعلماتها وطالباتها وأسرهن، فبتكاتفهن نمضي معًا نحو مستقبل أكثر إشراقًا.',
+};
+const TXF = [['intro', 'المقدمة', 7], ['vision', 'رؤية المدرسة', 2], ['mission', 'رسالة المدرسة', 3], ['close', 'الخاتمة', 5]];
+// نص المدرسة المحفوظ، وإلا النص المقترح
+export const txt = () => { const v = get('settings', 'book') || {}; return Object.fromEntries(Object.keys(TXT).map(k => [k, (v[k] || '').trim() || TXT[k]])); };
+const paras = t => t.split(/\n\s*\n|\n/).map(x => x.trim()).filter(Boolean);
 const sch = () => school() || {};
 const sup = () => sch().supervisor || 'أ. منال محمود النمري';
 // ───── الغلافان: الأمامي والخلفي لوحة واحدة ممتدة، إذا فُتح الكتاب التقت خطوطهما الذهبية عند الكعب ─────
@@ -54,7 +58,7 @@ const corners = c => raw(`<div class="bkcn">${[0, 1, 2, 3].map(() => `<i>${corne
 const years = () => { const d = new Date(); return [`${hparts(d).y} هـ`, `${d.getFullYear()} م`]; };
 // قوس ذهبي مزدوج يحيط بمحتوى الغلاف الأمامي
 const arch = (W, H, port) => { const w = port ? W * .78 : W * .52, x0 = (W - w) / 2, x1 = x0 + w, top = port ? H * .2 : H * .26, ap = port ? H * .075 : H * .09, b = H - (port ? 92 : 64), m = W / 2, d = g => `M${x0 + g} ${b - g}V${top + g * .6}C${x0 + g} ${top - (top - ap) * .55} ${m - w * .18} ${ap + g * 1.4} ${m} ${ap + g}C${m + w * .18} ${ap + g * 1.4} ${x1 - g} ${top - (top - ap) * .55} ${x1 - g} ${top + g * .6}V${b - g}Z`;
-  return `<path d="${d(0)}" fill="rgba(4,32,38,.38)" stroke="#e2bd6a" stroke-width="2.4"/><path d="${d(12)}" fill="none" stroke="#e2bd6a" stroke-width=".9" opacity=".75"/><path d="M${m - 9} ${ap - 9}l9 -9 9 9 -9 9z" fill="#e2bd6a"/><circle cx="${m}" cy="${ap - 24}" r="3.2" fill="#e2bd6a"/>`; };
+  return `<path d="${d(0)}" fill="rgba(4,30,36,.58)" stroke="#e2bd6a" stroke-width="2.4"/><path d="${d(12)}" fill="none" stroke="#e2bd6a" stroke-width=".9" opacity=".75"/><path d="M${m - 9} ${ap - 9}l9 -9 9 9 -9 9z" fill="#e2bd6a"/><circle cx="${m}" cy="${ap - 24}" r="3.2" fill="#e2bd6a"/>`; };
 const dims = port => port ? [794, 1123] : [1123, 794];
 const frontCover = (title, port) => { const [W, H] = dims(port), [hy, gy] = years(), s = sch();
   return h`<div class="bkcov fr${port ? ' port' : ''}">${raw(`<svg class="bkart" viewBox="${W} 0 ${W} ${H}" preserveAspectRatio="none">${spread(W, H, 'f')}</svg><svg class="bkart" viewBox="0 0 ${W} ${H}">${arch(W, H, port)}</svg>`)}${corners('#e2bd6a')}
@@ -68,8 +72,10 @@ const backCover = port => { const [W, H] = dims(port), s = sch();
 // زخرفة الصفحات الداخلية: زوايا ذهبية وشعار شفاف أسفل الصفحة
 export const pageDeco = () => raw(`<div class="bkpd">${[0, 1, 2, 3].map(() => `<i>${corner()}</i>`).join('')}<span class="bkwm">${LOGO}</span></div>`);
 const basmala = () => h`<div class="bkbas"><div class="bkorn"></div><p>بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</p><div class="bkorn"></div></div>`;
-const intro = () => h`<div class="bktxt"><h2>المقدمة</h2>${INTRO.map(p => h`<p>${p}</p>`)}</div>`;
-const closing = () => h`<div class="bktxt bkend"><h2>الختام</h2><p>${CLOSE}</p><div class="bksig">${SIGN()}</div></div>`;
+const intro = () => h`<div class="bktxt"><h2>المقدمة</h2>${paras(txt().intro).map(p => h`<p>${p}</p>`)}</div>`;
+// صفحة رؤية المدرسة ورسالتها
+const schoolVM = () => { const t = txt(); return h`<div class="bkvm"><h2>الرؤية والرسالة</h2><div class="bkvmg">${[['eye', 'رؤيتنا', t.vision], ['compass', 'رسالتنا', t.mission]].map(([i, k, v]) => h`<section><span class="bkvi">${ic(i)}</span><h3>${k}</h3><div class="bkrule"><i></i><b></b><i></i></div><p>${v}</p></section>`)}</div></div>`; };
+const closing = () => h`<div class="bktxt bkend"><h2>الخاتمة</h2>${paras(txt().close).map(p => h`<p>${p}</p>`)}<div class="bksig">${SIGN()}</div></div>`;
 const banner = (n, t, sub) => h`<div class="bksec"><span>${String(n).padStart(2, '0')}</span><div><h2>${t}</h2>${sub ? h`<p>${sub}</p>` : ''}</div></div>`;
 
 // أقسام سوات جدولًا: جدول لكل ربع، مرتبة حسب المجال، بالعبارات المختارة إن وُجدت
@@ -248,7 +254,7 @@ export async function book(s) {
     else bookSlides(x.id, m === 'f').forEach(z => parts.push(slide(z)));
   }
   const T = s.title || 'الخطة المدرسية';
-  await exportBook({ title: T, sub: sch().name || '', name: T, portrait: s.or === 'p', parts, book: { front: [frontCover(T, s.or === 'p'), basmala(), intro()], toc: true, back: [closing(), backCover(s.or === 'p')], quotes: QUOTES.slice(1), deco: pageDeco() } });
+  await exportBook({ title: T, sub: sch().name || '', name: T, portrait: s.or === 'p', parts, book: { front: [frontCover(T, s.or === 'p'), basmala(), intro(), schoolVM()], toc: true, back: [closing(), backCover(s.or === 'p')], quotes: QUOTES.slice(1), deco: pageDeco() } });
 }
 
 // ───── صفحة «تصدير الخطة» تحت التنظيم ─────
@@ -261,6 +267,10 @@ function page() {
   return h`${head('تصدير الخطة', 'اختاري الأقسام وطريقة عرض كل قسم، ويطلع ملف PDF واحد مرتب بغلاف وبسملة ومقدمة وفهرس وختام، وعبارة تحفيزية أسفل كل صفحة.')}
   <section class="card bkpage"><header>${ic('layers')}<h2>أقسام الملف</h2><span class="tag">${cnt(on.length, 'قسم واحد', 'قسمان', 'أقسام', 'قسمًا')}</span></header>
     <div class="bkxs">${L.map(row)}</div></section>
+  <section class="card bkpage"><header>${ic('edit')}<h2>نصوص الملف</h2><span class="tag ${get('settings', 'book') ? 'g' : 'gold'}">${get('settings', 'book') ? 'نص المدرسة' : 'نص مقترح'}</span></header>
+    <p class="mut sm">المقدمة والرؤية والرسالة والخاتمة تطلع كل وحدة في صفحتها. النص المقترح كتبته سَنَد لمدرسة متميزة في فئة «التقدم»، وتقدرين تعدلينه بما يناسب أهداف مدرستك.</p>
+    <form class="bktxf" data-bktx data-sub="bkTx">${TXF.map(([k, l, r]) => h`<div class="fld"><label for="bt-${k}">${l}</label><textarea id="bt-${k}" name="${k}" rows="${r}" maxlength="3000">${txt()[k]}</textarea></div>`)}
+    <div class="row">${can('supervisor', 'principal') ? h`<button class="btn">${ic('check')}حفظ النصوص</button><button type="button" class="btn ghost" data-act="bkTxReset">${ic('refresh')}استرجاع النص المقترح</button>` : ''}</div></form></section>
   <section class="card bkpage"><header>${ic('docs')}<h2>شكل الملف</h2></header><div class="flt">
     <div class="fld"><label for="bk-t">العنوان على الغلاف</label><input id="bk-t" data-ch="bkOpt" data-k="title" value="${s.title}" placeholder="الخطة المدرسية"></div>
     <div class="fld"><label for="bk-or">اتجاه الصفحة</label>${sel('or', [['l', 'A4 عرضي (أنسب للجداول والإنفوجرافيك)'], ['p', 'A4 طولي']], s.or, raw('id="bk-or"'))}</div></div>
@@ -268,8 +278,14 @@ function page() {
     <div class="row">${btn('bookGo', 'تصدير PDF', 'down', { cls: 'gold' })}</div></section>`;
 }
 export const views = { export: { html: page } };
+async function saveTx(v) {
+  try { if (get('settings', 'book')) await api.patch('settings', 'book', v); else await api.put('settings', v, 'book'); toast('حُفظت نصوص الملف'); refresh(); }
+  catch (x) { toast(/permission|denied|policy|42501/i.test(x.message || '') ? 'تعديل النصوص متاح لمشرفة الدعم المدرسي حاليًا.' : x.message, 'bad'); }
+}
 export const acts = {
   bookOpen: () => { location.hash = 'export'; },
+  bkTx: async f => { const v = Object.fromEntries(TXF.map(([k]) => [k, f.elements[k].value.trim().slice(0, 3000)])); await saveTx(v); },
+  bkTxReset: () => { const f = document.querySelector('[data-bktx]'); if (f) TXF.forEach(([k]) => { f.elements[k].value = TXT[k]; }); toast('رجع النص المقترح. اضغطي «حفظ النصوص» لاعتماده.'); },
   bkOn: e => { const s = st(); s.on[e.dataset.id] = e.checked ? 1 : 0; keep(s); refresh(); },
   bkOpt: e => { const s = st(), [g, k] = e.dataset.k.split(':'); if (g === 'm') s.m[k] = e.value; else if (g === 'rk') s.rk[k] = e.value; else s[g] = e.value; keep(s); if (g !== 'title') refresh(); },
   bookGo: async e => { const s = st(), t = document.getElementById('bk-t'); if (t) { s.title = t.value.trim(); keep(s); } e.disabled = true; const o = e.innerHTML; e.textContent = 'جارٍ إعداد الملف…';

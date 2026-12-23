@@ -694,7 +694,7 @@ table.tbl{width:100%;border-collapse:collapse}.tbl th,.tbl td{border:1px solid v
 .bkcov.fr::after,.bkcov.bk::after{display:none}
 .bkart{position:absolute;inset:0;width:100%;height:100%}
 .bkcn i{position:absolute;width:108px;height:108px;top:16px;left:16px}.bkcn i:nth-child(2){left:auto;right:16px;transform:scaleX(-1)}.bkcn i:nth-child(3){top:auto;bottom:16px;transform:scaleY(-1)}.bkcn i:nth-child(4){top:auto;left:auto;bottom:16px;right:16px;transform:scale(-1,-1)}.bkcn svg{width:100%;height:100%;display:block}
-.bkcov.fr .bkc{max-width:540px;padding:96px 0 0;gap:12px}.bkcov.fr.port .bkc{max-width:580px;padding-top:120px;gap:18px}
+.bkcov.fr .bkc{max-width:540px;padding:34px 0 0;gap:10px}.bkcov.fr.port .bkc{max-width:580px;padding-top:60px;gap:18px}
 .bklogo.sm svg{width:64px;height:64px}.bklogo.sm small{font:600 13px Tajawal;color:#e2bd6a;letter-spacing:.4px;margin-top:4px}
 .bksch{margin:6px 0 0;font:700 21px/1.5 Cairo;color:#f1d48a}
 .bkrule{display:flex;align-items:center;gap:10px;width:300px;margin:4px 0}.bkrule i{flex:1;height:1.5px;background:linear-gradient(90deg,transparent,#e2bd6a)}.bkrule i:last-child{background:linear-gradient(270deg,transparent,#e2bd6a)}.bkrule b{width:11px;height:11px;background:#e2bd6a;transform:rotate(45deg)}
@@ -711,3 +711,12 @@ table.tbl{width:100%;border-collapse:collapse}.tbl th,.tbl td{border:1px solid v
 .bkwm .g1,.bkmed .g1{fill:#0c3b43}.bkwm .g2{fill:#0d7a60}.bkwm .g3{fill:#c9a24a}.bkwm .g4{fill:#1aa0a3}.bkwm .g5{stroke:#1aa0a3}
 .bkmed .g1{fill:#fff}
 .pg .bknote{display:flex;align-items:center;gap:8px;background:#fbf6e7;border:1px dashed #c9a24a;border-radius:10px;padding:8px 14px;color:#6b5420;font-size:14px}.pg .bknote .ic{width:18px;height:18px;color:#b8892e}
+/* صفحة رؤية المدرسة ورسالتها */
+.bkvm{position:absolute;inset:0;padding:80px 90px;display:grid;align-content:center;gap:30px;background:radial-gradient(circle at 50% 40%,#fbf7ea,#fff 72%)}
+.bkvm h2{margin:0;font:800 40px Cairo;color:#0c3b43;display:flex;align-items:center;gap:16px}.bkvm h2::after{content:"";flex:1;height:3px;background:linear-gradient(90deg,#c9a24a,transparent)}
+.bkvmg{display:grid;grid-template-columns:1fr 1fr;gap:34px}.pg.port .bkvmg{grid-template-columns:1fr}
+.bkvmg section{position:relative;display:grid;justify-items:center;gap:10px;text-align:center;padding:46px 34px 34px;border-radius:26px;background:#fff;border:1.5px solid #e2cf9a;box-shadow:0 10px 30px rgba(12,59,67,.08)}
+.bkvmg section::before{content:"";position:absolute;inset:8px;border:1px solid rgba(201,162,74,.35);border-radius:20px}
+.bkvi{position:absolute;top:-30px;display:grid;place-items:center;width:60px;height:60px;border-radius:50%;background:linear-gradient(135deg,#0c3b43,#0d7a60);color:#f1d48a;box-shadow:0 0 0 5px #fff,0 0 0 6.5px #e2cf9a}.bkvi .ic{width:28px;height:28px}
+.bkvmg h3{margin:4px 0 0;font:800 28px Cairo;color:#0c3b43;background:none;padding:0}.bkvmg .bkrule{width:180px}.bkvmg p{margin:4px 0 0;font:600 21px/2 Tajawal;color:#22394b}
+.bktxf{display:grid;gap:10px}.bktxf textarea{width:100%;font:inherit;line-height:1.9}
