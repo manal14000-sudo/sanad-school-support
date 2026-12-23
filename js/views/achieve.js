@@ -19,8 +19,11 @@ export function local() {
 const AW = { star: 'نجمة الشهر', lead: 'مبادرة ملهمة', post: 'مشاركة متميزة', sheet: 'ورقة عمل متميزة', impact: 'أثر في نواتج التعلم', thanks: 'رسالة شكر' };
 const TYPE = { improve: 'خطة تحسين', support: 'خطة دعم', operational: 'خطة تشغيلية' };
 const num = (v, l, i) => h`<div class="kpi"><span class="ib">${ic(i)}</span><span><b><span data-count="${v}" style="color:inherit;font:inherit;display:inline">${v}</span></b><span>${l}</span></span></div>`;
+let loading = false, failed = false;
 export function achievements() {
-  const D = S.mode === 'preview' ? local() : S.ach; if (!D) return empty('award', 'تعذر تحميل المنجزات', 'أعد تحميل الصفحة.');
+  const D = S.mode === 'preview' ? local() : S.ach;
+  if (!D && !loading && !failed) { loading = true; api.achievements().catch(() => { failed = true; }).finally(() => { loading = false; refresh(); }); return empty('award', 'جارٍ تحميل المنجزات…', ''); } // تُحمَّل عند أول فتح، ومنها المشاهدة بعين مشرف التنفيذ من حساب المشرفة
+  if (!D) return empty('award', 'تعذر تحميل المنجزات', 'أعد تحميل الصفحة.');
   const n = D.n, av = D.plans.length ? Math.round(D.plans.reduce((s, p) => s + p.pct, 0) / D.plans.length) : null, d = new Date(), none = !D.plans.length && !Object.entries(n).some(([k, v]) => v && !['teachers', 'communities'].includes(k));
   return h`<section class="hero">${SCENE}<div><h1>منجزات المنصة</h1><p>${D.school}<br>${fmt(d)}</p><div class="row">${btn('achRefresh', 'تحديث الأرقام', 'trend', { cls: 'gold mini' })}</div></div>${av != null ? h`<div class="rings">${ring(av, 'متوسط تنفيذ الخطط', 'تنفيذ الخطط', 120)}</div>` : ''}</section>
   <p class="okm">صفحة للاطلاع فقط. تتحدث أرقامها من عمل المدرسة المسجل في المنصة.</p>
