@@ -88,7 +88,7 @@ const frontCover = (title, port) => { if (port) return diamondFront(title, port)
     <div class="cvp"><p class="cvp-sch">${s.name || ''}</p><div class="cvp-orn"><i></i><b></b><i></i></div><h1 class="cvp-t" style="${title.length > 15 ? `font-size:${Math.max(40, Math.round(80 * 15 / title.length))}px` : ''}">${title}</h1>
       <i class="cvp-r1"></i><div class="cvp-yr"><span>${hy}</span><b>|</b><span>${gy}</span></div><i class="cvp-r2"></i>
       <div class="cvp-by"><div><small>إعداد مشرفة الدعم المدرسي</small><b>${sup()}</b></div><i></i><div><small>مديرة المدرسة</small><b>${s.principal || ''}</b></div></div></div></div>`; };
-const backCover = port => port ? darkBack(port) : h`<div class="bkcov cvph"><img class="cvbg" src="icons/cover-back.jpg" alt="رؤية المملكة 2030"></div>`;
+const backCover = port => port ? darkBack(port) : h`<div class="bkcov cvph cvbk"><img class="cvbg" src="icons/cover-back.jpg" alt="رؤية المملكة 2030"></div>`;
 const darkBack = port => { const [W, H] = dims(port), s = sch();
   return h`<div class="bkcov cvb${port ? ' port' : ''}">${raw(`<svg class="bkart" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${spread(W, H, 'b')}</svg>`)}${corners('#e2bd6a')}
     <div class="bkc"><div class="bkmed">${raw(`<svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="96" fill="none" stroke="#e2bd6a" stroke-width="2"/><circle cx="100" cy="100" r="86" fill="rgba(4,32,38,.45)" stroke="#e2bd6a" stroke-width=".8" stroke-dasharray="2 6"/><path transform="translate(60 60)" d="${STAR}" fill="none" stroke="#e2bd6a" stroke-width="1.2" opacity=".55"/></svg>`)}${logoOn() ? LOGO : ''}</div>

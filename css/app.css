@@ -760,3 +760,6 @@ table.tbl{width:100%;border-collapse:collapse}.tbl th,.tbl td{border:1px solid v
 .cvp-r1,.cvp-r2{display:block;left:19%!important;right:19%!important;height:1.5px;background:#c9a24a}.cvp-r1{top:67.9%}.cvp-r2{top:75.2%}
 .cvp-yr{top:69.4%;display:flex;justify-content:center;align-items:center;gap:24px;font:800 27px/1.4 Cairo;color:#0c3b43}.cvp-yr b{color:#c9a24a;font-weight:400}
 .cvp-by{top:81.2%;display:flex;justify-content:center;align-items:stretch;gap:36px}.cvp-by>div{display:grid;gap:6px;min-width:230px}.cvp-by small{font:600 17px Tajawal;color:#22394b}.cvp-by b{font:800 22px Cairo;color:#0c3b43}.cvp-by>i{width:1.5px;background:#c9a24a}
+/* إطار أخضر رفيع حول الغلاف الخلفي، والصورة داخله */
+.bkcov.cvbk{background:linear-gradient(135deg,#123f3d,#15524b)}
+.bkcov.cvbk .cvbg{inset:18px;width:calc(100% - 36px);height:calc(100% - 36px);border:1.5px solid #c9a24a;border-radius:6px;box-sizing:border-box}
