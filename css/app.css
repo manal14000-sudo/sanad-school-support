@@ -707,7 +707,7 @@ table.tbl{width:100%;border-collapse:collapse}.tbl th,.tbl td{border:1px solid v
 .bkcov.cvb .bkline{font:600 24px/1.9 Tajawal;max-width:640px;color:#f3e3b8}.bkcov.cvb .bksm{color:#cfe3dd}
 /* زخرفة الصفحات الداخلية */
 .bkpd{position:absolute;inset:0;pointer-events:none;z-index:2}.bkpd::before{content:"";position:absolute;inset:9px;border:1px solid rgba(201,162,74,.45);border-radius:6px}
-.bkpd i{position:absolute;width:50px;height:50px;top:5px;left:5px}.bkpd i:nth-child(2){left:auto;right:5px;transform:scaleX(-1)}.bkpd i:nth-child(3){top:auto;bottom:5px;transform:scaleY(-1)}.bkpd i:nth-child(4){top:auto;left:auto;bottom:5px;right:5px;transform:scale(-1,-1)}.bkpd i svg{width:100%;height:100%;display:block}
+.bkpd i{position:absolute;width:62px;height:62px;top:4px;left:4px}.bkpd i:nth-child(2){left:auto;right:5px;transform:scaleX(-1)}.bkpd i:nth-child(3){top:auto;bottom:5px;transform:scaleY(-1)}.bkpd i:nth-child(4){top:auto;left:auto;bottom:5px;right:5px;transform:scale(-1,-1)}.bkpd i svg{width:100%;height:100%;display:block}
 .bkwm{position:absolute;left:-40px;bottom:-52px;width:240px;height:240px;opacity:.07}.bkwm .logo{width:100%;height:100%}
 .bkwm .g1,.bkmed .g1{fill:#0c3b43}.bkwm .g2{fill:#0d7a60}.bkwm .g3{fill:#c9a24a}.bkwm .g4{fill:#1aa0a3}.bkwm .g5{stroke:#1aa0a3}
 .bkmed .g1{fill:#fff}
@@ -716,8 +716,9 @@ table.tbl{width:100%;border-collapse:collapse}.tbl th,.tbl td{border:1px solid v
 .bkvm{position:absolute;inset:0;padding:80px 90px;display:grid;align-content:center;gap:30px;background:radial-gradient(circle at 50% 40%,#fbf7ea,#fff 72%)}
 .bkvm h2{margin:0;font:800 40px Cairo;color:#0c3b43;display:flex;align-items:center;gap:16px}.bkvm h2::after{content:"";flex:1;height:3px;background:linear-gradient(90deg,#c9a24a,transparent)}
 .bkvmg{display:grid;grid-template-columns:1fr 1fr;gap:34px}.pg.port .bkvmg{grid-template-columns:1fr}
-.bkvmg section{position:relative;display:grid;justify-items:center;gap:10px;text-align:center;padding:46px 34px 34px;border-radius:26px;background:#fff;border:1.5px solid #e2cf9a;box-shadow:0 10px 30px rgba(12,59,67,.08)}
+.bkvmg section{position:relative;display:grid;justify-items:center;gap:10px;text-align:center;padding:46px 34px 34px;border-radius:26px;background:#fff;border:1.5px solid #e2cf9a;align-content:start}
 .bkvmg section::before{content:"";position:absolute;inset:8px;border:1px solid rgba(201,162,74,.35);border-radius:20px}
-.bkvi{position:absolute;top:-30px;display:grid;place-items:center;width:60px;height:60px;border-radius:50%;background:linear-gradient(135deg,#0c3b43,#0d7a60);color:#f1d48a;box-shadow:0 0 0 5px #fff,0 0 0 6.5px #e2cf9a}.bkvi .ic{width:28px;height:28px}
+.bkvi{position:absolute;top:-30px;display:grid;place-items:center;width:60px;height:60px;border-radius:50%;background:linear-gradient(135deg,#0c3b43,#0d7a60);color:#f1d48a;border:4px solid #f6ecd0}.bkvi .ic{width:28px;height:28px}
 .bkvmg h3{margin:4px 0 0;font:800 28px Cairo;color:#0c3b43;background:none;padding:0}.bkvmg .bkrule{width:180px}.bkvmg p{margin:4px 0 0;font:600 21px/2 Tajawal;color:#22394b}
 .bktxf{display:grid;gap:10px}.bktxf textarea{width:100%;font:inherit;line-height:1.9}
+.pg.bkpg>.bkcov{margin:0}
