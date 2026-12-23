@@ -12,9 +12,9 @@ function runText(p) {
   const walk = n => { for (const c of n.childNodes) { const k = c.localName; if (k === 't') s += c.textContent; else if (k === 'tab') s += ' '; else if (k === 'br' || k === 'cr') s += '\n'; else if (k === 'noBreakHyphen') s += '-'; else if (['r', 'hyperlink', 'smartTag', 'ins', 'sdt', 'sdtContent', 'fldSimple'].includes(k)) walk(c); } };
   walk(p); return s.replace(/[\u200e\u200f\u202a-\u202e]/g, '').replace(/[ \t]+/g, ' ').replace(/ *\n */g, '\n').trim();
 }
-const isBold = p => { const r = p.getElementsByTagNameNS(W, 'r'); if (!r.length) return false; return [...r].every(x => { const t = x.getElementsByTagNameNS(W, 't')[0]; if (!t || !t.textContent.trim()) return true; const b = x.getElementsByTagNameNS(W, 'b')[0]; return b && val(b) !== '0' && val(b) !== 'false'; }); };
-const isList = p => !!p.getElementsByTagNameNS(W, 'numPr')[0];
 const styleOf = p => val(one(one(p, 'pPr'), 'pStyle')) || '';
+const isBold = p => { const r = p.getElementsByTagNameNS(W, 'r'); if (!r.length) return false; return [...r].every(x => { const t = x.getElementsByTagNameNS(W, 't')[0]; if (!t || !t.textContent.trim()) return true; const b = x.getElementsByTagNameNS(W, 'b')[0]; return b && val(b) !== '0' && val(b) !== 'false'; }); };
+const isList = p => !!p.getElementsByTagNameNS(W, 'numPr')[0] || /list|قائمة|bullet/i.test(styleOf(p));
 
 function cellParas(tc) { // فقرات الخلية وجداولها الداخلية نصًا
   const out = [];
@@ -72,7 +72,7 @@ export function docParts(B) {
       const H = rows.filter(r => r.head), body = rows.filter(r => !r.head); if (!body.length && !H.length) continue;
       const mkH = r => r.c.filter(c => !c.skip).map(c => ({ ps: c.ps.map(p => cellHtml({ ps: [p] })), cs: c.cs }));
       const live = [], R = body.map(r => { let col = 0; const out = []; for (const c of r.c) {
-        if (c.skip) { const o = live.find(l => l.col === col); out.push({ ps: [], cs: c.cs, vm: 'c', src: o?.src || [], last: o ? --o.left === 0 : true }); col += c.cs || 1; continue; }
+        if (c.skip) { const o = live.find(l => l.col === col && l.left > 0); out.push({ ps: [], cs: c.cs, vm: 'c', src: o?.src || [], last: o ? --o.left === 0 : true }); col += c.cs || 1; continue; }
         const ps = c.ps.map(p => cellHtml({ ps: [p] })); if (c.rs > 1) live.push({ col, src: ps, left: c.rs - 1 }); out.push({ ps, cs: c.cs, vm: c.rs > 1 ? 's' : '' }); col += c.cs || 1; } return out; });
       parts.push({ doc: 1, w: ws, head: H.map(mkH), rows: R });
     }
