@@ -65,14 +65,17 @@ function diamonds(W, H, port) {
   let n = 0;
   for (let y = -r; y <= H + r; y += r) for (let x = (Math.round(y / r) % 2 ? r : 0) - 2 * r; x <= W + 2 * r; x += 2 * r) {
     if (Math.abs(x - cx) / kx + Math.abs(y - cy) / ky < 1.05) continue;
-    const [a, b] = FILLS[(n * 5 + Math.round(x / r) * 3) % FILLS.length], id = `dg${n}`, q = r - g, dark = !/^#[de]/.test(a);
+    const [a, b] = FILLS[(((n * 5 + Math.round(x / r) * 3) % FILLS.length) + FILLS.length) % FILLS.length], id = `dg${n}`, q = r - g, dark = !/^#[de]/.test(a);
     D.push(`<linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient><path d="M${x} ${y - q}L${x + q} ${y}L${x} ${y + q}L${x - q} ${y}Z" fill="url(#${id})"/>`);
     if (n % 3 === 1) D.push(`<g transform="translate(${x - 30} ${y - 30}) scale(2.5)" fill="none" stroke="${dark ? '#fff' : '#0d7a60'}" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" opacity="${dark ? .45 : .55}">${String(ic(ICP[n % ICP.length])).replace(/^<svg[^>]*>|<\/svg>$/g, '')}</g>`);
     n++;
   }
-  // خطوط مائلة رفيعة بالذهبي والتركوازي فوق الفواصل
-  [[.0, '#c9a24a'], [.5, '#1aa0a3'], [1, '#c9a24a']].forEach(([f, c], i) => { const o = (i - 1) * r; L.push(`<path d="M${-H + o + f * 0} ${H}L${o} 0M${W - o} 0L${W + H - o} ${H}" stroke="${c}" stroke-width="2.5" opacity=".75"/>`); });
-  return `<defs>${D.filter(x => x.startsWith('<linear')).join('')}</defs>` + D.join('').replace(/<linearGradient[\s\S]*?<\/linearGradient>/g, '') + L.join('');
+  // خطوط ملونة رفيعة في الفواصل بين المعيّنات، ووسط فاتح يغطيها خلف العنوان
+  const C = ['#c9a24a', '#1aa0a3', '#7fd1b6'], S = [];
+  for (let c = -H - 3 * r, k = 0; c <= W + H + 3 * r; c += 2 * r, k++) if (k % 2 === 0) { const col = C[(k / 2) % 3]; S.push(`<path d="M${c} 0L${c - H} ${H}M${c - W} 0L${c - W + H} ${H}" stroke="${col}" stroke-width="5" opacity=".9"/>`); }
+  const zx = kx * 1.05, zy = ky * 1.05, Z = `<path d="M${cx - zx} ${cy}L${cx} ${cy - zy}L${cx + zx} ${cy}L${cx} ${cy + zy}Z" fill="#fbfaf6"/>`;
+  const G = D.filter(x => x.startsWith('<linear')).map(x => x.match(/<linearGradient[\s\S]*?<\/linearGradient>/)[0]).join('');
+  return `<defs>${G}</defs>${S.join('')}${Z}` + D.join('').replace(/<linearGradient[\s\S]*?<\/linearGradient>/g, '');
 }
 const frontCover = (title, port) => { const [W, H] = dims(port), [hy, gy] = years(), s = sch();
   return h`<div class="bkcov cvd${port ? ' port' : ''}">${raw(`<svg class="bkart" viewBox="0 0 ${W} ${H}">${diamonds(W, H, port)}</svg>`)}
