@@ -4,6 +4,7 @@ import { h, raw, ic, head, toast, modal, lib, saveBlob, signPad, confirmBox, $, 
 import { S } from '../store.js';
 import { refresh } from './home.js';
 import { pickImage, cutBox } from '../imgcut.js';
+import { mayStamp, stampPng } from '../stamp.js';
 
 const CDN = 'https://cdn.jsdelivr.net/npm/';
 const PL = () => lib(CDN + 'pdf-lib@1.17.1/dist/pdf-lib.min.js', 'PDFLib');
@@ -77,9 +78,9 @@ async function word(f) {
 // تُرسم الإضافات على طبقة شفافة فوق كل صفحة، ثم تُثبَّت فوق الصفحة الأصلية فيبقى نصها كما هو.
 async function annotate(f) {
   const pdfjs = await PDFJS(), bytes = await f.arrayBuffer(), doc = await pdfjs.getDocument({ data: new Uint8Array(bytes.slice(0)), isEvalSupported: false }).promise, n = doc.numPages;
-  const A = Array.from({ length: n }, () => []); let pg = 0, tool = 'text', sel = null, color = '#0c2a4a', size = 30, drag = null, pen = null; const sig = mySig(), sigImg = sig ? await new Promise(r => { const i = new Image(); i.onload = () => r(i); i.src = sig; }) : null;
+  const A = Array.from({ length: n }, () => []); let pg = 0, tool = 'text', sel = null, color = '#0c2a4a', size = 30, drag = null, pen = null; const sig = mySig(), sigImg = sig ? await new Promise(r => { const i = new Image(); i.onload = () => r(i); i.src = sig; }) : null, stU = mayStamp() ? await stampPng().catch(() => null) : null, stImg = stU ? await new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = stU; }) : null;
   const m = modal(`الكتابة والتوقيع: ${f.name}`, h`<div class="fte">
-    <div class="ftbar"><div class="seg" data-tools>${[['text', 'نص', 'edit'], ['pen', 'قلم', 'motion'], ['sig', 'توقيعي', 'check'], ['move', 'تحريك', 'menu']].map(([k, t, i]) => h`<button type="button" data-t="${k}" aria-pressed="${String(k === 'text')}">${ic(i)}${t}</button>`)}</div>
+    <div class="ftbar"><div class="seg" data-tools>${[['text', 'نص', 'edit'], ['pen', 'قلم', 'motion'], ['sig', 'توقيعي', 'check'], ...(stImg ? [['stamp', 'ختم المدرسة', 'shield']] : []), ['move', 'تحريك', 'menu']].map(([k, t, i]) => h`<button type="button" data-t="${k}" aria-pressed="${String(k === 'text')}">${ic(i)}${t}</button>`)}</div>
       <label class="ftc">اللون<input type="color" value="#0c2a4a" data-color></label><label class="ftc">الحجم<input type="range" min="14" max="64" value="30" data-size></label>
       <span class="row"><button class="icb" type="button" data-z="-1" aria-label="تصغير المحدد">−</button><button class="icb" type="button" data-z="1" aria-label="تكبير المحدد">+</button><button class="icb" type="button" data-undo aria-label="تراجع">${ic('back')}</button><button class="icb" type="button" data-del aria-label="حذف المحدد">${ic('trash')}</button></span></div>
     <p class="mut sm" data-hint></p>
@@ -100,6 +101,7 @@ async function annotate(f) {
     if (tool === 'pen') { pen = { type: 'path', pts: [p], color, w: Math.max(2, size / 7) }; A[pg].push(pen); fg.setPointerCapture?.(e.pointerId); return; }
     const o = hit(p); if (tool === 'move' || (o && tool !== 'text')) { sel = o || null; if (o) { drag = { o, p }; fg.setPointerCapture?.(e.pointerId); } draw(); return; }
     if (tool === 'text') { if (o?.type === 'text') { sel = o; const t = await ask(o.text); if (t) o.text = t; draw(); return; } const t = await ask(); if (!t) return; sel = { type: 'text', text: t, x: p[0], y: p[1], size, color }; A[pg].push(sel); draw(); }
+    else if (tool === 'stamp' && stImg) { const w = fg.width * .18, hh = w * stImg.height / stImg.width; sel = { type: 'img', img: stImg, x: p[0] - w / 2, y: p[1] - hh / 2, w, h: hh }; A[pg].push(sel); setTool('move'); draw(); }
     else if (tool === 'sig') { if (!sigImg) return toast('احفظي توقيعك أولًا من «توقيعي»', 'bad'); const w = fg.width * .22, hh = w * sigImg.height / sigImg.width; sel = { type: 'img', img: sigImg, x: p[0] - w / 2, y: p[1] - hh / 2, w, h: hh }; A[pg].push(sel); setTool('move'); draw(); } });
   fg.addEventListener('pointermove', e => { const p = pt(e); if (pen) { const E = e.getCoalescedEvents?.(); for (const ev of E?.length ? E : [e]) pen.pts.push(pt(ev)); draw(); } else if (drag) { const dx = p[0] - drag.p[0], dy = p[1] - drag.p[1]; drag.p = p; const o = drag.o; if (o.type === 'path') o.pts = o.pts.map(([a, b]) => [a + dx, b + dy]); else { o.x += dx; o.y += dy; } draw(); } });
   ['pointerup', 'pointercancel'].forEach(t => fg.addEventListener(t, () => { pen = drag = null; }));

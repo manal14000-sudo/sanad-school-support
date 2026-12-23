@@ -2,6 +2,7 @@
 import { CANON, DOMAINS, STANDARDS, guessArea } from './data.js';
 import { lib, raw, h, put, saveBlob, fmt, hij, LOGO, $, $$, toast, cnt } from './ui.js';
 import { school, S } from './store.js';
+import { stampHtml } from './stamp.js';
 const CDN = 'https://cdn.jsdelivr.net/npm/';
 
 // ───── تصحيح تشوّه الحروف الناتج عن خطوط PDF ─────
@@ -149,8 +150,9 @@ export function parsePaste(t) { // لصق من Excel: مؤشر ثم درجة (ب
 }
 
 // ───── إنشاء PDF ─────
-const signs = list => h`<div class="sg blk">${list.map(([a, b]) => h`<div><b>${a}</b>${b || raw('&nbsp;')}<br><small>التوقيع: ........................</small></div>`)}</div>`;
-export const SIGN = () => signs([['مشرفة الدعم المدرسي', school().supervisor || 'أ. منال محمود النمري'], ['الختم', ''], ['مديرة المدرسة', school().principal]]);
+const signs = list => h`<div class="sg blk">${list.map(([a, b, st]) => st ? h`<div class="sgst"><b>${a}</b>${st}</div>` : h`<div><b>${a}</b>${b || raw('&nbsp;')}<br><small>التوقيع: ........................</small></div>`)}</div>`;
+// خانة الختم: ختم المدرسة يظهر فقط في ملفات تصدّرها المديرة من حسابها
+export const SIGN = () => signs([['مشرفة الدعم المدرسي', school().supervisor || 'أ. منال محمود النمري'], ['الختم', '', stampHtml('sgsti')], ['مديرة المدرسة', school().principal]]);
 async function layout({ title, sub, parts, portrait, book }) {
   const box = $('#paper'); box.innerHTML = ''; await Promise.all(['800 20px Cairo', '700 16px Cairo', '400 16px Tajawal', '500 16px Tajawal', '700 16px Tajawal'].map(f => document.fonts.load(f, 'سند a1')));
   const H = portrait ? 1123 : 794; let pc, nq = 0; const secs = [], full = html => { const p = document.createElement('div'); p.className = 'pg bkpg' + (portrait ? ' port' : ''); put(p, html); if (book?.deco && !p.querySelector('.bkcov')) p.insertAdjacentHTML('beforeend', String(book.deco)); box.append(p); return p; };
