@@ -50,7 +50,9 @@ function signIn(r) {
     remember.choose(v.keep); const me = await api.signIn(v.email, v.password); remember.save(v.email);
     if (v.keep && globalThis.PasswordCredential) navigator.credentials.store(new PasswordCredential({ id: v.email, password: v.password })).catch(() => {}); // يعرض المتصفح حفظ كلمة المرور
     if (['pending', 'disabled'].includes(me.role)) return waiting(me);
-    if (me.role !== r) toast(`حسابك مسجل بصفة ${ROLES[me.role]}، وفُتحت لك لوحتك.`); sound('enter'); onEnter();
+    // حساب مشرفة الدعم من بطاقة دور آخر: تُفتح المنصة بعين ذلك الدور للاطلاع، وتعود من الشريط أعلى الصفحة
+    if (me.role === 'supervisor' && r !== 'supervisor' && ROLES[r]) { S.me = { ...S.me, role: r }; toast(`تشاهدين المنصة بعين «${ROLES[r]}» للاطلاع فقط. ارجعي إلى «المشرفة» من الشريط أعلى الصفحة.`); }
+    else if (me.role !== r) toast(`حسابك مسجل بصفة ${ROLES[me.role]}، وفُتحت لك لوحتك.`); sound('enter'); onEnter();
   }, 'جارٍ التحقق…');
   if (remember.email()) $('#a-pass').focus();
   $$('[data-tab]').forEach(b => { b.onclick = () => { sound(); signIn(b.dataset.tab); }; }); links(['l-forgot', () => forgot(r)], ['l-back', () => gate()]); links(['l-new', () => signUp(r)]);

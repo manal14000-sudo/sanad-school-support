@@ -45,7 +45,7 @@ function across(d, s, R, ed) {
     return h`<div class="tlh2">${G.map(gv => h`<div class="tlgh"><small>${hc[1]}</small><b>${gv || 'غير محدد'}</b></div>${R.filter(r => (r[hk] || '') === gv).map(r => h`<div class="tlhr"><span class="tlhn">${no(r)}</span><div class="grow">${fields(r)}</div>${tools(r, ix(r))}</div>`)}`)}</div>`; }
   return h`<div class="tlh2">${R.map((r, i) => h`<div class="tlgh">${nk || hk === 'topic' ? h`<span class="tlhn">${no(r)}</span>` : ''}<span class="grow"><small>${hc[1]}</small><b>${shown(hc, r[hk]) || '—'}</b></span>${tools(r, i)}</div><div class="tlhr sub"><div class="grow">${fields(r)}</div></div>`)}</div>`;
 }
-const docs = k => all('tools').filter(d => d.kind === k).sort((a, b) => (b.updated || b.created || '').localeCompare(a.updated || a.created || ''));
+const docs = k => all('tools').filter(d => d.kind === k && (!can('principal') || d.share)).sort((a, b) => (b.updated || b.created || '').localeCompare(a.updated || a.created || ''));
 const notesOf = (id, item) => all('tool_notes').filter(n => n.tool === id && (!item || n.item === item)).sort((a, b) => (a.created || '').localeCompare(b.created || ''));
 const open = id => notesOf(id).filter(n => n.authorRole === 'observer' && !n.done);
 const mineEdit = d => can('supervisor') && d.owner === S.me.id;

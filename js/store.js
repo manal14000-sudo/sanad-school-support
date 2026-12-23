@@ -57,6 +57,7 @@ function supa() {
     async session() { const { data } = await sb.auth.getSession(); return data.session ? this.enter(data.session.user.id) : null; },
     async enter(id) {
       S.me = { id }; await people(); if (!S.me.role) throw new Error('لا يوجد ملف لهذا الحساب. تواصلي مع مشرفة الدعم.');
+      S.real = S.me.role === 'supervisor' ? 'supervisor' : null;
       if (S.me.role === 'supervisor') S.boss = !!ok(await sb.rpc('is_owner'));
       if (S.me.role === 'observer') await this.achievements();
       if (!['supervisor', 'principal', 'teacher', 'observer'].includes(S.me.role)) return S.me;
@@ -77,7 +78,7 @@ function supa() {
     },
     async forgot(email) { ok(await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname })); },
     async setPassword(password) { ok(await sb.auth.updateUser({ password })); },
-    async signOut() { await sb.auth.signOut(); chan?.unsubscribe(); S.me = null; S.ach = null; TABLES.forEach(t => T[t].clear()); },
+    async signOut() { S.real = null; await sb.auth.signOut(); chan?.unsubscribe(); S.me = null; S.ach = null; TABLES.forEach(t => T[t].clear()); },
     async put(t, data, id = uid()) { const r = ok(await sb.from(t).insert({ id, data }).select().single()); T[t].set(r.id, row(r)); reboard(t); return row(r); },
     async patch(t, id, part) {
       const { id: _, owner, created, updated, ...cur } = T[t].get(id);
@@ -216,5 +217,8 @@ export async function boot() {
   S.mode = B.mode; return B.session();
 }
 export function bootTv() { if (!SUPABASE_URL || !globalThis.supabase) return false; B = supa(); S.mode = 'hosted'; return true; }
-export const api = new Proxy({}, { get: (_, k) => (...a) => { const f = B[k]; return typeof f === 'function' ? f.apply(B, a) : f; } });
+// المشاهدة بعين دور آخر (حساب مشرفة الدعم في المنصة المنشورة): للاطلاع فقط، فلا يُكتب شيء باسم الدور المعروض
+const WRITES = new Set(['put', 'patch', 'del', 'upload', 'signTool', 'bankUse', 'removeFile']);
+export const viewing = () => !!S.real && S.me?.role !== S.real;
+export const api = new Proxy({}, { get: (_, k) => (...a) => { if (viewing() && WRITES.has(k)) return Promise.reject(new Error(`أنتِ تشاهدين المنصة بعين «${({ principal: 'المديرة', teacher: 'المعلمة', observer: 'مشرف التنفيذ' })[S.me.role] || ''}» للاطلاع فقط. ارجعي إلى «المشرفة» من الشريط أعلى الصفحة لتعديل أي شيء.`)); const f = B[k]; return typeof f === 'function' ? f.apply(B, a) : f; } });
 export const raw = () => B;
