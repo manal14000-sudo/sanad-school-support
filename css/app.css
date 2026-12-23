@@ -722,3 +722,19 @@ table.tbl{width:100%;border-collapse:collapse}.tbl th,.tbl td{border:1px solid v
 .bkvmg h3{margin:4px 0 0;font:800 28px Cairo;color:#0c3b43;background:none;padding:0}.bkvmg .bkrule{width:180px}.bkvmg p{margin:4px 0 0;font:600 21px/2 Tajawal;color:#22394b}
 .bktxf{display:grid;gap:10px}.bktxf textarea{width:100%;font:inherit;line-height:1.9}
 .pg.bkpg>.bkcov{margin:0}
+/* الغلاف الأمامي العصري */
+.bkcov.cvf{display:block;text-align:start}
+.cv30{position:absolute;inset-inline-end:-30px;bottom:-70px;direction:ltr;pointer-events:none}.cv30 b{display:block;font:800 300px/1 Cairo;color:rgba(226,189,106,.075);letter-spacing:-6px}
+.bkcov.cvf.port .cv30 b{font-size:250px}
+.cvx{position:absolute;inset-inline-start:96px;top:0;bottom:0;width:600px;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:16px;z-index:1}
+.bkcov.cvf.port .cvx{inset-inline-start:70px;width:640px}
+.cvx::before{content:"";position:absolute;inset-inline-start:-34px;top:16%;bottom:16%;width:2px;background:linear-gradient(transparent,#e2bd6a 20%,#e2bd6a 80%,transparent)}
+.cvlg{display:flex;align-items:center;gap:12px}.cvlg .logo{width:58px;height:58px}.cvlg b{display:block;font:800 26px/1.1 Cairo;color:#fff}.cvlg small{display:block;font:500 14px Tajawal;color:#e2bd6a}
+.cvsch{margin:22px 0 0;font:700 22px/1.5 Cairo;color:#f1d48a}
+.bkcov.cvf h1{margin:0;font:800 84px/1.15 Cairo;color:#fff;text-shadow:0 8px 30px rgba(0,0,0,.3)}.bkcov.cvf.port h1{font-size:76px}
+.cvbar{display:block;width:120px;height:4px;border-radius:4px;background:linear-gradient(90deg,#f3d68c,#b8892e)}
+.cvyr{display:flex;align-items:center;gap:16px;font:700 26px Cairo;color:#f3e3b8}.cvyr b{width:8px;height:8px;border-radius:50%;background:#e2bd6a}
+.cvby{display:flex;gap:40px;margin-top:26px;padding-top:18px;border-top:1px solid rgba(226,189,106,.35)}.bkcov.cvf.port .cvby{flex-direction:column;gap:14px}
+.cvby div{display:grid;gap:4px}.cvby small{font:500 14px Tajawal;color:#e2bd6a}.cvby b{font:700 20px Cairo;color:#fff}
+.cvv{display:flex;align-items:center;gap:10px;margin-top:22px;padding:8px 18px;border:1px solid rgba(226,189,106,.6);border-radius:999px;background:rgba(255,255,255,.04)}
+.cvv span{font:700 16px Cairo;color:#fff}.cvv b{font:800 22px/1 Cairo;color:#f1d48a}.cvv small{font:500 14px Tajawal;color:#cfe3dd;padding-inline-start:10px;border-inline-start:1px solid rgba(226,189,106,.45)}

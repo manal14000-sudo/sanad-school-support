@@ -44,27 +44,28 @@ const sup = () => sch().supervisor || 'أ. منال محمود النمري';
 // ───── الغلافان: الأمامي والخلفي لوحة واحدة ممتدة، إذا فُتح الكتاب التقت خطوطهما الذهبية عند الكعب ─────
 const STAR = 'M24 24H56V56H24ZM40 17.4L62.6 40L40 62.6L17.4 40Z';
 // رسم اللوحة الممتدة بعرض صفحتين: الخلفي يأخذ نصفها الأيسر، والأمامي نصفها الأيمن
-function spread(W, H, k) {
+function spread(W, H, k, pat = 1) {
   const S = 2 * W, L = [];
   for (let i = 0; i < 7; i++) { const o = .7 - i * .045; L.push(`<path d="M0 ${H * (.88 - i * .035)} C${S * .28} ${H * (1.02 - i * .05)} ${S * .36} ${H * (.18 + i * .03)} ${W} ${H * (.5 + (i - 3) * .028)} S${S * .78} ${H * (.02 + i * .04)} ${S} ${H * (.1 + i * .035)}" fill="none" stroke="url(#gl${k})" stroke-width="${i === 3 ? 2.6 : 1.1}" opacity="${o.toFixed(2)}"/>`); }
   const R = [.36, .44, .52, .6].map((r, i) => `<circle cx="${W}" cy="${H / 2}" r="${H * r}" fill="none" stroke="#e2bd6a" stroke-width="${i === 1 ? 1.6 : .8}" opacity="${[.35, .5, .22, .14][i]}" ${i === 2 ? 'stroke-dasharray="2 10"' : ''}/>`);
   return `<defs><linearGradient id="gl${k}" x1="0" x2="1"><stop offset="0" stop-color="#b8892e" stop-opacity=".2"/><stop offset=".5" stop-color="#f3d68c"/><stop offset="1" stop-color="#b8892e" stop-opacity=".25"/></linearGradient>
     <radialGradient id="gw${k}" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#1c9c7b" stop-opacity=".55"/><stop offset="1" stop-color="#1c9c7b" stop-opacity="0"/></radialGradient>
     <pattern id="st${k}" width="80" height="80" patternUnits="userSpaceOnUse"><path d="${STAR}" fill="none" stroke="#e2bd6a" stroke-width=".9"/><circle cx="40" cy="40" r="3" fill="#e2bd6a"/><path d="M0 40H17M63 40H80M40 0V17M40 63V80" stroke="#e2bd6a" stroke-width=".6"/></pattern></defs>
-    <rect width="${S}" height="${H}" fill="url(#st${k})" opacity=".07"/><circle cx="${W}" cy="${H / 2}" r="${H * .7}" fill="url(#gw${k})"/>${R.join('')}${L.join('')}`;
+    ${pat ? `<rect width="${S}" height="${H}" fill="url(#st${k})" opacity=".07"/>` : ''}<circle cx="${W}" cy="${H / 2}" r="${H * .7}" fill="url(#gw${k})"/>${R.join('')}${L.join('')}`;
 }
 const corner = (c = '#c9a24a') => `<svg viewBox="0 0 120 120" aria-hidden="true"><g fill="none" stroke="${c}"><path d="M6 6H96M6 6V96" stroke-width="2.2"/><path d="M14 14H70M14 14V70" stroke-width="1"/><path d="M6 40Q40 40 40 6" stroke-width="1.2"/><path d="M6 62Q62 62 62 6" stroke-width=".7" opacity=".7"/><path d="M96 6q8 0 12 -0M6 96q0 8 0 12" stroke-width="2.2"/></g><path d="M24 24l7 -7 7 7 -7 7z" fill="${c}"/><circle cx="96" cy="6" r="3" fill="${c}"/><circle cx="6" cy="96" r="3" fill="${c}"/></svg>`;
 const corners = c => raw(`<div class="bkcn">${[0, 1, 2, 3].map(() => `<i>${corner(c)}</i>`).join('')}</div>`);
 const years = () => { const d = new Date(); return [`${hparts(d).y} هـ`, `${d.getFullYear()} م`]; };
-// قوس ذهبي مزدوج يحيط بمحتوى الغلاف الأمامي
-const arch = (W, H, port) => { const w = port ? W * .78 : W * .52, x0 = (W - w) / 2, x1 = x0 + w, top = port ? H * .2 : H * .26, ap = port ? H * .075 : H * .09, b = H - (port ? 92 : 64), m = W / 2, d = g => `M${x0 + g} ${b - g}V${top + g * .6}C${x0 + g} ${top - (top - ap) * .55} ${m - w * .18} ${ap + g * 1.4} ${m} ${ap + g}C${m + w * .18} ${ap + g * 1.4} ${x1 - g} ${top - (top - ap) * .55} ${x1 - g} ${top + g * .6}V${b - g}Z`;
-  return `<path d="${d(0)}" fill="rgba(4,30,36,.58)" stroke="#e2bd6a" stroke-width="2.4"/><path d="${d(12)}" fill="none" stroke="#e2bd6a" stroke-width=".9" opacity=".75"/><path d="M${m - 9} ${ap - 9}l9 -9 9 9 -9 9z" fill="#e2bd6a"/><circle cx="${m}" cy="${ap - 24}" r="3.2" fill="#e2bd6a"/>`; };
 const dims = port => port ? [794, 1123] : [1123, 794];
+// الغلاف الأمامي: تصميم تحريري عصري، المحتوى في جهة البداية، والدوائر والخطوط الذهبية تمتد من الخلفي عند الكعب، ولمسة رؤية 2030
 const frontCover = (title, port) => { const [W, H] = dims(port), [hy, gy] = years(), s = sch();
-  return h`<div class="bkcov cvf${port ? ' port' : ''}">${raw(`<svg class="bkart" viewBox="${W} 0 ${W} ${H}" preserveAspectRatio="none">${spread(W, H, 'f')}</svg><svg class="bkart" viewBox="0 0 ${W} ${H}">${arch(W, H, port)}</svg>`)}${corners('#e2bd6a')}
-    <div class="bkc">${logoOn() ? h`<div class="bklogo sm">${LOGO}<small>سَنَد للدعم المدرسي</small></div>` : ''}${s.name ? h`<p class="bksch">${s.name}</p>` : ''}
-      <div class="bkrule"><i></i><b></b><i></i></div><h1>${title}</h1><div class="bkyr"><span>${hy}</span><b></b><span>${gy}</span></div>
-      <div class="bkby">${h`<div><small>إعداد مشرفة الدعم المدرسي</small><b>${sup()}</b></div>`}${s.principal ? h`<i></i><div><small>مديرة المدرسة</small><b>${s.principal}</b></div>` : ''}</div></div></div>`; };
+  return h`<div class="bkcov cvf${port ? ' port' : ''}">${raw(`<svg class="bkart" viewBox="${W} 0 ${W} ${H}" preserveAspectRatio="none">${spread(W, H, 'f', 0)}</svg>`)}
+    <div class="cv30" aria-hidden="true"><b>2030</b></div>
+    <div class="cvx">${logoOn() ? h`<div class="cvlg">${LOGO}<span><b>سَنَد</b><small>للدعم المدرسي</small></span></div>` : ''}
+      ${s.name ? h`<p class="cvsch">${s.name}</p>` : ''}<h1>${title}</h1><i class="cvbar"></i>
+      <div class="cvyr"><span>${hy}</span><b></b><span>${gy}</span></div>
+      <div class="cvby"><div><small>إعداد مشرفة الدعم المدرسي</small><b>${sup()}</b></div>${s.principal ? h`<div><small>مديرة المدرسة</small><b>${s.principal}</b></div>` : ''}</div>
+      <div class="cvv"><span>رؤية</span><b>2030</b><small>نحو مستهدفات رؤية المملكة</small></div></div></div>`; };
 const backCover = port => { const [W, H] = dims(port), s = sch();
   return h`<div class="bkcov cvb${port ? ' port' : ''}">${raw(`<svg class="bkart" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${spread(W, H, 'b')}</svg>`)}${corners('#e2bd6a')}
     <div class="bkc"><div class="bkmed">${raw(`<svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="96" fill="none" stroke="#e2bd6a" stroke-width="2"/><circle cx="100" cy="100" r="86" fill="rgba(4,32,38,.45)" stroke="#e2bd6a" stroke-width=".8" stroke-dasharray="2 6"/><path transform="translate(60 60)" d="${STAR}" fill="none" stroke="#e2bd6a" stroke-width="1.2" opacity=".55"/></svg>`)}${logoOn() ? LOGO : ''}</div>
