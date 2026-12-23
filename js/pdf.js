@@ -177,9 +177,12 @@ async function layout({ title, sub, parts, portrait, book }) {
       const addRow = (r, top) => { const tr = document.createElement('tr'); r.forEach(c => tr.append(td(c, top))); tb.append(tr); return tr; };
       let t = tbl(); if (over()) { t.remove(); page(); t = tbl(); }
       const Q = x.rows.map(r => r.map(c => ({ ...c, ps: [...c.ps] })));
-      while (Q.length) { const r = Q.shift(); let tr = addRow(r, !tb.rows.length);
+      while (Q.length) { const r = Q.shift(), r0 = r.map(c => ({ ...c, ps: [...c.ps] })); let tr = addRow(r, !tb.rows.length);
         if (!over()) continue;
-        if (tb.rows.length > 1) { tr.remove(); page(); tbl(); tr = addRow(r, true); if (!over()) continue; }
+        // صف لا يتسع في آخر الصفحة: إن بقي ثلث الصفحة أو أكثر يُقسم الصف هنا، وإلا ينتقل كاملًا إلى صفحة جديدة
+        let inPlace = false;
+        if (tb.rows.length > 1) { inPlace = true; tr.remove(); const free = bot() - (tb.closest('table').offsetTop + tb.closest('table').offsetHeight); tr = addRow(r, false);
+          if (free < (bot() - pc.offsetTop) * .33) { inPlace = false; tr.remove(); page(); tbl(); tr = addRow(r, true); if (!over()) continue; } }
         // الصف لا يتسع في صفحة كاملة: ينقل آخر الفقرات من كل خلية إلى صف تكملة في الصفحة التالية
         const rest = r.map(c => ({ ...c, ps: [], vm: c.vm === 's' || c.vm === 'c' ? 'c' : '', src: c.src || c.ps }));
         const cells = [...tr.children]; let moved = 0;
@@ -190,6 +193,7 @@ async function layout({ title, sub, parts, portrait, book }) {
           let lo = 1, up = W.length - 1; const tryN = m => { put(e, h`<p>${W.slice(0, m).join(' ')}</p>`); return !over(); };
           while (lo < up) { const mid = Math.ceil((lo + up) / 2); if (tryN(mid)) lo = mid; else up = mid - 1; }
           if (!tryN(lo)) break; r[hi].ps = [h`<p>${W.slice(0, lo).join(' ')}</p>`]; rest[hi].ps.unshift(h`<p>${W.slice(lo).join(' ')}</p>`); moved++; }
+        if (inPlace && (!moved || over())) { tr.remove(); Q.unshift(r0); page(); tbl(); continue; }
         if (over()) tr.classList.add('tight');
         if (moved) { rest.forEach((c, i) => { if (!c.ps.length && r[i].vm !== 's' && r[i].vm !== 'c') c.vm = 'c', c.src = []; }); Q.unshift(rest); page(); tbl(); }
       }
