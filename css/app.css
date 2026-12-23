@@ -763,3 +763,4 @@ table.tbl{width:100%;border-collapse:collapse}.tbl th,.tbl td{border:1px solid v
 /* إطار أخضر رفيع حول الغلاف الخلفي، والصورة داخله */
 .bkcov.cvbk{background:linear-gradient(135deg,#123f3d,#15524b)}
 .bkcov.cvbk .cvbg{inset:18px;width:calc(100% - 36px);height:calc(100% - 36px);border:1.5px solid #c9a24a;border-radius:6px;box-sizing:border-box}
+.cvv30t{display:block;width:190px;height:auto;margin-top:8px}

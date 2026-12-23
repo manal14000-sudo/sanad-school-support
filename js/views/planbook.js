@@ -76,7 +76,7 @@ const backCover = (port, style) => port || style === 'classic' ? darkBack(port) 
 const darkBack = port => { const [W, H] = dims(port), s = sch();
   return h`<div class="bkcov cvb${port ? ' port' : ''}">${raw(`<svg class="bkart" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${spread(W, H, 'b')}</svg>`)}${corners('#e2bd6a')}
     <div class="bkc"><div class="bkmed">${raw(`<svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="96" fill="none" stroke="#e2bd6a" stroke-width="2"/><circle cx="100" cy="100" r="86" fill="rgba(4,32,38,.45)" stroke="#e2bd6a" stroke-width=".8" stroke-dasharray="2 6"/><path transform="translate(60 60)" d="${STAR}" fill="none" stroke="#e2bd6a" stroke-width="1.2" opacity=".55"/></svg>`)}${logoOn() ? LOGO : ''}</div>
-      <p class="bkline">${QUOTES[0]}</p><div class="bkrule"><i></i><b></b><i></i></div>${s.name ? h`<p class="bksch">${s.name}</p>` : ''}<div class="cvv30"><img src="icons/vision2030.png" alt="رؤية المملكة 2030"></div><p class="bksm">أُعد عبر منصة سَنَد للدعم المدرسي</p></div></div>`; };
+      <p class="bkline">${QUOTES[0]}</p><div class="bkrule"><i></i><b></b><i></i></div>${s.name ? h`<p class="bksch">${s.name}</p>` : ''}<img class="cvv30t" src="icons/vision2030-t.png" alt="رؤية المملكة 2030"><p class="bksm">أُعد عبر منصة سَنَد للدعم المدرسي</p></div></div>`; };
 // زخرفة الصفحات الداخلية: زوايا ذهبية وشعار شفاف أسفل الصفحة
 export const pageDeco = () => raw(`<div class="bkpd">${[0, 1, 2, 3].map(() => `<i>${corner()}</i>`).join('')}<span class="bkwm">${LOGO}</span></div>`);
 const basmala = () => h`<div class="bkbas"><div class="bkorn"></div><p>بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</p><div class="bkorn"></div></div>`;
