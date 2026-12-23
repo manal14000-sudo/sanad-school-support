@@ -20,14 +20,19 @@ export const until = (s, now = Date.now()) => {
   return d <= 1 ? 'غدًا' : 'بعد ' + cnt(d, 'يوم', 'يومين', 'أيام', 'يومًا');
 };
 const timed = () => all('events').filter(e => startOf(e) && !e.hidden);
+// الاجتماعات التي تخصني: المشرفة ترى الكل، وغيرها يرى ما أنشأه أو دُعي إليه، والمفتوح للجميع، والمديرة ترى اجتماعات المشرفة
+export const roleOf = id => all('profiles').find(p => p.id === id)?.role;
+export const seesMeet = m => { const r = S.me?.role, E = m.expect || []; return r === 'supervisor' || m.owner === S.me?.id || E.includes(S.me?.id) || (!E.length && r !== 'observer') || (r === 'principal' && roleOf(m.owner) === 'supervisor'); };
+/** اجتماعاتي في التقويم: تظهر في يومها مع رابط الانضمام، ويصل تذكير قبلها بيوم وبساعة وبخمس دقائق */
+export const meetEvents = () => all('meetings').filter(m => m.date && seesMeet(m)).map(m => ({ id: 'mt-' + m.id, mid: m.id, title: (m.type === 'workshop' ? 'ورشة: ' : 'اجتماع: ') + m.title, kind: 'meet', start: m.date, at: m.from || '', endAt: m.to || '', link: m.link, pass: m.pass, rem: m.from ? ['r1440', 'r60', 'r5'] : [], route: 'meetings' }));
 // الجلسات المباشرة: مواعيد التقويم والاجتماعات التي لها رابط انضمام ووقت
-export const sessions = () => [...timed().filter(e => safeLink(e.link)).map(e => ({ ...e, src: 'calendar' })), ...all('meetings').filter(m => safeLink(m.link) && m.date && m.from).map(m => ({ id: 'm' + m.id, mid: m.id, title: m.title, start: m.date, at: m.from, endAt: m.to, link: m.link, pass: m.pass, goals: m.goals, axes: m.axes, type: m.type, src: 'meetings' }))];
+export const sessions = () => [...timed().filter(e => safeLink(e.link)).map(e => ({ ...e, src: 'calendar' })), ...all('meetings').filter(m => safeLink(m.link) && m.date && m.from && seesMeet(m)).map(m => ({ id: 'm' + m.id, mid: m.id, title: m.title, start: m.date, at: m.from, endAt: m.to, link: m.link, pass: m.pass, goals: m.goals, axes: m.axes, type: m.type, src: 'meetings' }))];
 const key = (e, k) => `sanad-rem-${S.me?.id}-${e.id}-${e.start}-${e.at}-${k}`;
 const seen = k => { try { return localStorage.getItem(k); } catch { return '1'; } }, mark = k => { try { localStorage.setItem(k, '1'); } catch { /* اختياري */ } };
 /** التذكيرات المستحقة الآن: لكل موعد آخر تذكير حلّ وقته ولم يُعرض، ما دام الموعد لم ينته */
 export function due(now = Date.now()) {
   const out = [];
-  for (const e of timed()) {
+  for (const e of [...timed(), ...meetEvents().filter(startOf)]) {
     if (now > +endOf(e)) continue;
     const D = (e.rem || []).map(k => [k, fireAt(e, k)]).filter(([, f]) => f && +f <= now).sort((a, b) => b[1] - a[1]);
     const fresh = D.filter(([k]) => !seen(key(e, k)));
@@ -39,7 +44,7 @@ export { notifyState, askNotify } from './app.js';
 function show({ e }) {
   let box = $('#rems'); if (!box) { box = document.createElement('div'); box.id = 'rems'; box.setAttribute('role', 'alert'); document.body.append(box); }
   const s = startOf(e), link = safeLink(e.link), d = document.createElement('div'); d.className = 'rem';
-  put(d, h`<span class="ri">${ic('bell')}</span><span class="rt"><b>تذكير: ${e.title}</b><small>${until(s)}، ${wd(e.start)} ${fmt(e.start)}، الساعة ${tm(e.at)}</small>${passBox(e.pass)}</span><span class="ra">${link ? h`<a class="btn gold mini" href="${link}" target="_blank" rel="noopener noreferrer">${ic('play')}انضمي</a>` : ''}<a class="btn ghost mini" href="#calendar">التقويم</a>${notifyState() === 'default' ? h`<button class="btn ghost mini" data-rn>تنبيهات الجهاز</button>` : ''}<button class="icb" data-rx aria-label="إغلاق التذكير">${ic('x')}</button></span>`);
+  put(d, h`<span class="ri">${ic('bell')}</span><span class="rt"><b>تذكير: ${e.title}</b><small>${until(s)}، ${wd(e.start)} ${fmt(e.start)}، الساعة ${tm(e.at)}</small>${passBox(e.pass)}</span><span class="ra">${link ? h`<a class="btn gold mini" href="${link}" target="_blank" rel="noopener noreferrer">${ic('play')}${S.me?.role === 'observer' ? 'انضم' : 'انضمي'}</a>` : ''}<a class="btn ghost mini" href="#calendar">التقويم</a>${notifyState() === 'default' ? h`<button class="btn ghost mini" data-rn>تنبيهات الجهاز</button>` : ''}<button class="icb" data-rx aria-label="إغلاق التذكير">${ic('x')}</button></span>`);
   d.addEventListener('click', async ev => { if (ev.target.closest('[data-rx],a')) d.remove(); if (ev.target.closest('[data-rn]')) { await askNotify(); ev.target.closest('[data-rn]')?.remove(); } });
   box.prepend(d); sound('enter');
   notifyNow(`تذكير: ${e.title}`, `${until(s)}، الساعة ${tm(e.at)}${link ? '، وفيه رابط للانضمام' : ''}`, { tag: key(e, 'n'), route: e.mid ? 'meetings' : 'calendar' });
@@ -47,7 +52,7 @@ function show({ e }) {
 /** بطاقة الصفحة الرئيسية: موعد له رابط يبدأ خلال عشر دقائق أو جارٍ الآن */
 export function liveNow(now = Date.now()) { return sessions().filter(e => now >= +startOf(e) - 10 * 6e4 && now <= +endOf(e)).sort((a, b) => startOf(a) - startOf(b)); }
 export const passBox = p => p ? h`<span class="lpw">كلمة المرور: <b class="ltr">${p}</b><button type="button" class="icb" data-copy="${p}" aria-label="نسخ كلمة المرور">${ic('docs')}</button></span>` : '';
-export const liveCard = () => { const L = liveNow(); return L.length ? h`<section class="live">${L.map(e => { const on = Date.now() >= +startOf(e); return h`<div><span class="dot ${on ? 'on' : ''}"></span><span><b>${on ? 'يوجد بث مباشر الآن' : 'يبدأ ' + until(startOf(e))}</b>${e.title}<small>${tm(e.at)}${e.endAt ? ' إلى ' + tm(e.endAt) : ''}</small>${passBox(e.pass)}</span><a class="btn gold" href="${safeLink(e.link)}" target="_blank" rel="noopener noreferrer">${ic('play')}انضمي الآن</a></div>`; })}</section>` : ''; };
+export const liveCard = () => { const L = liveNow(); return L.length ? h`<section class="live">${L.map(e => { const on = Date.now() >= +startOf(e); return h`<div><span class="dot ${on ? 'on' : ''}"></span><span><b>${on ? 'يوجد بث مباشر الآن' : 'يبدأ ' + until(startOf(e))}</b>${e.title}<small>${tm(e.at)}${e.endAt ? ' إلى ' + tm(e.endAt) : ''}</small>${passBox(e.pass)}</span><a class="btn gold" href="${safeLink(e.link)}" target="_blank" rel="noopener noreferrer">${ic('play')}${S.me?.role === 'observer' ? 'انضم' : 'انضمي'} الآن</a></div>`; })}</section>` : ''; };
 // نسخ كلمة المرور بضغطة
 document.addEventListener('click', async e => { const b = e.target.closest?.('[data-copy]'); if (!b) return; e.preventDefault(); try { await navigator.clipboard.writeText(b.dataset.copy); b.classList.add('ok'); setTimeout(() => b.classList.remove('ok'), 1500); } catch { /* المتصفح منع النسخ */ } });
 let liveKey = '';

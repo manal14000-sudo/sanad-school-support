@@ -32,7 +32,19 @@ const SECS = {
     { k: 'exp', n: 3, title: 'التجارب والمبادرات المميزة', q: '', tip: 'تُسجَّل التجارب والمبادرات ذات القيمة المضافة، بما يسهم في نشر الممارسات المميزة وتبادل الخبرات.', cols: [['name', 'اسم التجربة أو المبادرة', 18], ['by', 'اسم مُعِدّ التجربة أو المبادرة', 15], ['start', 'تاريخ انطلاقها', 11, 'date'], ['desc', 'وصف مختصر للتجربة أو المبادرة', 28, 'long'], ['effect', 'وصف مختصر لأثر التجربة أو المبادرة', 28, 'long']] },
   ],
 };
-const ui = { id: null, kind: 't1', notes: false };
+const ui = { id: null, kind: 't1', notes: false, lay: (() => { try { return localStorage.getItem('sanad-tl-lay') === 'h' ? 'h' : 'v'; } catch { return 'v'; } })() };
+// العرض الأفقي: عنوان المجموعة صف بعرض الجدول (المجال، أو مصدر البيانات، أو الموضوع)، وتحته الصفوف مرقّمة ونصوصها في عمودين مريحين
+const HEADK = ['domain', 'source', 'topic', 'name'];
+function across(d, s, R, ed) {
+  const hk = HEADK.find(k => s.cols.some(c => c[0] === k)), hc = s.cols.find(c => c[0] === hk), nk = s.cols.find(c => c[3] === 'num')?.[0], grp = hk === 'domain';
+  const rest = s.cols.filter(c => c[0] !== hk && c[0] !== nk), long = rest.filter(c => c[3] === 'long'), meta = rest.filter(c => c[3] !== 'long');
+  const tools = (r, i) => h`<span class="tla">${fb(d, 'row:' + r.id, `${s.title}: الصف ${i + 1}`)}${ed ? h`<button class="icb" data-act="tlRowEdit" data-id="${d.id}" data-v="${s.k}|${r.id}" aria-label="تعديل الصف">${ic('edit')}</button><button class="icb" data-act="tlRowDel" data-id="${d.id}" data-v="${s.k}|${r.id}" aria-label="حذف الصف">${ic('trash')}</button>` : ''}</span>`;
+  const fields = r => h`${meta.some(c => r[c[0]]) ? h`<p class="tlhm">${meta.filter(c => r[c[0]]).map(c => h`<span><small>${c[1]}</small>${shown(c, r[c[0]])}</span>`)}</p>` : ''}<div class="tlhf">${long.map((c, j) => h`<div class="tlhc ${long.length % 2 && !j ? 'full' : ''}"><small>${c[1]}</small><div>${cell(c, r[c[0]]) || '—'}</div></div>`)}</div>`;
+  const ix = r => R.indexOf(r), no = r => (nk && r[nk]) || ix(r) + 1;
+  if (grp) { const G = [...new Set(R.map(r => r[hk] || ''))];
+    return h`<div class="tlh2">${G.map(gv => h`<div class="tlgh"><small>${hc[1]}</small><b>${gv || 'غير محدد'}</b></div>${R.filter(r => (r[hk] || '') === gv).map(r => h`<div class="tlhr"><span class="tlhn">${no(r)}</span><div class="grow">${fields(r)}</div>${tools(r, ix(r))}</div>`)}`)}</div>`; }
+  return h`<div class="tlh2">${R.map((r, i) => h`<div class="tlgh">${nk || hk === 'topic' ? h`<span class="tlhn">${no(r)}</span>` : ''}<span class="grow"><small>${hc[1]}</small><b>${shown(hc, r[hk]) || '—'}</b></span>${tools(r, i)}</div><div class="tlhr sub"><div class="grow">${fields(r)}</div></div>`)}</div>`;
+}
 const docs = k => all('tools').filter(d => d.kind === k).sort((a, b) => (b.updated || b.created || '').localeCompare(a.updated || a.created || ''));
 const notesOf = (id, item) => all('tool_notes').filter(n => n.tool === id && (!item || n.item === item)).sort((a, b) => (a.created || '').localeCompare(b.created || ''));
 const open = id => notesOf(id).filter(n => n.authorRole === 'observer' && !n.done);
@@ -81,14 +93,14 @@ function docView(d) {
     <dl class="tlinfo lv">${LEVELS.map(([k, l]) => h`<div><dt>${l}</dt><dd>${lv[k] ?? '' !== '' ? lv[k] : '—'}</dd></div>`)}</dl></section>` : '';
   const secs = SECS[d.kind].map(s => { const R = d.rows?.[s.k] || [];
     return h`<section class="card tlb"><header><span class="tln">${s.n}</span><div class="grow"><h2>${s.title}</h2>${s.q ? h`<small class="mut">${s.q}</small>` : ''}</div>${ed ? btn('tlRowAdd', 'إضافة صف', 'plus', { id: d.id, data: s.k, cls: 'ghost mini' }) : ''}</header>
-    ${R.length ? h`<div class="tlw"><table class="tlt"><thead><tr>${s.cols.map(c => h`<th style="width:${c[2]}%">${c[1]}</th>`)}<th class="tla"></th></tr></thead><tbody>${R.map((r, i) => h`<tr>${s.cols.map(c => h`<td>${cell(c, r[c[0]])}</td>`)}<td class="tla">${fb(d, 'row:' + r.id, `${s.title}: الصف ${i + 1}`)}${ed ? h`<button class="icb" data-act="tlRowEdit" data-id="${d.id}" data-v="${s.k}|${r.id}" aria-label="تعديل الصف">${ic('edit')}</button><button class="icb" data-act="tlRowDel" data-id="${d.id}" data-v="${s.k}|${r.id}" aria-label="حذف الصف">${ic('trash')}</button>` : ''}</td></tr>`)}</tbody></table></div>` : h`<p class="mut">${ed ? 'لا صفوف بعد. أضيفيها من «إضافة صف».' : 'لم يُعبّأ هذا القسم بعد.'}</p>`}
+    ${R.length && ui.lay === 'h' ? across(d, s, R, ed) : R.length ? h`<div class="tlw"><table class="tlt"><thead><tr>${s.cols.map(c => h`<th style="width:${c[2]}%">${c[1]}</th>`)}<th class="tla"></th></tr></thead><tbody>${R.map((r, i) => h`<tr>${s.cols.map(c => h`<td>${cell(c, r[c[0]])}</td>`)}<td class="tla">${fb(d, 'row:' + r.id, `${s.title}: الصف ${i + 1}`)}${ed ? h`<button class="icb" data-act="tlRowEdit" data-id="${d.id}" data-v="${s.k}|${r.id}" aria-label="تعديل الصف">${ic('edit')}</button><button class="icb" data-act="tlRowDel" data-id="${d.id}" data-v="${s.k}|${r.id}" aria-label="حذف الصف">${ic('trash')}</button>` : ''}</td></tr>`)}</tbody></table></div>` : h`<p class="mut">${ed ? 'لا صفوف بعد. أضيفيها من «إضافة صف».' : 'لم يُعبّأ هذا القسم بعد.'}</p>`}
     ${s.tip ? h`<p class="tltip">${ic('bulb')}<span><b>إضاءة:</b> ${s.tip}</span></p>` : ''}</section>`; });
   const X = d.extra || {}, sumT = h`<section class="card tlb"><header>${ic('table')}<h2>${d.kind === 't1' ? 'الخلاصة الكمية للتخطيط والتحديات المتوقعة' : 'الخلاصة الكمية للتنفيذ والتحديات الناشئة'}</h2><span class="sp row">${fb(d, 'summary', 'الخلاصة الكمية')}${ed ? btn('tlExtra', 'تعديل', 'edit', { id: d.id, cls: 'ghost mini' }) : ''}</span></header>
     <dl class="tlinfo">${sums(d).map(([a, b]) => h`<div><dt>${a}</dt><dd class="num">${b}</dd></div>`)}</dl><small class="mut">تُحسب الأعداد تلقائيًا من الجداول${d.kind === 't2' ? '، وغير المنفذ والفجوة من «بوصلة الدعم» المرتبطة' : ''}.</small>
     <div class="tlx"><div><b>${d.kind === 't1' ? 'أبرز التحديات المتوقعة' : 'أبرز التحديات الناشئة أثناء التنفيذ'}</b><p>${X.challenges || '—'}</p></div>${d.kind === 't1' ? h`<div><b>باركود خطة التحسين</b>${X.barcode ? h`<p><a href="${X.barcode}" target="_blank" rel="noopener">${X.barcode}</a></p><span class="tlqr" data-qr="${X.barcode}"></span>` : h`<p>—</p>`}</div>` : ''}</div></section>`;
   const signT = h`<section class="card tlb"><header>${ic('edit')}<h2>التوقيعات</h2><span class="sp row">${fb(d, 'signs', 'التوقيعات')}${ed ? btn('tlSigns', 'تعديل', 'edit', { id: d.id, cls: 'ghost mini' }) : ''}</span></header><dl class="tlinfo"><div><dt>اسم مدير/ة المدرسة</dt><dd>${d.signs?.principal || school().principal || '—'}</dd></div><div><dt>اسم مقدّم/ة خدمة الدعم المدرسي</dt><dd>${I.provider || '—'}</dd></div></dl></section>`;
   return h`<section class="card tlh"><header><button class="icb" data-act="tlBack" aria-label="العودة إلى قائمة الأدوات">${ic('back')}</button><span class="tli">${ic(K.icon)}</span><div class="grow"><h1>${d.title}</h1><small class="mut">${K.name}: ${K.sub}</small></div>
-    <span class="sp row">${expBtns('tlPdf', 'تصدير', { id: d.id, fmts: ['word', 'pdf'] })}${ed ? h`${btn('tlRename', 'تغيير العنوان', 'edit', { id: d.id, cls: 'ghost mini' })}<button class="icb" data-act="tlDel" data-id="${d.id}" aria-label="حذف الوثيقة">${ic('trash')}</button>` : ''}</span></header>
+    <span class="sp row"><span class="seg tllay" role="group" aria-label="طريقة عرض الجداول">${[['v', 'عمودي', 'table'], ['h', 'أفقي', 'layers']].map(([k, t, i]) => h`<button data-act="tlLay" data-id="${k}" aria-pressed="${String(ui.lay === k)}">${ic(i)}${t}</button>`)}</span>${expBtns('tlPdf', 'تصدير', { id: d.id, fmts: ['word', 'pdf'] })}${ed ? h`${btn('tlRename', 'تغيير العنوان', 'edit', { id: d.id, cls: 'ghost mini' })}<button class="icb" data-act="tlDel" data-id="${d.id}" aria-label="حذف الوثيقة">${ic('trash')}</button>` : ''}</span></header>
     ${o.length ? h`<p class="tlo">${ic('chat')}${ed ? `لديك ${cnt(o.length, 'ملاحظة واحدة', 'ملاحظتان', 'ملاحظات', 'ملاحظة')} من مشرف التنفيذ لم تُعالج. تجدينها عند البنود المعلَّمة.` : `${cnt(o.length, 'ملاحظة واحدة لم تُعالج', 'ملاحظتان لم تُعالجا', 'ملاحظات لم تُعالج', 'ملاحظة لم تُعالج')} بعد.`}</p>` : can('observer') ? h`<p class="tlo calm">${ic('chat')}للمشاهدة فقط. اضغط «تغذية راجعة» بجانب أي بند لكتابة ملاحظتك عليه.</p>` : ''}</section>
     ${infoT}${levT}${secs}${sumT}${signT}`;
 }
@@ -197,6 +209,7 @@ export function spec(d) {
 
 export const acts = {
   tlKind: e => { ui.kind = e.dataset.id; refresh(); },
+  tlLay: e => { ui.lay = e.dataset.id === 'h' ? 'h' : 'v'; try { localStorage.setItem('sanad-tl-lay', ui.lay); } catch { /* اختياري */ } refresh(); },
   tlOpen: e => { ui.id = e.dataset.id; refresh(); scrollTo(0, 0); },
   tlBack: () => { ui.id = null; refresh(); },
   tlNew: e => { const k = e.dataset.v || ui.kind, b = blank(k); formBox(`${KINDS[k].name} جديدة`, [{ k: 'title', label: 'العنوان', req: 1, full: 1, value: b.title }, ...(k === 't2' && docs('t1').length ? [{ k: 'link', label: `ربطها بـ «${KINDS.t1.name}» لحساب غير المنفذ والفجوة`, type: 'select', options: [['', 'بدون ربط'], ...docs('t1').map(x => [x.id, x.title])], value: docs('t1')[0]?.id || '' }] : [])], async v => {

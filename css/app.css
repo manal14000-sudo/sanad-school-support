@@ -794,3 +794,17 @@ table.tbl{width:100%;border-collapse:collapse}.tbl th,.tbl td{border:1px solid v
 #side .cr .crd,.gfoot .crd{display:block;margin-top:4px}#side .cr .crd b,.gfoot .crd b{color:#e2bd6a;font-weight:700}
 #side .cr small,.gfoot small{display:block;font-size:12px;opacity:.85;margin-top:2px}
 .gfoot{line-height:1.6}
+/* أدوات الدعم: العرض الأفقي (عنوان المجموعة بالذهبي الفاتح، والنصوص في عمودين) */
+.tllay button{min-height:32px;padding:3px 12px;font-size:13px}
+.tlh2{display:grid;gap:8px;margin-top:10px}
+.tlgh{display:flex;align-items:center;gap:12px;padding:10px 16px;border-radius:12px;background:rgba(226,189,106,.18);border:1px solid rgba(226,189,106,.45);color:var(--ink)}
+.tlgh small{display:block;font-size:12px;color:var(--gold);font-weight:700}.tlgh b{font-size:17px;line-height:1.6}
+.tlhr{display:flex;align-items:flex-start;gap:14px;padding:12px 16px;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+.tlhr.sub{margin-top:-4px;border-top-left-radius:0;border-top-right-radius:0}
+.tlhn{flex:none;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--goldf);color:#1b1404;font-weight:800;font-size:16px}
+.tlhf{display:grid;grid-template-columns:1fr 1fr;gap:12px 22px}.tlhc.full{grid-column:1/-1}
+.tlhc>small,.tlhm small{display:block;font-size:12px;font-weight:700;color:var(--gold);margin-bottom:3px}
+.tlhc>div{font-size:15.5px;line-height:1.9}
+.tlhm{display:flex;flex-wrap:wrap;gap:8px 22px;margin:0 0 8px}.tlhm span{font-size:14.5px}
+.tlh2 .tla{display:flex;gap:6px;align-items:center;flex:none}
+@media (max-width:760px){.tlhf{grid-template-columns:1fr}}

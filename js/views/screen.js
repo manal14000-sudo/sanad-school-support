@@ -169,7 +169,7 @@ function prioPage(A) {
   ${editor() && S_.size ? h`<div class="prnow"><h3>${ic('trend')} أين وصلنا الآن؟</h3><p class="mut sm">اكتبي نسبة إنجازك الحالية في كل أولوية، من 0 إلى 100. «سابقًا» يبقى درجة التقرير كما هي.</p>${prioSel().map(p => h`<div class="it" style="--dc:${areaColor(p.area)}"><span><b>${p.text}</b><small class="mut">سابقًا ${pc(p.main)}</small></span><label class="pn2"><span>حاليًا</span><input type="number" lang="en" dir="ltr" min="0" max="100" step="any" inputmode="decimal" value="${prNow(p)}" data-ch="scPrioNow" data-id="${p.key}" aria-label="النسبة الحالية: ${p.text}"><span>%</span></label></div>`)}</div>` : ''}
   <div class="list prpk">${P.map(p => h`<label class="it" style="--dc:${areaColor(p.area)}"><input type="checkbox" data-ch="scPrioPick" data-id="${p.key}" ${S_.has(p.key) ? raw('checked') : ''}><span><b>${p.text}</b><small class="mut">${areaName(p.area)}</small></span><b class="ltr">${pc(p.main)}</b></label>`)}</div></section>`;
 }
-export const views = { screen: { html: page } };
+export const views = { screen: { html: page }, prio: { html: () => { ui.src = 'prio'; return page(); } } };
 export const acts = {
   scPrio: () => { ui.src = 'prio'; refresh(); },
   scPrioNow: async e => { const p = prios().find(x => x.key === e.dataset.id), r = p && prRep(p), v = +e.value; if (!r) return; if (!(e.value !== '' && v >= 0 && v <= 100)) { e.value = prNow(p); return toast('النسبة من 0 إلى 100'); } await save(r, p.key, { now: v, state: v >= 100 ? 'done' : 'work' }); toast('حُفظت النسبة الحالية'); },

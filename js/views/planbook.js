@@ -236,7 +236,7 @@ export function sections() {
     ...planRows(), ...toolRows()]; }
 // أداتا مقدّمة خدمة الدعم: «بوصلة الدعم» و«بصمة الأثر»، لمشرفة الدعم فقط
 const normT = t => String(t || '').replace(/[\u064b-\u0652]/g, '').replace(/ة/g, 'ه').replace(/\s+/g, ' ').trim();
-const toolRows = () => !can('supervisor') ? [] : Object.entries(TK).flatMap(([k, K]) => { const L = all('tools').filter(d => d.kind === k).sort((a, b) => (b.updated || b.created || '').localeCompare(a.updated || a.created || ''));
+const toolRows = () => !can('supervisor', 'observer') ? [] : Object.entries(TK).flatMap(([k, K]) => { const L = all('tools').filter(d => d.kind === k).sort((a, b) => (b.updated || b.created || '').localeCompare(a.updated || a.created || ''));
   return L.length ? L.map(d => ({ id: 't:' + d.id, t: K.name, icon: K.icon, c: k === 't1' ? '#2f6fb0' : '#8a3b8f', sub: d.title || K.sub, has: true, tool: d })) : [{ id: 't:' + k, t: K.name, icon: K.icon, c: k === 't1' ? '#2f6fb0' : '#8a3b8f', sub: K.sub, has: false, none: 'لا توجد أداة محفوظة بعد. أنشئيها من «أداء مهامي» ثم «أدوات الدعم».' }]; });
 // الخطط الثلاث تظهر دائمًا للاختيار: الخطة المحفوظة بإجراءاتها، وإن لم توجد يطلع في الملف جدولها فارغًا للتعبئة
 const PIC = { improve: ['trend', '#0d7a60'], support: ['support', '#1f6fa8'], operational: ['gear', '#b9861f'] };
@@ -298,7 +298,8 @@ function page() {
   const row = x => { const o = isOn(s, x); return h`<div class="bkx${o ? ' on' : ''}${x.has ? '' : ' off'}" style="--tc:${x.c}"><label class="bkck"><input type="checkbox" data-ch="bkOn" data-id="${x.id}" ${o ? raw('checked') : ''} ${x.has ? '' : raw('disabled')}><span class="tpi">${ic(x.icon)}</span><span><b>${x.t}</b><small>${x.has ? x.sub : x.none || 'لا توجد بيانات معتمدة لهذا القسم بعد'}</small></span></label>
     ${x.modes && x.has ? h`<div class="bko"><label class="bkf"><small>${x.id === 'swot' ? 'شكل العرض' : 'التفصيل'}</small>${sel('m:' + x.id, x.modes, modeOf(s, x), o ? '' : raw('disabled'))}</label></div>` : ''}
     ${x.id === 'rank' && x.has ? h`<div class="bko rk">${[['src', 'من أي تقويم؟'], ['unit', 'ماذا نرتب؟'], ['order', 'اتجاه الترتيب'], ['n', 'العدد'], ['pos', 'مكانه في الملف']].map(([k, t]) => h`<label class="bkf"><small>${t}</small>${sel('rk:' + k, RK[k], s.rk[k], o ? '' : raw('disabled'))}</label>`)}</div>` : ''}</div>`; };
-  return h`${head('تصدير الخطة', 'اختاري الأقسام وطريقة عرض كل قسم، ويطلع ملف PDF واحد مرتب بغلاف وبسملة ومقدمة وفهرس وختام، وعبارة تحفيزية أسفل كل صفحة.')}
+  const ob = can('observer');
+  return h`${ob ? head('استعراض الخطة', 'الخطة المدرسية كاملة في ملف واحد بتصميم سَنَد: التقويمات وتحليل سوات والخطط وأدوات الدعم، بغلاف وفهرس. اختر الأقسام ثم اضغط «تصدير PDF».') : head('تصدير الخطة', 'اختاري الأقسام وطريقة عرض كل قسم، ويطلع ملف PDF واحد مرتب بغلاف وبسملة ومقدمة وفهرس وختام، وعبارة تحفيزية أسفل كل صفحة.')}
   <section class="card bkpage"><header>${ic('docs')}<h2>الغلاف وشكل الملف</h2></header>
     <p class="bkcvq">اختاري تصميم الغلاف</p>
     <div class="bkcvs" role="radiogroup" aria-label="تصميم الغلاف">${[['photo', 'بالصور', 'مشاهد من المدارس', 'cov-photo.jpg'], ['classic', 'تقليدي', 'بدون صور أشخاص، مع شعار 2030', 'cov-classic.jpg']].map(([v, t, d, img]) => h`<button type="button" class="bkcv${(s.cv === 'classic' ? 'classic' : 'photo') === v ? ' on' : ''}" role="radio" aria-checked="${(s.cv === 'classic' ? 'classic' : 'photo') === v}" data-act="bkCv" data-v="${v}"><img src="icons/${img}" alt="" loading="lazy"><span><b>${ic((s.cv === 'classic' ? 'classic' : 'photo') === v ? 'check' : 'book')}${t}</b><small>${d}</small></span></button>`)}</div>
@@ -310,10 +311,10 @@ function page() {
     <div class="row">${btn('bookGo', 'تصدير PDF', 'down', { cls: 'gold' })}</div><div class="bkprog" id="bk-prog" hidden><div class="bkpb"><i></i></div><small></small></div></section>
   <section class="card bkpage"><header>${ic('layers')}<h2>أقسام الملف</h2><span class="tag">${cnt(on.length, 'قسم واحد', 'قسمان', 'أقسام', 'قسمًا')}</span></header>
     <div class="bkxs">${L.map((x, i) => { const g = k => /^[pe]:/.test(k) ? 'p' : /^t:/.test(k) ? 't' : '', gi = g(x.id), gp = i ? g(L[i - 1].id) : ''; return h`${gi && gi !== gp ? h`<p class="bkgrp">${gi === 'p' ? 'الخطط' : 'أدوات مقدّمة خدمة الدعم'}</p>` : ''}${row(x)}`; })}</div></section>
-  <section class="card bkpage"><header>${ic('edit')}<h2>نصوص الملف</h2><span class="tag ${get('settings', 'book') ? 'g' : 'gold'}">${get('settings', 'book') ? 'نص المدرسة' : 'نص مقترح'}</span></header>
+  ${ob ? '' : h`<section class="card bkpage"><header>${ic('edit')}<h2>نصوص الملف</h2><span class="tag ${get('settings', 'book') ? 'g' : 'gold'}">${get('settings', 'book') ? 'نص المدرسة' : 'نص مقترح'}</span></header>
     <p class="mut sm">المقدمة والرؤية والرسالة والخاتمة تطلع كل وحدة في صفحتها. النص المقترح معتمد لمدرسة متميزة في فئة «التقدم»، وتقدر كل مدرسة تعدّله بما يناسب أهدافها.</p>
     <form class="bktxf" data-bktx data-sub="bkTx">${TXF.map(([k, l, r]) => h`<div class="fld"><label for="bt-${k}">${l}</label><textarea id="bt-${k}" name="${k}" rows="${r}" maxlength="3000">${txt()[k]}</textarea></div>`)}
-    <div class="row">${can('supervisor', 'principal') ? h`<button class="btn">${ic('check')}حفظ النصوص</button><button type="button" class="btn ghost" data-act="bkTxReset">${ic('refresh')}استرجاع النص المقترح</button>` : ''}</div></form></section>
+    <div class="row">${can('supervisor', 'principal') ? h`<button class="btn">${ic('check')}حفظ النصوص</button><button type="button" class="btn ghost" data-act="bkTxReset">${ic('refresh')}استرجاع النص المقترح</button>` : ''}</div></form></section>`}
 `;
 }
 export const views = { export: { html: page } };

@@ -11,13 +11,14 @@ import { achievements } from './achieve.js';
 import { reportSlots } from './reports.js';
 import { quoteStrip } from './quotes.js';
 import { giftStrip } from './gifts.js';
+import { meetEvents } from '../remind.js';
 export const refresh = () => dispatchEvent(new Event('sanad:render'));
 export const latest = t => all('reports').filter(r => r.type === t && r.status === 'approved').sort((a, b) => (b.date || '').localeCompare(a.date || ''))[0];
 export const avg = a => a.length ? a.reduce((s, x) => s + x, 0) / a.length : null;
 export const planPct = p => { const a = (p.items || []).map(i => i.progress || 0); return a.length ? Math.round(avg(a)) : null; };
 const ui = { area: 'out', level: 0, sort: 'asc' };
 export function upcoming(n = 60) { // المواعيد القادمة: التقويم + إجراءات الخطط
-  const E = all('events').map(e => ({ ...e, d: diff(e.start), ed: diff(e.end || e.start) })), P = all('plans').filter(p => p.status === 'published' || can('supervisor')).flatMap(p => (p.items || []).filter(i => i.to && (i.progress || 0) < 100).map(i => ({ title: 'استكمال: ' + i.action, kind: 'own', start: i.to, d: diff(i.to), ed: diff(i.to), route: 'plans' })));
+  const E = [...all('events'), ...meetEvents()].map(e => ({ ...e, d: diff(e.start), ed: diff(e.end || e.start) })), P = all('plans').filter(p => p.status === 'published' || can('supervisor')).flatMap(p => (p.items || []).filter(i => i.to && (i.progress || 0) < 100).map(i => ({ title: 'استكمال: ' + i.action, kind: 'own', start: i.to, d: diff(i.to), ed: diff(i.to), route: 'plans' })));
   return [...E, ...P].filter(e => e.ed >= 0 && e.d <= n).sort((a, b) => a.d - b.d);
 }
 export const alertText = e => e.d < 0 ? `جارية الآن: ${e.title}` : e.d === 0 ? `اليوم: ${e.title}` : e.d === 1 ? `غدًا: ${e.title}` : `تبقى ${days(e.d)} على ${e.title}`;
