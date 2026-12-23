@@ -1,6 +1,6 @@
 // تصدير الخطة: صفحة تحت التنظيم تختار منها المشرفة الأقسام (التقويمات ونافس والترتيب وسوات والأولويات والخطط)، فيطلع ملف PDF واحد بتصميم موحد،
 // بغلاف أمامي وخلفي، وصفحة البسملة، ومقدمة، وفهرس، وختام، وعبارة تحفيزية أسفل كل صفحة.
-import { h, raw, ic, toast, LOGO, fmt, head, btn, cnt } from '../ui.js';
+import { h, raw, ic, toast, LOGO, fmt, head, btn, cnt, hparts } from '../ui.js';
 import { all, can, school } from '../store.js';
 import { PLAN, QUADS, AREAS, areaName, areaColor, levelOf, gradeName } from '../data.js';
 import { exportBook, SIGN, logoOn } from '../pdf.js';
@@ -37,12 +37,36 @@ const CLOSE = 'نسأل الله أن يكتب لهذه الجهود القبو�
 
 const sch = () => school() || {};
 const sup = () => sch().supervisor || 'أ. منال محمود النمري';
-const cover = (title, items, back) => h`<div class="bkcov${back ? ' back' : ''}">
-  <div class="bkdeco"><i></i><i></i><i></i></div>
-  ${back ? h`<div class="bkc"><div class="bklogo">${LOGO}<b>سَنَد</b><small>للدعم المدرسي</small></div><p class="bkline">${QUOTES[0]}</p><p class="bksm">أُعد عبر منصة سَنَد للدعم المدرسي</p></div>`
-    : h`<div class="bkc">${logoOn() ? h`<div class="bklogo">${LOGO}<b>سَنَد</b><small>للدعم المدرسي</small></div>` : ''}<small class="bkk">${sch().name || ''}</small><h1>${title}</h1>${sch().year ? h`<p class="bky">العام الدراسي ${sch().year}</p>` : ''}
-      <ul class="bkin">${items.map(t => h`<li>${t}</li>`)}</ul>
-      <div class="bkby"><span>إعداد</span><b>مشرفة الدعم المدرسي</b><b>${sup()}</b>${sch().principal ? h`<span>بالشراكة مع مديرة المدرسة</span><b>${sch().principal}</b>` : ''}</div><p class="bksm">${fmt(new Date())}</p></div>`}</div>`;
+// ───── الغلافان: الأمامي والخلفي لوحة واحدة ممتدة، إذا فُتح الكتاب التقت خطوطهما الذهبية عند الكعب ─────
+const STAR = 'M24 24H56V56H24ZM40 17.4L62.6 40L40 62.6L17.4 40Z';
+// رسم اللوحة الممتدة بعرض صفحتين: الخلفي يأخذ نصفها الأيسر، والأمامي نصفها الأيمن
+function spread(W, H, k) {
+  const S = 2 * W, L = [];
+  for (let i = 0; i < 7; i++) { const o = .7 - i * .045; L.push(`<path d="M0 ${H * (.88 - i * .035)} C${S * .28} ${H * (1.02 - i * .05)} ${S * .36} ${H * (.18 + i * .03)} ${W} ${H * (.5 + (i - 3) * .028)} S${S * .78} ${H * (.02 + i * .04)} ${S} ${H * (.1 + i * .035)}" fill="none" stroke="url(#gl${k})" stroke-width="${i === 3 ? 2.6 : 1.1}" opacity="${o.toFixed(2)}"/>`); }
+  const R = [.36, .44, .52, .6].map((r, i) => `<circle cx="${W}" cy="${H / 2}" r="${H * r}" fill="none" stroke="#e2bd6a" stroke-width="${i === 1 ? 1.6 : .8}" opacity="${[.35, .5, .22, .14][i]}" ${i === 2 ? 'stroke-dasharray="2 10"' : ''}/>`);
+  return `<defs><linearGradient id="gl${k}" x1="0" x2="1"><stop offset="0" stop-color="#b8892e" stop-opacity=".2"/><stop offset=".5" stop-color="#f3d68c"/><stop offset="1" stop-color="#b8892e" stop-opacity=".25"/></linearGradient>
+    <radialGradient id="gw${k}" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#1c9c7b" stop-opacity=".55"/><stop offset="1" stop-color="#1c9c7b" stop-opacity="0"/></radialGradient>
+    <pattern id="st${k}" width="80" height="80" patternUnits="userSpaceOnUse"><path d="${STAR}" fill="none" stroke="#e2bd6a" stroke-width=".9"/><circle cx="40" cy="40" r="3" fill="#e2bd6a"/><path d="M0 40H17M63 40H80M40 0V17M40 63V80" stroke="#e2bd6a" stroke-width=".6"/></pattern></defs>
+    <rect width="${S}" height="${H}" fill="url(#st${k})" opacity=".07"/><circle cx="${W}" cy="${H / 2}" r="${H * .7}" fill="url(#gw${k})"/>${R.join('')}${L.join('')}`;
+}
+const corner = (c = '#c9a24a') => `<svg viewBox="0 0 120 120" aria-hidden="true"><g fill="none" stroke="${c}"><path d="M6 6H96M6 6V96" stroke-width="2.2"/><path d="M14 14H70M14 14V70" stroke-width="1"/><path d="M6 40Q40 40 40 6" stroke-width="1.2"/><path d="M6 62Q62 62 62 6" stroke-width=".7" opacity=".7"/><path d="M96 6q8 0 12 -0M6 96q0 8 0 12" stroke-width="2.2"/></g><path d="M24 24l7 -7 7 7 -7 7z" fill="${c}"/><circle cx="96" cy="6" r="3" fill="${c}"/><circle cx="6" cy="96" r="3" fill="${c}"/></svg>`;
+const corners = c => raw(`<div class="bkcn">${[0, 1, 2, 3].map(() => `<i>${corner(c)}</i>`).join('')}</div>`);
+const years = () => { const d = new Date(); return [`${hparts(d).y} هـ`, `${d.getFullYear()} م`]; };
+// قوس ذهبي مزدوج يحيط بمحتوى الغلاف الأمامي
+const arch = (W, H, port) => { const w = port ? W * .78 : W * .52, x0 = (W - w) / 2, x1 = x0 + w, top = port ? H * .2 : H * .26, ap = port ? H * .075 : H * .09, b = H - (port ? 92 : 64), m = W / 2, d = g => `M${x0 + g} ${b - g}V${top + g * .6}C${x0 + g} ${top - (top - ap) * .55} ${m - w * .18} ${ap + g * 1.4} ${m} ${ap + g}C${m + w * .18} ${ap + g * 1.4} ${x1 - g} ${top - (top - ap) * .55} ${x1 - g} ${top + g * .6}V${b - g}Z`;
+  return `<path d="${d(0)}" fill="rgba(4,32,38,.38)" stroke="#e2bd6a" stroke-width="2.4"/><path d="${d(12)}" fill="none" stroke="#e2bd6a" stroke-width=".9" opacity=".75"/><path d="M${m - 9} ${ap - 9}l9 -9 9 9 -9 9z" fill="#e2bd6a"/><circle cx="${m}" cy="${ap - 24}" r="3.2" fill="#e2bd6a"/>`; };
+const dims = port => port ? [794, 1123] : [1123, 794];
+const frontCover = (title, port) => { const [W, H] = dims(port), [hy, gy] = years(), s = sch();
+  return h`<div class="bkcov fr${port ? ' port' : ''}">${raw(`<svg class="bkart" viewBox="${W} 0 ${W} ${H}" preserveAspectRatio="none">${spread(W, H, 'f')}</svg><svg class="bkart" viewBox="0 0 ${W} ${H}">${arch(W, H, port)}</svg>`)}${corners('#e2bd6a')}
+    <div class="bkc">${logoOn() ? h`<div class="bklogo sm">${LOGO}<small>سَنَد للدعم المدرسي</small></div>` : ''}${s.name ? h`<p class="bksch">${s.name}</p>` : ''}
+      <div class="bkrule"><i></i><b></b><i></i></div><h1>${title}</h1><div class="bkyr"><span>${hy}</span><b></b><span>${gy}</span></div>
+      <div class="bkby">${h`<div><small>إعداد مشرفة الدعم المدرسي</small><b>${sup()}</b></div>`}${s.principal ? h`<i></i><div><small>مديرة المدرسة</small><b>${s.principal}</b></div>` : ''}</div></div></div>`; };
+const backCover = port => { const [W, H] = dims(port), s = sch();
+  return h`<div class="bkcov bk${port ? ' port' : ''}">${raw(`<svg class="bkart" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${spread(W, H, 'b')}</svg>`)}${corners('#e2bd6a')}
+    <div class="bkc"><div class="bkmed">${raw(`<svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="96" fill="none" stroke="#e2bd6a" stroke-width="2"/><circle cx="100" cy="100" r="86" fill="rgba(4,32,38,.45)" stroke="#e2bd6a" stroke-width=".8" stroke-dasharray="2 6"/><path transform="translate(60 60)" d="${STAR}" fill="none" stroke="#e2bd6a" stroke-width="1.2" opacity=".55"/></svg>`)}${logoOn() ? LOGO : ''}</div>
+      <p class="bkline">${QUOTES[0]}</p><div class="bkrule"><i></i><b></b><i></i></div>${s.name ? h`<p class="bksch">${s.name}</p>` : ''}<p class="bksm">أُعد عبر منصة سَنَد للدعم المدرسي</p></div></div>`; };
+// زخرفة الصفحات الداخلية: زوايا ذهبية وشعار شفاف أسفل الصفحة
+export const pageDeco = () => raw(`<div class="bkpd">${[0, 1, 2, 3].map(() => `<i>${corner()}</i>`).join('')}<span class="bkwm">${LOGO}</span></div>`);
 const basmala = () => h`<div class="bkbas"><div class="bkorn"></div><p>بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</p><div class="bkorn"></div></div>`;
 const intro = () => h`<div class="bktxt"><h2>المقدمة</h2>${INTRO.map(p => h`<p>${p}</p>`)}</div>`;
 const closing = () => h`<div class="bktxt bkend"><h2>الختام</h2><p>${CLOSE}</p><div class="bksig">${SIGN()}</div></div>`;
@@ -189,7 +213,14 @@ export function sections() {
     { id: 'gaps', t: 'مناقشة الفجوات', icon: 'search', c: '#8a3b8f', sub: 'متى يكون التقدير الذاتي أعلى من الأثر في الطالبات، وكيف نعالجه، مع فجوات مدرستنا من البيانات', has: P.some(p => p.self != null) },
     { id: 'swot', t: 'تحليل سوات', icon: 'grid', c: '#b2434b', sub: pk ? `العبارات التي اخترتِها فقط (${pk} من ${sw.length})` : `كل العبارات (${sw.length})، لأنك ما اخترتِ عبارات بعد`, has: sw.length > 0, modes: [['ig', 'إنفوجرافيك'], ['tbl', 'جدول مكتوب']] },
     { id: 'prio', t: 'أولويات التحسين', icon: 'target', c: '#d0612a', sub: 'المؤشرات المختارة في شاشة العرض ونسبها', has: P.some(p => p.main != null && p.main < 90), modes: [['b', 'صفحة الأولويات بنسبها'], ['f', 'مع صفحة لكل أولوية']] },
-    ...plansOf().map(p => ({ id: 'p:' + p.id, t: PLAN[p.type] || 'خطة', icon: { improve: 'trend', support: 'support', operational: 'gear' }[p.type] || 'plan', c: '#0d7a60', sub: `${p.title}، ${cnt(p.items.length, 'إجراء واحد', 'إجراءان', 'إجراءات', 'إجراءً')}`, has: true, p }))]; }
+    ...planRows()]; }
+// الخطط الثلاث تظهر دائمًا للاختيار: الخطة المحفوظة بإجراءاتها، وإن لم توجد يطلع في الملف جدولها فارغًا للتعبئة
+const PIC = { improve: ['trend', '#0d7a60'], support: ['support', '#1f6fa8'], operational: ['gear', '#b9861f'] };
+const planRows = () => Object.keys(ORDER).flatMap(type => { const L = plansOf().filter(p => p.type === type), [icon, c] = PIC[type];
+  return L.length ? L.map(p => ({ id: 'p:' + p.id, t: PLAN[type], icon, c, sub: `${p.title}، ${cnt(p.items.length, 'إجراء واحد', 'إجراءان', 'إجراءات', 'إجراءً')}`, has: true, p }))
+    : [{ id: 'e:' + type, t: PLAN[type], icon, c, sub: 'لا توجد خطة محفوظة بعد، فيطلع في الملف جدولها بأعمدته فارغًا للتعبئة', has: true, empty: type }]; });
+const PH = ['م', 'المؤشر', 'الدرجة', 'الإجراء', 'المسؤولية', 'الفترة', 'مؤشر القياس والمستهدف', 'الشواهد', 'الأثر المتوقع'];
+const emptyPlan = type => [h`<p class="bknote">${ic('edit')}لم تُحفظ ${PLAN[type]} في سَنَد بعد، وهذا جدولها للتعبئة. ابنيها من «التخطيط» فتطلع هنا بإجراءاتها.</p>`, { head: PH, w: [3, 14, 6, 22, 11, 8, 13, 10, 13], rows: Array.from({ length: 8 }, (_, i) => [i + 1, '', '', '', '', '', '', '', '']) }];
 
 // اختيارات المشرفة تُحفظ في المتصفح
 const BK = 'sanad-book', DEF = { on: { vision: 1, vm: 1, gaps: 1, rank: 1, external: 1, self: 1, nafs: 1, swot: 1, prio: 1 }, m: {}, rk: { src: 'external', unit: 'ind', order: 'both', n: '5', pos: 'start' }, or: 'l', title: 'الخطة المدرسية' };
@@ -204,9 +235,10 @@ export async function book(s) {
   const parts = [], names = [];
   for (const [i, x] of S.entries()) {
     const head = x.p ? x.p.title : x.t, m = modeOf(s, x); names.push(x.t);
-    const sub = x.id === 'rank' ? `${RK.unit.find(u => u[0] === s.rk.unit)[1]} في ${RK.src.find(u => u[0] === s.rk.src)[1]}` : x.p ? PLAN[x.p.type] : x.id === 'swot' ? 'نقاط القوة والضعف، والفرص والتحديات' : x.id === 'prio' ? 'الهدف 100% في كل أولوية: أين كنا وأين وصلنا' : x.id === 'vision' ? 'رؤية مشرفة الدعم المدرسي' : x.id === 'vm' ? 'بوصلة المدرسة وبوصلة المعلمة' : x.id === 'gaps' ? 'حين يختلف التقدير عن الأثر' : 'ما حققته المدرسة، بالرسوم';
+    const sub = x.empty ? 'جدول للتعبئة' : x.id === 'rank' ? `${RK.unit.find(u => u[0] === s.rk.unit)[1]} في ${RK.src.find(u => u[0] === s.rk.src)[1]}` : x.p ? PLAN[x.p.type] : x.id === 'swot' ? 'نقاط القوة والضعف، والفرص والتحديات' : x.id === 'prio' ? 'الهدف 100% في كل أولوية: أين كنا وأين وصلنا' : x.id === 'vision' ? 'رؤية مشرفة الدعم المدرسي' : x.id === 'vm' ? 'بوصلة المدرسة وبوصلة المعلمة' : x.id === 'gaps' ? 'حين يختلف التقدير عن الأثر' : 'ما حققته المدرسة، بالرسوم';
     parts.push({ sec: head }, banner(i + 1, head, sub));
     if (x.p) parts.push(...planSpec(x.p).parts.slice(0, -1));
+    else if (x.empty) parts.push(...emptyPlan(x.empty));
     else if (x.id === 'rank') parts.push(...rankParts(s.rk));
     else if (x.id === 'vision') parts.push(...visionParts());
     else if (x.id === 'vm') parts.push(...vmParts());
@@ -216,7 +248,7 @@ export async function book(s) {
     else bookSlides(x.id, m === 'f').forEach(z => parts.push(slide(z)));
   }
   const T = s.title || 'الخطة المدرسية';
-  await exportBook({ title: T, sub: sch().name || '', name: T, portrait: s.or === 'p', parts, book: { front: [cover(T, names), basmala(), intro()], toc: true, back: [closing(), cover(T, names, true)], quotes: QUOTES.slice(1) } });
+  await exportBook({ title: T, sub: sch().name || '', name: T, portrait: s.or === 'p', parts, book: { front: [frontCover(T, s.or === 'p'), basmala(), intro()], toc: true, back: [closing(), backCover(s.or === 'p')], quotes: QUOTES.slice(1), deco: pageDeco() } });
 }
 
 // ───── صفحة «تصدير الخطة» تحت التنظيم ─────

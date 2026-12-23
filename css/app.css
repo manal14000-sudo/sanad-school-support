@@ -688,3 +688,26 @@ table.tbl{width:100%;border-collapse:collapse}.tbl th,.tbl td{border:1px solid v
 .rsr{display:grid;grid-template-columns:minmax(0,2.2fr) minmax(0,1.2fr) minmax(0,1.2fr) auto auto;gap:6px;align-items:center}.rsr input{min-width:0;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--card);font:inherit}
 .rsh{font-size:.85rem;color:var(--mut);padding-inline:4px}.rsr .tag{white-space:nowrap}
 @media (max-width:640px){.rsr{grid-template-columns:1fr 1fr auto;}.rsr input[name=n]{grid-column:1/-1}.rsr .tag{display:none}.rsh{display:none}}
+/* الغلاف الفخم: لوحة ممتدة تلتقي عند الكعب */
+.bkcov.fr,.bkcov.bk{background:linear-gradient(90deg,#0b4048 0%,#073139 45%,#04222a 100%)}
+.bkcov.bk{background:linear-gradient(270deg,#0b4048 0%,#073139 45%,#04222a 100%)}
+.bkcov.fr::after,.bkcov.bk::after{display:none}
+.bkart{position:absolute;inset:0;width:100%;height:100%}
+.bkcn i{position:absolute;width:108px;height:108px;top:16px;left:16px}.bkcn i:nth-child(2){left:auto;right:16px;transform:scaleX(-1)}.bkcn i:nth-child(3){top:auto;bottom:16px;transform:scaleY(-1)}.bkcn i:nth-child(4){top:auto;left:auto;bottom:16px;right:16px;transform:scale(-1,-1)}.bkcn svg{width:100%;height:100%;display:block}
+.bkcov.fr .bkc{max-width:540px;padding:96px 0 0;gap:12px}.bkcov.fr.port .bkc{max-width:580px;padding-top:120px;gap:18px}
+.bklogo.sm svg{width:64px;height:64px}.bklogo.sm small{font:600 13px Tajawal;color:#e2bd6a;letter-spacing:.4px;margin-top:4px}
+.bksch{margin:6px 0 0;font:700 21px/1.5 Cairo;color:#f1d48a}
+.bkrule{display:flex;align-items:center;gap:10px;width:300px;margin:4px 0}.bkrule i{flex:1;height:1.5px;background:linear-gradient(90deg,transparent,#e2bd6a)}.bkrule i:last-child{background:linear-gradient(270deg,transparent,#e2bd6a)}.bkrule b{width:11px;height:11px;background:#e2bd6a;transform:rotate(45deg)}
+.bkcov.fr h1{font:800 72px/1.25 Cairo;color:#fff;text-shadow:0 6px 24px rgba(0,0,0,.35);margin:2px 0}.bkcov.fr.port h1{font-size:66px}
+.bkyr{display:flex;align-items:center;gap:20px;font:700 25px Cairo;color:#f3e3b8;padding:8px 30px;border-top:1px solid rgba(226,189,106,.55);border-bottom:1px solid rgba(226,189,106,.55)}.bkyr b{width:8px;height:8px;background:#e2bd6a;transform:rotate(45deg)}
+.bkcov.fr .bkby{display:flex;align-items:stretch;justify-content:center;gap:28px;margin-top:30px}.bkcov.fr .bkby>div{display:grid;gap:4px}.bkcov.fr .bkby small{color:#e2bd6a;font:500 14px Tajawal}.bkcov.fr .bkby b{font:700 20px Cairo;color:#fff}.bkcov.fr .bkby>i{width:1px;background:linear-gradient(transparent,#e2bd6a,transparent)}
+.bkcov.fr.port .bkby{flex-direction:column;gap:14px}.bkcov.fr.port .bkby>i{width:160px;height:1px;margin:0 auto;background:linear-gradient(90deg,transparent,#e2bd6a,transparent)}
+.bkcov.bk .bkc{gap:14px;max-width:620px}.bkmed{position:relative;width:176px;height:176px;display:grid;place-items:center}.bkmed>svg{position:absolute;inset:0;width:100%;height:100%}.bkmed .logo{position:relative;width:86px;height:86px}
+.bkcov.bk .bkline{margin:14px 0 4px}
+/* زخرفة الصفحات الداخلية */
+.bkpd{position:absolute;inset:0;pointer-events:none;z-index:2}.bkpd::before{content:"";position:absolute;inset:9px;border:1px solid rgba(201,162,74,.45);border-radius:6px}
+.bkpd i{position:absolute;width:50px;height:50px;top:5px;left:5px}.bkpd i:nth-child(2){left:auto;right:5px;transform:scaleX(-1)}.bkpd i:nth-child(3){top:auto;bottom:5px;transform:scaleY(-1)}.bkpd i:nth-child(4){top:auto;left:auto;bottom:5px;right:5px;transform:scale(-1,-1)}.bkpd i svg{width:100%;height:100%;display:block}
+.bkwm{position:absolute;left:-40px;bottom:-52px;width:240px;height:240px;opacity:.07}.bkwm .logo{width:100%;height:100%}
+.bkwm .g1,.bkmed .g1{fill:#0c3b43}.bkwm .g2{fill:#0d7a60}.bkwm .g3{fill:#c9a24a}.bkwm .g4{fill:#1aa0a3}.bkwm .g5{stroke:#1aa0a3}
+.bkmed .g1{fill:#fff}
+.pg .bknote{display:flex;align-items:center;gap:8px;background:#fbf6e7;border:1px dashed #c9a24a;border-radius:10px;padding:8px 14px;color:#6b5420;font-size:14px}.pg .bknote .ic{width:18px;height:18px;color:#b8892e}
