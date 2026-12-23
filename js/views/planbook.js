@@ -57,38 +57,22 @@ const corner = (c = '#c9a24a') => `<svg viewBox="0 0 120 120" aria-hidden="true"
 const corners = c => raw(`<div class="bkcn">${[0, 1, 2, 3].map(() => `<i>${corner(c)}</i>`).join('')}</div>`);
 const years = () => { const d = new Date(); return [`${hparts(d).y} هـ`, `${d.getFullYear()} م`]; };
 const dims = port => port ? [794, 1123] : [1123, 794];
-// الغلاف الأمامي: وسط فاتح للعنوان، وحوله إطار من المعيّنات بألوان سَنَد تفصلها خطوط مائلة رفيعة، وشعار رؤية 2030 في الغلاف الخلفي
-const ICP = ['book', 'chart', 'cap', 'bulb', 'target', 'users', 'award', 'compass', 'trend', 'school'];
-const FILLS = [['#0c3b43', '#0d7a60'], ['#127f88', '#1aa0a3'], ['#0a2f36', '#0c3b43'], ['#dff1ea', '#c4e6da'], ['#0d7a60', '#36a383'], ['#e9d29b', '#c9a24a'], ['#1f6fa8', '#127f88'], ['#eef6f3', '#d7ece4']];
-function diamonds(W, H, port) {
-  const r = port ? 120 : 128, g = 7, wx = port ? 215 : 290, wy = port ? 250 : 190, cx = W / 2, cy = H / 2, kx = W * (port ? .4 : .37), ky = H * (port ? .38 : .4), D = [], L = [];
-  let n = 0;
-  for (let y = -r; y <= H + r; y += r) for (let x = (Math.round(y / r) % 2 ? r : 0) - 2 * r; x <= W + 2 * r; x += 2 * r) {
-    if (Math.abs(x - cx) / kx + Math.abs(y - cy) / ky < 1.05 || (Math.abs(x - cx) < wx + r * .55 && Math.abs(y - cy) < wy + r * .55)) continue;
-    const [a, b] = FILLS[(((n * 5 + Math.round(x / r) * 3) % FILLS.length) + FILLS.length) % FILLS.length], id = `dg${n}`, q = r - g, dark = !/^#[de]/.test(a);
-    D.push(`<linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient><path d="M${x} ${y - q}L${x + q} ${y}L${x} ${y + q}L${x - q} ${y}Z" fill="url(#${id})"/>`);
-    if (n % 3 === 1) D.push(`<g transform="translate(${x - 30} ${y - 30}) scale(2.5)" fill="none" stroke="${dark ? '#fff' : '#0d7a60'}" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" opacity="${dark ? .45 : .55}">${String(ic(ICP[n % ICP.length])).replace(/^<svg[^>]*>|<\/svg>$/g, '')}</g>`);
-    n++;
-  }
-  // خطوط ملونة رفيعة في الفواصل بين المعيّنات، ووسط فاتح يغطيها خلف العنوان
-  const C = ['#c9a24a', '#1aa0a3', '#7fd1b6'], S = [];
-  for (let m = -Math.ceil(H / r) - 3, k = 0; (2 * m + 1) * r <= W + H + 3 * r; m++, k++) { const c = (2 * m + 1) * r; if (k % 2) continue; const col = C[(k / 2) % 3]; S.push(`<path d="M${c} 0L${c - H} ${H}M${c} 0L${c + H} ${H}" stroke="${col}" stroke-width="5" opacity=".9"/>`); }
-  const zx = kx * 1.05, zy = ky * 1.05, Z = `<path d="M${cx - zx} ${cy}L${cx} ${cy - zy}L${cx + zx} ${cy}L${cx} ${cy + zy}Z" fill="#fbfaf6"/><rect x="${cx - wx - r * .55}" y="${cy - wy - r * .55}" width="${2 * (wx + r * .55)}" height="${2 * (wy + r * .55)}" fill="#fbfaf6"/>`;
-  const G = D.filter(x => x.startsWith('<linear')).map(x => x.match(/<linearGradient[\s\S]*?<\/linearGradient>/)[0]).join('');
-  return `<defs>${G}</defs>${S.join('')}${Z}` + D.join('').replace(/<linearGradient[\s\S]*?<\/linearGradient>/g, '');
-}
-const diamondFront = (title, port) => { const [W, H] = dims(port), [hy, gy] = years(), s = sch();
-  return h`<div class="bkcov cvd${port ? ' port' : ''}">${raw(`<svg class="bkart" viewBox="0 0 ${W} ${H}">${diamonds(W, H, port)}</svg>`)}
-    <div class="cvdc">${logoOn() ? h`<div class="cvlg">${LOGO}<span><b>سَنَد</b><small>للدعم المدرسي</small></span></div>` : ''}
-      ${s.name ? h`<p class="cvsch">${s.name}</p>` : ''}<h1>${title}</h1><div class="cvyr"><i></i><span>${hy}</span><b></b><span>${gy}</span><i></i></div>
-      <div class="cvby"><div><small>إعداد مشرفة الدعم المدرسي</small><b>${sup()}</b></div>${s.principal ? h`<div><small>مديرة المدرسة</small><b>${s.principal}</b></div>` : ''}</div></div></div>`; };
+// الغلاف الأمامي: تصميم تحريري عصري، المحتوى في جهة البداية، والدوائر والخطوط الذهبية تمتد من الخلفي عند الكعب، ولمسة رؤية 2030
+const classicFront = (title, port) => { const [W, H] = dims(port), [hy, gy] = years(), s = sch();
+  return h`<div class="bkcov cvf${port ? ' port' : ''}">${raw(`<svg class="bkart" viewBox="${W} 0 ${W} ${H}" preserveAspectRatio="none">${spread(W, H, 'f', 0)}</svg>`)}
+    <div class="cv30" aria-hidden="true"><b>2030</b></div>
+    <div class="cvx">${logoOn() ? h`<div class="cvlg">${LOGO}<span><b>سَنَد</b><small>للدعم المدرسي</small></span></div>` : ''}
+      ${s.name ? h`<p class="cvsch">${s.name}</p>` : ''}<h1>${title}</h1><i class="cvbar"></i>
+      <div class="cvyr"><span>${hy}</span><b></b><span>${gy}</span></div>
+      <div class="cvby"><div><small>إعداد مشرفة الدعم المدرسي</small><b>${sup()}</b></div>${s.principal ? h`<div><small>مديرة المدرسة</small><b>${s.principal}</b></div>` : ''}</div>
+      <div class="cvv"><span>رؤية</span><b>2030</b><small>نحو مستهدفات رؤية المملكة</small></div></div></div>`; };
 // الغلافان بالصور (تصميم المشرفة بألوان سَنَد) للصفحة العرضية، والنصوص تُكتب فوقهما من بيانات المدرسة
-const frontCover = (title, port) => { if (port) return diamondFront(title, port); const [hy, gy] = years(), s = sch();
+const frontCover = (title, port, style) => { if (port || style === 'classic') return classicFront(title, port); const [hy, gy] = years(), s = sch();
   return h`<div class="bkcov cvph"><img class="cvbg" src="icons/cover-front.jpg" alt="">
     <div class="cvp"><p class="cvp-sch">${s.name || ''}</p><div class="cvp-orn"><i></i><b></b><i></i></div><h1 class="cvp-t" style="${title.length > 15 ? `font-size:${Math.max(40, Math.round(80 * 15 / title.length))}px` : ''}">${title}</h1>
       <i class="cvp-r1"></i><div class="cvp-yr"><span>${hy}</span><b>|</b><span>${gy}</span></div><i class="cvp-r2"></i>
       <div class="cvp-by"><div><small>إعداد مشرفة الدعم المدرسي</small><b>${sup()}</b></div><i></i><div><small>مديرة المدرسة</small><b>${s.principal || ''}</b></div></div></div></div>`; };
-const backCover = port => port ? darkBack(port) : h`<div class="bkcov cvph cvbk"><img class="cvbg" src="icons/cover-back.jpg" alt="رؤية المملكة 2030"></div>`;
+const backCover = (port, style) => port || style === 'classic' ? darkBack(port) : h`<div class="bkcov cvph cvbk"><img class="cvbg" src="icons/cover-back.jpg" alt="رؤية المملكة 2030"></div>`;
 const darkBack = port => { const [W, H] = dims(port), s = sch();
   return h`<div class="bkcov cvb${port ? ' port' : ''}">${raw(`<svg class="bkart" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${spread(W, H, 'b')}</svg>`)}${corners('#e2bd6a')}
     <div class="bkc"><div class="bkmed">${raw(`<svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="96" fill="none" stroke="#e2bd6a" stroke-width="2"/><circle cx="100" cy="100" r="86" fill="rgba(4,32,38,.45)" stroke="#e2bd6a" stroke-width=".8" stroke-dasharray="2 6"/><path transform="translate(60 60)" d="${STAR}" fill="none" stroke="#e2bd6a" stroke-width="1.2" opacity=".55"/></svg>`)}${logoOn() ? LOGO : ''}</div>
@@ -253,7 +237,7 @@ const PH = ['م', 'المؤشر', 'الدرجة', 'الإجراء', 'المسؤ�
 const emptyPlan = type => [h`<p class="bknote">${ic('edit')}لم تُحفظ ${PLAN[type]} في سَنَد بعد، وهذا جدولها للتعبئة. ابنيها من «التخطيط» فتطلع هنا بإجراءاتها.</p>`, { head: PH, w: [3, 14, 6, 22, 11, 8, 13, 10, 13], rows: Array.from({ length: 8 }, (_, i) => [i + 1, '', '', '', '', '', '', '', '']) }];
 
 // اختيارات المشرفة تُحفظ في المتصفح
-const BK = 'sanad-book', DEF = { on: { vision: 1, vm: 1, gaps: 1, rank: 1, external: 1, self: 1, nafs: 1, swot: 1, prio: 1 }, m: {}, rk: { src: 'external', unit: 'ind', order: 'both', n: '5', pos: 'start' }, or: 'l', title: 'الخطة المدرسية' };
+const BK = 'sanad-book', DEF = { on: { vision: 1, vm: 1, gaps: 1, rank: 1, external: 1, self: 1, nafs: 1, swot: 1, prio: 1 }, m: {}, rk: { src: 'external', unit: 'ind', order: 'both', n: '5', pos: 'start' }, or: 'l', cv: 'photo', title: 'الخطة المدرسية' };
 const st = () => { try { const v = JSON.parse(localStorage.getItem(BK) || 'null'); return v ? { ...DEF, ...v, rk: { ...DEF.rk, ...v.rk }, m: { ...v.m }, on: { ...DEF.on, ...v.on } } : structuredClone(DEF); } catch { return structuredClone(DEF); } };
 const keep = s => { try { localStorage.setItem(BK, JSON.stringify(s)); } catch { /* المتصفح يمنع الحفظ */ } };
 const isOn = (s, x) => x.has && (x.p ? s.on[x.id] !== 0 : !!s.on[x.id]);
@@ -278,7 +262,7 @@ export async function book(s) {
     else bookSlides(x.id, m === 'f').forEach(z => parts.push(slide(z)));
   }
   const T = s.title || 'الخطة المدرسية';
-  await exportBook({ title: T, sub: sch().name || '', name: T, portrait: s.or === 'p', parts, book: { front: [frontCover(T, s.or === 'p'), basmala(), intro(), schoolVM()], toc: true, back: [closing(), backCover(s.or === 'p')], quotes: QUOTES.slice(1), deco: pageDeco() } });
+  await exportBook({ title: T, sub: sch().name || '', name: T, portrait: s.or === 'p', parts, book: { front: [frontCover(T, s.or === 'p', s.cv), basmala(), intro(), schoolVM()], toc: true, back: [closing(), backCover(s.or === 'p', s.cv)], quotes: QUOTES.slice(1), deco: pageDeco() } });
 }
 
 // ───── صفحة «تصدير الخطة» تحت التنظيم ─────
@@ -297,6 +281,7 @@ function page() {
     <div class="row">${can('supervisor', 'principal') ? h`<button class="btn">${ic('check')}حفظ النصوص</button><button type="button" class="btn ghost" data-act="bkTxReset">${ic('refresh')}استرجاع النص المقترح</button>` : ''}</div></form></section>
   <section class="card bkpage"><header>${ic('docs')}<h2>شكل الملف</h2></header><div class="flt">
     <div class="fld"><label for="bk-t">العنوان على الغلاف</label><input id="bk-t" data-ch="bkOpt" data-k="title" value="${s.title}" placeholder="الخطة المدرسية"></div>
+    <div class="fld"><label for="bk-cv">تصميم الغلاف</label>${sel('cv', [['photo', 'بالصور: مشاهد من المدارس'], ['classic', 'تقليدي: بدون صور أشخاص']], s.cv, raw('id="bk-cv"'))}${s.cv !== 'classic' && s.or === 'p' ? h`<small class="mut">غلاف الصور عرضي، ففي الطولي يطلع التقليدي.</small>` : ''}</div>
     <div class="fld"><label for="bk-or">اتجاه الصفحة</label>${sel('or', [['l', 'A4 عرضي (أنسب للجداول والإنفوجرافيك)'], ['p', 'A4 طولي']], s.or, raw('id="bk-or"'))}</div></div>
     <p class="mut sm">الترتيب في الملف: ${on.length ? h`${(() => { const v = on.filter(x => x.id === 'vision' || x.id === 'vm'), r = on.filter(x => x.id === 'rank'), b = on.filter(x => !['rank', 'vision', 'vm'].includes(x.id)); return [...v, ...(s.rk.pos === 'end' ? [...b, ...r] : [...r, ...b])].map(x => x.t).join('، '); })()}` : 'لم تختاري أقسامًا بعد'}.</p>
     <div class="row">${btn('bookGo', 'تصدير PDF', 'down', { cls: 'gold' })}</div></section>`;
