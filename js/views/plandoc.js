@@ -10,7 +10,15 @@ export const isDocx = f => /\.docx$/i.test(f?.name || '') || /wordprocessingml/.
 function runText(p) {
   let s = '';
   const walk = n => { for (const c of n.childNodes) { const k = c.localName; if (k === 't') s += c.textContent; else if (k === 'tab') s += ' '; else if (k === 'br' || k === 'cr') s += '\n'; else if (k === 'noBreakHyphen') s += '-'; else if (['r', 'hyperlink', 'smartTag', 'ins', 'sdt', 'sdtContent', 'fldSimple'].includes(k)) walk(c); } };
-  walk(p); return s.replace(/[\u200e\u200f\u202a-\u202e]/g, '').replace(/[ \t]+/g, ' ').replace(/ *\n */g, '\n').trim();
+  walk(p); return tidy(s);
+}
+// مسافات زائدة يتركها Word داخل الكلمة (مثل «مجالا ت» و«ف ي») تُضم دون تغيير الكلمات
+export function tidy(s) {
+  return s.replace(/[\u200e\u200f\u202a-\u202e\u00a0]/g, ' ').replace(/[ \t]+/g, ' ').replace(/ *\n */g, '\n')
+    .replace(/\s+([\u064b-\u0652])/g, '$1')
+    .replace(/(^|[\s(«])([\u0621-\u064a]) ([\u0621-\u064a])(?=$|[\s.،:؛)»])/g, '$1$2$3')
+    .replace(/([\u0621-\u064a]{2,}) ([\u0621-\u0647\u0649-\u064a])(?=$|[\s.،:؛)»(«])/g, (m, a, b) => a.endsWith(b) ? a : a + b)
+    .replace(/\(\s+/g, '(').replace(/\s+\)/g, ')').trim();
 }
 const styleOf = p => val(one(one(p, 'pPr'), 'pStyle')) || '';
 const isBold = p => { const r = p.getElementsByTagNameNS(W, 'r'); if (!r.length) return false; return [...r].every(x => { const t = x.getElementsByTagNameNS(W, 't')[0]; if (!t || !t.textContent.trim()) return true; const b = x.getElementsByTagNameNS(W, 'b')[0]; return b && val(b) !== '0' && val(b) !== 'false'; }); };
@@ -39,7 +47,10 @@ function table(tbl) {
   }
   // الصفوف الأولى المتتالية التي كلها عريضة أو مظللة تُعد عناوين، إن لم يحددها الملف
   if (!rows.some(r => r.head)) for (const r of rows) { const C = r.c.filter(c => !c.skip); if (C.length && C.every(c => c.sh || (c.ps.length && c.ps.every(p => p.b)))) r.head = true; else break; }
-  return { w: sum ? grid.map(g => +(g * 100 / sum).toFixed(2)) : [], rows };
+  // جدول Word بلا اتجاه من اليمين: أول خلية فيه هي اليسرى، فتُعكس الخلايا حتى يبقى الترتيب كما يظهر في الملف
+  const rtl = !!one(one(tbl, 'tblPr'), 'bidiVisual'), w = sum ? grid.map(g => +(g * 100 / sum).toFixed(2)) : [];
+  if (!rtl) { rows.forEach(r => r.c.reverse()); w.reverse(); }
+  return { w, rows: rows.filter(r => r.c.some(c => c.skip || c.ps.length)) };
 }
 
 /** يقرأ ملف Word ويعيد كتلًا مرتبة: عنوان أو فقرة أو قائمة أو جدول */
