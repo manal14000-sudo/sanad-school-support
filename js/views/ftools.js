@@ -3,6 +3,7 @@
 import { h, raw, ic, head, toast, modal, lib, saveBlob, signPad, confirmBox, $, $$, cnt } from '../ui.js';
 import { S } from '../store.js';
 import { refresh } from './home.js';
+import { pickImage, cutBox } from '../imgcut.js';
 
 const CDN = 'https://cdn.jsdelivr.net/npm/';
 const PL = () => lib(CDN + 'pdf-lib@1.17.1/dist/pdf-lib.min.js', 'PDFLib');
@@ -126,6 +127,7 @@ const TOOLS = [
   ['img', 'الصور إلى PDF', 'image', '#0d7a60', 'حوّلي صور الأوراق والشواهد إلى ملف PDF واحد، صورة في كل صفحة.'],
   ['word', 'وورد إلى PDF', 'docs', '#2f6fb0', 'حوّلي ملف وورد (docx) إلى PDF جاهز للطباعة والمشاركة.'],
   ['ann', 'الكتابة والتوقيع على PDF', 'edit', '#c4660c', 'اكتبي نصًا، أو ارسمي بالقلم، أو ضعي توقيعك المحفوظ في أي صفحة.'],
+  ['bg', 'إزالة خلفية صورة', 'image', '#b2434b', 'اجعلي خلفية التوقيع أو الختم أو الشعار شفافة، ثم نزّليها صورة PNG.'],
 ];
 function page() {
   const s = mySig();
@@ -134,17 +136,19 @@ function page() {
   <section class="card ftsig"><header>${ic('check')}<h2>توقيعي</h2><span class="tag sp">${s ? 'محفوظ في هذا الجهاز' : 'غير محفوظ'}</span></header>
     <p class="warn">${ic('alert')}<span>${WARN}</span></p>
     <div class="ftsv">${s ? h`<img src="${s}" alt="توقيعي المحفوظ">` : h`<p class="mut">ارسمي توقيعك مرة واحدة، ثم ضعيه في أي ملف من «الكتابة والتوقيع على PDF».</p>`}</div>
-    <div class="row"><button class="btn" data-act="ftSig">${ic('edit')}${s ? 'تغيير التوقيع' : 'رسم توقيعي'}</button>${s ? h`<button class="btn ghost" data-act="ftSigDel">${ic('trash')}حذف التوقيع</button>` : ''}</div>
+    <div class="row"><button class="btn" data-act="ftSig">${ic('edit')}${s ? 'تغيير التوقيع' : 'رسم توقيعي'}</button><button class="btn ghost" data-act="ftSigUp">${ic('up')}رفع صورة توقيع</button>${s ? h`<button class="btn ghost" data-act="ftSigDel">${ic('trash')}حذف التوقيع</button>` : ''}</div>
     <p class="mut sm">يُحفظ التوقيع في هذا المتصفح على هذا الجهاز فقط، ولا يُرسل إلى المنصة. في جهاز آخر ترسمينه من جديد.</p></section>
   <p class="mut sm">تحويل الوورد يحافظ على معظم التنسيق، وقد يتغير شكل الجداول المعقدة أو الخطوط الخاصة قليلًا. راجعي الملف بعد التحويل.</p>`;
 }
 export const views = { ftools: { html: page } };
 export const acts = {
   ftGo: async e => { const k = e.dataset.v;
+    if (k === 'bg') { const f = await pickImage(); if (!f) return; const out = await cutBox(f, { title: 'إزالة خلفية صورة', intro: 'تُزال الخلفية (ورقة بيضاء أو ملونة) ويبقى الحبر أو الرسم، ثم تنزل الصورة شفافة.', ok: 'تنزيل PNG' }); if (!out) return; await saveBlob(`${base(f.name)} شفاف.png`, await (await fetch(out)).blob()); toast('نُزّلت الصورة الشفافة'); return; }
     if (k === 'merge') { const L = await pick('application/pdf,.pdf', true); if (!L.length) return; Object.assign(L, { accept: 'application/pdf,.pdf' }); orderBox('دمج ملفات PDF', L, 'رتّبي الملفات بالأسهم، ثم ادمجيها في ملف واحد.', 'دمج وتنزيل', F => busy('جارٍ الدمج…', () => merge(F))); }
     else if (k === 'img') { const L = await pick('image/*', true); if (!L.length) return; Object.assign(L, { accept: 'image/*' }); orderBox('الصور إلى PDF', L, 'رتّبي الصور بالأسهم، وكل صورة تكون في صفحة.', 'تحويل وتنزيل', F => busy('جارٍ التحويل…', () => images(F))); }
     else { const [f] = await pick(k === 'word' ? '.docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document' : 'application/pdf,.pdf'); if (!f) return;
       if (k === 'split') busy('جارٍ فتح الملف…', () => split(f)); else if (k === 'word') busy('جارٍ تحويل الملف…', () => word(f)); else busy('جارٍ فتح الملف…', () => annotate(f)); } },
   ftSig: async () => { if (!await confirmBox('قبل رسم توقيعك', WARN, 'فهمت، أرسم توقيعي')) return; const s = await signPad('توقيعي', 'وقّعي بتوقيع مختصر خاص بأوراق المدرسة.'); if (!s) return; setSig(s); toast('حُفظ توقيعك في هذا الجهاز'); refresh(); },
+  ftSigUp: async () => { if (!await confirmBox('قبل رفع توقيعك', WARN, 'فهمت، أرفع الصورة')) return; const f = await pickImage(); if (!f) return; const s = await cutBox(f, { title: 'توقيعي من صورة', intro: 'وقّعي على ورقة وصوّريها، وهذه النتيجة بعد إزالة الخلفية.', kind: 'sign', ok: 'حفظ التوقيع' }); if (!s) return; setSig(s); toast('حُفظ توقيعك في هذا الجهاز'); refresh(); },
   ftSigDel: async () => { if (!await confirmBox('حذف التوقيع', 'سيُحذف توقيعك المحفوظ من هذا الجهاز.', 'حذف')) return; setSig(null); toast('حُذف التوقيع'); refresh(); },
 };
