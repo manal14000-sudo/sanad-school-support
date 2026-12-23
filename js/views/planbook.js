@@ -85,7 +85,7 @@ const diamondFront = (title, port) => { const [W, H] = dims(port), [hy, gy] = ye
 // الغلافان بالصور (تصميم المشرفة بألوان سَنَد) للصفحة العرضية، والنصوص تُكتب فوقهما من بيانات المدرسة
 const frontCover = (title, port) => { if (port) return diamondFront(title, port); const [hy, gy] = years(), s = sch();
   return h`<div class="bkcov cvph"><img class="cvbg" src="icons/cover-front.jpg" alt="">
-    <div class="cvp"><p class="cvp-sch">${s.name || ''}</p><div class="cvp-orn"><i></i><b></b><i></i></div><h1 class="cvp-t">${title}</h1>
+    <div class="cvp"><p class="cvp-sch">${s.name || ''}</p><div class="cvp-orn"><i></i><b></b><i></i></div><h1 class="cvp-t" style="${title.length > 15 ? `font-size:${Math.max(40, Math.round(80 * 15 / title.length))}px` : ''}">${title}</h1>
       <i class="cvp-r1"></i><div class="cvp-yr"><span>${hy}</span><b>|</b><span>${gy}</span></div><i class="cvp-r2"></i>
       <div class="cvp-by"><div><small>إعداد مشرفة الدعم المدرسي</small><b>${sup()}</b></div><i></i><div><small>مديرة المدرسة</small><b>${s.principal || ''}</b></div></div></div></div>`; };
 const backCover = port => port ? darkBack(port) : h`<div class="bkcov cvph"><img class="cvbg" src="icons/cover-back.jpg" alt="رؤية المملكة 2030"></div>`;
