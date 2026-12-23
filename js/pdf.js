@@ -202,7 +202,8 @@ async function layout({ title, sub, parts, portrait, book }) {
       let tb; const tbl = () => { const t = document.createElement('table'); t.className = 'blk'; put(t, h`<colgroup>${x.w.map(w => h`<col style="width:${w}%">`)}</colgroup><thead><tr>${x.head.map(c => h`<th>${c}</th>`)}</tr></thead><tbody></tbody>`); pc.append(t); tb = t.tBodies[0]; return t; };
       let t = tbl(); if (over()) { t.remove(); page(); t = tbl(); }
       for (const r of x.rows) { const tr = document.createElement('tr'); put(tr, r.map(c => h`<td>${c}</td>`)); tb.append(tr); if (over() && tb.rows.length > 1) { tr.remove(); page(); tbl(); tb.append(tr); } else if (over()) { const pt = tb.closest('table'); tr.remove(); pt.remove(); page(); tbl(); tb.append(tr); } }
-    } else { const d = document.createElement('div'); d.className = 'blk'; put(d, x); pc.append(d); if (over() && pc.children.length > 1) { const last = pc.children[pc.children.length - 2], carry = last.querySelector?.(':scope>h3') && !last.querySelector('table') ? last : null; d.remove(); carry?.remove(); page(); if (carry) pc.append(carry); pc.append(d); } }
+    } else { if (/class="bkdh"/.test(String(x)) && pc.children.length && bot() - (pc.lastElementChild.offsetTop + pc.lastElementChild.offsetHeight) < 110) page(); // عنوان لا يبقى وحده في آخر الصفحة
+      const d = document.createElement('div'); d.className = 'blk'; put(d, x); pc.append(d); if (over() && pc.children.length > 1) { const last = pc.children[pc.children.length - 2], carry = last.querySelector?.(':scope>h3') && !last.querySelector('table') ? last : null; d.remove(); carry?.remove(); page(); if (carry) pc.append(carry); pc.append(d); } }
   }
   if (book) (book.back || []).forEach(full);
   const all = [...box.children], P = $$('.pf .pn', box); P.forEach((e, i) => { e.textContent = book ? `صفحة ${all.indexOf(e.closest('.pg')) + 1} من ${all.length}` : `صفحة ${i + 1} من ${P.length}`; });
