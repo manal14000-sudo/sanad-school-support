@@ -749,3 +749,14 @@ table.tbl{width:100%;border-collapse:collapse}.tbl th,.tbl td{border:1px solid v
 .cvd .cvby{margin-top:14px;padding-top:14px;border-top:1px solid rgba(201,162,74,.45);justify-content:center}.cvd .cvby small{color:#b8892e}.cvd .cvby b{color:#0c3b43}
 .cvd.port .cvby{flex-direction:column;gap:12px}
 .cvv30{background:#fff;border-radius:16px;padding:10px 18px;margin-top:10px;border:1px solid rgba(226,189,106,.6)}.cvv30 img{display:block;width:150px;height:auto}
+/* الغلافان بالصور */
+.bkcov.cvph{display:block;background:#f6f3ec;color:#0c3b43}.bkcov.cvph::after{display:none}
+.cvbg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.cvp{position:absolute;left:47.4%;right:2.3%;top:0;bottom:0;text-align:center}
+.cvp>*{position:absolute;left:0;right:0;margin:0}
+.cvp-sch{top:39.3%;font:700 26px/1.4 Cairo;color:#a87c27}
+.cvp-orn{top:46.6%;display:flex;align-items:center;justify-content:center;gap:16px}.cvp-orn i{width:150px;height:1.5px;background:#c9a24a}.cvp-orn b{width:11px;height:11px;background:#c9a24a;transform:rotate(45deg)}
+.cvp-t{top:51.6%;font:800 76px/1.3 Cairo;color:#0c3b43}
+.cvp-r1,.cvp-r2{display:block;left:19%!important;right:19%!important;height:1.5px;background:#c9a24a}.cvp-r1{top:67.9%}.cvp-r2{top:75.2%}
+.cvp-yr{top:69.4%;display:flex;justify-content:center;align-items:center;gap:24px;font:800 27px/1.4 Cairo;color:#0c3b43}.cvp-yr b{color:#c9a24a;font-weight:400}
+.cvp-by{top:81.2%;display:flex;justify-content:center;align-items:stretch;gap:36px}.cvp-by>div{display:grid;gap:6px;min-width:230px}.cvp-by small{font:600 17px Tajawal;color:#22394b}.cvp-by b{font:800 22px Cairo;color:#0c3b43}.cvp-by>i{width:1.5px;background:#c9a24a}

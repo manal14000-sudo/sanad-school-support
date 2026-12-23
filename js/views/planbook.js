@@ -77,12 +77,19 @@ function diamonds(W, H, port) {
   const G = D.filter(x => x.startsWith('<linear')).map(x => x.match(/<linearGradient[\s\S]*?<\/linearGradient>/)[0]).join('');
   return `<defs>${G}</defs>${S.join('')}${Z}` + D.join('').replace(/<linearGradient[\s\S]*?<\/linearGradient>/g, '');
 }
-const frontCover = (title, port) => { const [W, H] = dims(port), [hy, gy] = years(), s = sch();
+const diamondFront = (title, port) => { const [W, H] = dims(port), [hy, gy] = years(), s = sch();
   return h`<div class="bkcov cvd${port ? ' port' : ''}">${raw(`<svg class="bkart" viewBox="0 0 ${W} ${H}">${diamonds(W, H, port)}</svg>`)}
     <div class="cvdc">${logoOn() ? h`<div class="cvlg">${LOGO}<span><b>سَنَد</b><small>للدعم المدرسي</small></span></div>` : ''}
       ${s.name ? h`<p class="cvsch">${s.name}</p>` : ''}<h1>${title}</h1><div class="cvyr"><i></i><span>${hy}</span><b></b><span>${gy}</span><i></i></div>
       <div class="cvby"><div><small>إعداد مشرفة الدعم المدرسي</small><b>${sup()}</b></div>${s.principal ? h`<div><small>مديرة المدرسة</small><b>${s.principal}</b></div>` : ''}</div></div></div>`; };
-const backCover = port => { const [W, H] = dims(port), s = sch();
+// الغلافان بالصور (تصميم المشرفة بألوان سَنَد) للصفحة العرضية، والنصوص تُكتب فوقهما من بيانات المدرسة
+const frontCover = (title, port) => { if (port) return diamondFront(title, port); const [hy, gy] = years(), s = sch();
+  return h`<div class="bkcov cvph"><img class="cvbg" src="icons/cover-front.jpg" alt="">
+    <div class="cvp"><p class="cvp-sch">${s.name || ''}</p><div class="cvp-orn"><i></i><b></b><i></i></div><h1 class="cvp-t">${title}</h1>
+      <i class="cvp-r1"></i><div class="cvp-yr"><span>${hy}</span><b>|</b><span>${gy}</span></div><i class="cvp-r2"></i>
+      <div class="cvp-by"><div><small>إعداد مشرفة الدعم المدرسي</small><b>${sup()}</b></div><i></i><div><small>مديرة المدرسة</small><b>${s.principal || ''}</b></div></div></div></div>`; };
+const backCover = port => port ? darkBack(port) : h`<div class="bkcov cvph"><img class="cvbg" src="icons/cover-back.jpg" alt="رؤية المملكة 2030"></div>`;
+const darkBack = port => { const [W, H] = dims(port), s = sch();
   return h`<div class="bkcov cvb${port ? ' port' : ''}">${raw(`<svg class="bkart" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${spread(W, H, 'b')}</svg>`)}${corners('#e2bd6a')}
     <div class="bkc"><div class="bkmed">${raw(`<svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="96" fill="none" stroke="#e2bd6a" stroke-width="2"/><circle cx="100" cy="100" r="86" fill="rgba(4,32,38,.45)" stroke="#e2bd6a" stroke-width=".8" stroke-dasharray="2 6"/><path transform="translate(60 60)" d="${STAR}" fill="none" stroke="#e2bd6a" stroke-width="1.2" opacity=".55"/></svg>`)}${logoOn() ? LOGO : ''}</div>
       <p class="bkline">${QUOTES[0]}</p><div class="bkrule"><i></i><b></b><i></i></div>${s.name ? h`<p class="bksch">${s.name}</p>` : ''}<div class="cvv30"><img src="icons/vision2030.png" alt="رؤية المملكة 2030"></div><p class="bksm">أُعد عبر منصة سَنَد للدعم المدرسي</p></div></div>`; };
