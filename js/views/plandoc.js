@@ -18,7 +18,12 @@ export function tidy(s) {
     .replace(/\s+([\u064b-\u0652])/g, '$1')
     .replace(/(^|[\s(«])([\u0621-\u064a]) ([\u0621-\u064a])(?=$|[\s.،:؛)»])/g, '$1$2$3')
     .replace(/([\u0621-\u064a]{2,}) ([\u0621-\u0647\u0649-\u064a])(?=$|[\s.،:؛)»(«])/g, (m, a, b) => a.endsWith(b) ? a : a + b)
-    .replace(/\(\s+/g, '(').replace(/\s+\)/g, ')').trim();
+    .replace(/\(\s+/g, '(').replace(/\s+\)/g, ')')
+    // أخطاء نسخ شائعة من ملفات PDF: «الداء» بدل «الأداء»، ورقم عشري مقلوب ملتصق بالمستوى، وقوس مقلوب بعد النقطتين
+    .replace(/(^|\s)مستوى الداء(?=\s)/g, '$1مستوى الأداء')
+    .replace(/(^|\s)(\d)[,،](\d{2})(?=\s*(?:متميز|متقدم|منطلق|مبتدئ|التميز|التقدم|الانطلاق|التهيئة))\s*/g, '$1$3.$2 ')
+    .replace(/:\s*\)\s*([^()]+?)\s*$/, ': ($1)')
+    .trim();
 }
 const styleOf = p => val(one(one(p, 'pPr'), 'pStyle')) || '';
 const isBold = p => { const r = p.getElementsByTagNameNS(W, 'r'); if (!r.length) return false; return [...r].every(x => { const t = x.getElementsByTagNameNS(W, 't')[0]; if (!t || !t.textContent.trim()) return true; const b = x.getElementsByTagNameNS(W, 'b')[0]; return b && val(b) !== '0' && val(b) !== 'false'; }); };
