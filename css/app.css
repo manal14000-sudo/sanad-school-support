@@ -790,3 +790,7 @@ table.tbl{width:100%;border-collapse:collapse}.tbl th,.tbl td{border:1px solid v
 .pg .dtb td.vms{border-bottom-color:transparent}.pg .dtb td.vmc{border-top-color:transparent}.pg .dtb td.vmc:not(.vml){border-bottom-color:transparent}
 .pg .dtb td.vms,.pg .dtb td.vmc{background:#eef5f1!important;font-weight:700;color:#0c3b43}
 .pg .dtb tr.tight td{font-size:11px;line-height:1.4;padding:3px 5px}
+/* سطر «تصميم وتطوير» أسفل القائمة وصفحة الدخول */
+#side .cr .crd,.gfoot .crd{display:block;margin-top:4px}#side .cr .crd b,.gfoot .crd b{color:#e2bd6a;font-weight:700}
+#side .cr small,.gfoot small{display:block;font-size:12px;opacity:.85;margin-top:2px}
+.gfoot{line-height:1.6}
