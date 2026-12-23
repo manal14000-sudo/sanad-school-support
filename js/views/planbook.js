@@ -61,12 +61,12 @@ const arch = (W, H, port) => { const w = port ? W * .78 : W * .52, x0 = (W - w) 
   return `<path d="${d(0)}" fill="rgba(4,30,36,.58)" stroke="#e2bd6a" stroke-width="2.4"/><path d="${d(12)}" fill="none" stroke="#e2bd6a" stroke-width=".9" opacity=".75"/><path d="M${m - 9} ${ap - 9}l9 -9 9 9 -9 9z" fill="#e2bd6a"/><circle cx="${m}" cy="${ap - 24}" r="3.2" fill="#e2bd6a"/>`; };
 const dims = port => port ? [794, 1123] : [1123, 794];
 const frontCover = (title, port) => { const [W, H] = dims(port), [hy, gy] = years(), s = sch();
-  return h`<div class="bkcov fr${port ? ' port' : ''}">${raw(`<svg class="bkart" viewBox="${W} 0 ${W} ${H}" preserveAspectRatio="none">${spread(W, H, 'f')}</svg><svg class="bkart" viewBox="0 0 ${W} ${H}">${arch(W, H, port)}</svg>`)}${corners('#e2bd6a')}
+  return h`<div class="bkcov cvf${port ? ' port' : ''}">${raw(`<svg class="bkart" viewBox="${W} 0 ${W} ${H}" preserveAspectRatio="none">${spread(W, H, 'f')}</svg><svg class="bkart" viewBox="0 0 ${W} ${H}">${arch(W, H, port)}</svg>`)}${corners('#e2bd6a')}
     <div class="bkc">${logoOn() ? h`<div class="bklogo sm">${LOGO}<small>سَنَد للدعم المدرسي</small></div>` : ''}${s.name ? h`<p class="bksch">${s.name}</p>` : ''}
       <div class="bkrule"><i></i><b></b><i></i></div><h1>${title}</h1><div class="bkyr"><span>${hy}</span><b></b><span>${gy}</span></div>
       <div class="bkby">${h`<div><small>إعداد مشرفة الدعم المدرسي</small><b>${sup()}</b></div>`}${s.principal ? h`<i></i><div><small>مديرة المدرسة</small><b>${s.principal}</b></div>` : ''}</div></div></div>`; };
 const backCover = port => { const [W, H] = dims(port), s = sch();
-  return h`<div class="bkcov bk${port ? ' port' : ''}">${raw(`<svg class="bkart" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${spread(W, H, 'b')}</svg>`)}${corners('#e2bd6a')}
+  return h`<div class="bkcov cvb${port ? ' port' : ''}">${raw(`<svg class="bkart" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none">${spread(W, H, 'b')}</svg>`)}${corners('#e2bd6a')}
     <div class="bkc"><div class="bkmed">${raw(`<svg viewBox="0 0 200 200" aria-hidden="true"><circle cx="100" cy="100" r="96" fill="none" stroke="#e2bd6a" stroke-width="2"/><circle cx="100" cy="100" r="86" fill="rgba(4,32,38,.45)" stroke="#e2bd6a" stroke-width=".8" stroke-dasharray="2 6"/><path transform="translate(60 60)" d="${STAR}" fill="none" stroke="#e2bd6a" stroke-width="1.2" opacity=".55"/></svg>`)}${logoOn() ? LOGO : ''}</div>
       <p class="bkline">${QUOTES[0]}</p><div class="bkrule"><i></i><b></b><i></i></div>${s.name ? h`<p class="bksch">${s.name}</p>` : ''}<p class="bksm">أُعد عبر منصة سَنَد للدعم المدرسي</p></div></div>`; };
 // زخرفة الصفحات الداخلية: زوايا ذهبية وشعار شفاف أسفل الصفحة
