@@ -21,21 +21,29 @@ do $$ begin
   begin execute 'alter publication supabase_realtime add table public.plan_notes';
   exception when duplicate_object or undefined_object then null; end;
 end $$;
-create policy r on public.plan_notes for select to authenticated using (public.my_role() in ('observer','supervisor'));
-create policy i on public.plan_notes for insert to authenticated with check (public.my_role() in ('observer','supervisor') and owner = auth.uid());
-create policy u on public.plan_notes for update to authenticated using (owner = auth.uid() or public.my_role() = 'supervisor') with check (true);
+-- المديرة: ترى التغذية الراجعة على خططها وعلى ما أرسلته لها مشرفة الدعم، وتكتب عليها
+create or replace function private.principal_plan(_plan text) returns boolean
+language sql stable security definer set search_path = '' as
+$$ select exists (select 1 from public.plans p where p.school = public.my_school() and p.id = _plan and p.data->>'type' <> 'support' and (p.owner = auth.uid() or p.data->>'status' = 'sent')) $$;
+create policy r on public.plan_notes for select to authenticated using (public.my_role() in ('observer','supervisor') or (public.my_role() = 'principal' and private.principal_plan(data->>'plan')));
+create policy i on public.plan_notes for insert to authenticated with check (owner = auth.uid() and (public.my_role() in ('observer','supervisor') or (public.my_role() = 'principal' and private.principal_plan(data->>'plan'))));
+create policy u on public.plan_notes for update to authenticated using (owner = auth.uid() or public.my_role() = 'supervisor' or (public.my_role() = 'principal' and private.principal_plan(data->>'plan'))) with check (true);
 create policy d on public.plan_notes for delete to authenticated using (owner = auth.uid() or public.my_role() = 'supervisor');
 
--- تنبيه مشرفات الدعم عند وصول تغذية راجعة من مشرف التنفيذ على خطة
+-- تنبيه صاحبة الخطة عند وصول تغذية راجعة عليها (ومشرفات الدعم حين يكتب مشرف التنفيذ)
 create or replace function private.on_plan_note() returns trigger
 language plpgsql security definer set search_path = '' as $$
-declare nm text; s record;
+declare nm text; po uuid; s record; who text := case public.my_role() when 'observer' then 'مشرف التنفيذ' when 'supervisor' then 'مشرفة الدعم' when 'principal' then 'مديرة المدرسة' else '' end;
 begin
-  if public.my_role() <> 'observer' then return new; end if;
-  select coalesce(p.data->>'title', '') into nm from public.plans p where p.school = new.school and p.id = new.data->>'plan';
-  for s in select id from public.profiles where school = new.school and role = 'supervisor' loop
-    perform private.notify(s.id::text, 'تغذية راجعة جديدة من مشرف التنفيذ على «' || coalesce(nm, '') || '»', 'plans');
-  end loop;
+  select coalesce(p.data->>'title', ''), p.owner into nm, po from public.plans p where p.school = new.school and p.id = new.data->>'plan';
+  if po is not null and po is distinct from auth.uid() then
+    perform private.notify(po::text, 'تغذية راجعة جديدة من ' || who || ' على «' || coalesce(nm, '') || '»', 'plans');
+  end if;
+  if public.my_role() = 'observer' then
+    for s in select id from public.profiles where school = new.school and role = 'supervisor' and id is distinct from po loop
+      perform private.notify(s.id::text, 'تغذية راجعة جديدة من مشرف التنفيذ على «' || coalesce(nm, '') || '»', 'plans');
+    end loop;
+  end if;
   return new;
 end $$;
 drop trigger if exists n_plan on public.plan_notes;
@@ -111,3 +119,95 @@ begin
   return new;
 end $$;
 drop trigger if exists n_meet on public.meetings; create trigger n_meet after insert or update on public.meetings for each row execute function private.on_meeting();
+
+
+-- ═══════════ من يكتب ماذا ═══════════
+-- خطة التحسين: تكتبها المديرة وترسلها لمشرفة الدعم للمراجعة (review) فتعيدها بالتغذية الراجعة (returned)،
+--              أو تكتبها مشرفة الدعم وترسلها للمديرة مساعدةً (sent) فتعتمدها وتنشرها.
+-- الخطة التشغيلية: للمديرة، ومشرفة الدعم تراجعها بالتغذية الراجعة. خطة الدعم: لمشرفة الدعم وحدها، ويطّلع عليها مشرف التنفيذ.
+drop policy if exists r on public.plans; drop policy if exists i on public.plans; drop policy if exists u on public.plans; drop policy if exists d on public.plans;
+create policy r on public.plans for select to authenticated using (public.is_member() and (
+  owner = auth.uid()
+  or (public.my_role() = 'supervisor' and (data->>'type' = 'support' or data->>'status' in ('review','returned','published')))
+  or (public.my_role() = 'principal' and data->>'type' <> 'support' and data->>'status' in ('published','sent'))
+  or (public.my_role() = 'teacher' and data->>'type' <> 'support' and data->>'status' = 'published')));
+create policy i on public.plans for insert to authenticated with check (
+  (public.my_role() = 'supervisor' and data->>'type' in ('improve','support'))
+  or (public.my_role() = 'principal' and data->>'type' in ('improve','operational')));
+create policy u on public.plans for update to authenticated using (
+  owner = auth.uid()
+  or (public.my_role() = 'supervisor' and data->>'type' <> 'support' and data->>'status' = 'review')
+  or (public.my_role() = 'principal' and data->>'type' = 'improve' and data->>'status' = 'sent'))
+  with check ((owner = auth.uid() and ((public.my_role() = 'supervisor' and data->>'type' in ('improve','support')) or (public.my_role() = 'principal' and data->>'type' in ('improve','operational'))))
+  or (public.my_role() = 'supervisor' and data->>'status' = 'returned')
+  or (public.my_role() = 'principal' and data->>'status' in ('published','returned')));
+create policy d on public.plans for delete to authenticated using (owner = auth.uid());
+
+create or replace function private.on_publish() returns trigger
+language plpgsql security definer set search_path = '' as $$
+declare t text := coalesce(new.data->>'title',''); st text := new.data->>'status'; ch boolean := tg_op = 'INSERT' or old.data->>'status' is distinct from st; x record;
+begin
+  if not ch then return null; end if;
+  if st = 'published' then
+    if new.data->>'type' = 'support' then
+      perform private.notify('role:observer', 'نشرت مشرفة الدعم خطة الدعم: ' || t, 'plans');
+    else
+      perform private.notify('role:teacher', 'نُشرت خطة جديدة: ' || t, 'plans');
+      perform private.notify('role:principal', 'نُشرت خطة جديدة: ' || t, 'plans');
+      perform private.notify('role:observer', 'نُشرت خطة جديدة: ' || t, 'plans');
+    end if;
+  elsif st = 'review' then
+    perform private.notify('role:supervisor', 'أرسلت المديرة «' || t || '» لمراجعتك وتغذيتك الراجعة', 'plans');
+  elsif st = 'returned' then
+    perform private.notify(new.owner::text, 'أعادت مشرفة الدعم «' || t || '» مع تغذيتها الراجعة', 'plans');
+  elsif st = 'sent' then
+    perform private.notify('role:principal', 'أرسلت لك مشرفة الدعم «' || t || '» مساعدةً، للاطلاع والاعتماد', 'plans');
+  end if;
+  return null;
+end $$;
+
+-- تحليل سوات: تكتبه المديرة، ومشرفة الدعم أيضًا
+drop policy if exists i on public.swot; drop policy if exists u on public.swot; drop policy if exists d on public.swot;
+create policy i on public.swot for insert to authenticated with check (public.my_role() in ('supervisor','principal'));
+create policy u on public.swot for update to authenticated using (public.my_role() in ('supervisor','principal')) with check (public.my_role() in ('supervisor','principal'));
+create policy d on public.swot for delete to authenticated using (public.my_role() in ('supervisor','principal'));
+
+-- نتائج نافس: ترفعها المديرة أيضًا، وتعدّل ما رفعته
+drop policy if exists pi on public.reports; drop policy if exists pu on public.reports; drop policy if exists pd on public.reports;
+create policy pi on public.reports for insert to authenticated with check (public.my_role() = 'principal' and data->>'type' = 'nafs');
+create policy pu on public.reports for update to authenticated using (public.my_role() = 'principal' and owner = auth.uid()) with check (data->>'type' = 'nafs');
+create policy pd on public.reports for delete to authenticated using (public.my_role() = 'principal' and owner = auth.uid());
+
+-- أولويات التحسين: يطّلع مشرف التنفيذ على نسب الإنجاز وملفاتها
+drop policy if exists v on public.tracks;
+create policy v on public.tracks for select to authenticated using (public.my_role() = 'observer');
+
+-- أدوات الدعم: لمشرفة الدعم وحدها، وتراها المديرة إذا أرسلتها لها للتوقيع والاعتماد. يوقّع مشرف التنفيذ والمديرة عبر الدالة فقط
+drop policy if exists p on public.tools;
+create policy p on public.tools for select to authenticated using (public.my_role() = 'principal' and data->>'share' = 'true');
+create or replace function public.sign_tool(_id text, _img text) returns void
+language plpgsql security definer set search_path = '' as $$
+declare r text := public.my_role(); d jsonb; k text;
+begin
+  if coalesce(_img,'') !~ '^data:image/png;base64,[A-Za-z0-9+/=]+$' or length(_img) > 300000 then raise exception 'التوقيع غير صالح'; end if;
+  select data into d from public.tools where school = public.my_school() and id = _id;
+  if d is null then raise exception 'الوثيقة غير موجودة'; end if;
+  if r = 'principal' and d->>'share' = 'true' then k := 'principal'; elsif r = 'observer' then k := 'observer'; else raise exception 'غير مسموح لدورك'; end if;
+  update public.tools set data = jsonb_set(coalesce(data,'{}'::jsonb), '{sign}', coalesce(data->'sign','{}'::jsonb) || jsonb_build_object(k, jsonb_build_object('img', _img, 'name', (select name from public.profiles where id = auth.uid()), 'at', now()))), updated_at = now()
+    where school = public.my_school() and id = _id;
+  perform private.notify(owner::text, case k when 'principal' then 'اعتمدت المديرة «' else 'وقّع مشرف التنفيذ على «' end || coalesce(d->>'title','') || '»', 'tools') from public.tools where school = public.my_school() and id = _id;
+end $$;
+revoke all on function public.sign_tool(text, text) from public, anon; grant execute on function public.sign_tool(text, text) to authenticated;
+create or replace function private.on_tool_share() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  if new.data->>'share' = 'true' and (tg_op = 'INSERT' or old.data->>'share' is distinct from 'true') then
+    perform private.notify('role:principal', 'أرسلت لك مشرفة الدعم «' || coalesce(new.data->>'title','') || '» للاطلاع والتوقيع والاعتماد', 'tools');
+  end if;
+  return null;
+end $$;
+drop trigger if exists n_share on public.tools; create trigger n_share after insert or update on public.tools for each row execute function private.on_tool_share();
+
+-- تنبيهات مشرف التنفيذ: تصله الدعوات والتنبيهات الموجهة له ولدوره
+drop policy if exists v on public.notifications;
+create policy v on public.notifications for select to authenticated using (public.my_role() = 'observer' and data->>'to' in (auth.uid()::text, 'role:observer'));

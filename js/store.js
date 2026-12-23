@@ -99,6 +99,7 @@ function supa() {
     async needsSubmit(a) { ok(await sb.rpc('needs_submit', a)); },
     async reload(t) { await load(t); ping(t); },
     async quoteLog() { return Object.fromEntries((ok(await sb.rpc('quote_log')) || []).map(r => [r.id, r.day])); },
+    async signTool(id, img) { ok(await sb.rpc('sign_tool', { _id: id, _img: img })); },
     async bankUse(ids) { if (!ids.length) return; ok(await sb.rpc('bank_use', { ids })); ids.forEach(i => { const b = T.bank.get(i); if (b) b.uses = (b.uses || 0) + 1; }); },
     async achievements() { S.ach = ok(await sb.rpc('achievements')); },
     async upload(file, restricted) {

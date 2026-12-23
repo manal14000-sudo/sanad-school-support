@@ -808,3 +808,9 @@ table.tbl{width:100%;border-collapse:collapse}.tbl th,.tbl td{border:1px solid v
 .tlhm{display:flex;flex-wrap:wrap;gap:8px 22px;margin:0 0 8px}.tlhm span{font-size:14.5px}
 .tlh2 .tla{display:flex;gap:6px;align-items:center;flex:none}
 @media (max-width:760px){.tlhf{grid-template-columns:1fr}}
+/* السيرة الذاتية: رؤيتي ورسالتي */
+.cvvmg{display:grid;grid-template-columns:1fr 1fr;gap:14px}.cvvmg>div{padding:12px 14px;border-radius:12px;background:rgba(226,189,106,.10);border:1px solid rgba(226,189,106,.35)}
+.cvvmg small{display:flex;gap:6px;align-items:center;font-weight:800;color:var(--gold);font-size:13px}.cvvmg p{margin:6px 0 0;line-height:1.9;white-space:pre-line}
+@media (max-width:760px){.cvvmg{grid-template-columns:1fr}}
+.prfl{display:flex;flex-wrap:wrap;gap:6px;flex-basis:100%}
+.tlsgs{margin-top:12px}.tlsg{display:grid;gap:6px;justify-items:start;padding:10px 12px;border:1px dashed var(--line);border-radius:12px}

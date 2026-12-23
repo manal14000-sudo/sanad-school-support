@@ -1,5 +1,5 @@
 // شاشة العرض: لوحة رسوم بيانية لشاشة المدرسة، مع تحديث درجات المؤشرات أولًا بأول
-import { h, raw, ic, put, $, $$, LOGO, btn, empty, head, pc, formBox, confirmBox, toast, modal, fmt, cnt } from '../ui.js';
+import { h, raw, ic, put, $, $$, LOGO, btn, empty, head, pc, formBox, confirmBox, toast, modal, fmt, cnt, fileLink } from '../ui.js';
 import { all, get, can, S, api, school } from '../store.js';
 import { AREAS, LEVELS, levelOf, SOURCES, areaName, areaRank, areaColor, gradeName, GRADES, QUADS } from '../data.js';
 import { refresh, latest, avg, pairs } from './home.js';
@@ -135,10 +135,13 @@ export async function tv(token, G = '') {
 // ───── صفحة الإعداد والتحديث ─────
 const ui = { src: '', st: '', a: '', g: null }, editor = () => can('supervisor', 'principal');
 const cur = () => { const A = Object.keys(SRC).filter(latest); if (ui.src === 'prio') return latest(A[0]) || null; if (!A.includes(ui.src)) ui.src = A[0] || ''; const r = ui.src && latest(ui.src), L = gradesOf(r); if (ui.g == null || ui.g && !L.includes(ui.g)) ui.g = L[0] || null; return r; };
+// ملفات أولويات التحسين: ترفعها المديرة ومشرفة الدعم، ويراها الجميع
+const prTrack = p => { const r = prRep(p), x = r?.rows.find(q => keyOf(q) === p.key); return r && x ? get('tracks', trackId(r.id, x)) : null; };
+const prFiles = p => { const F = prTrack(p)?.files || []; return F.length ? h`<div class="prfl">${F.map(f => fileLink(f))}</div>` : ''; };
 async function save(r, key, part) {
   const x = r.rows.find(q => keyOf(q) === key), id = trackId(r.id, x), o = get('tracks', id), v = part.now ?? o?.now ?? x.score;
   if (!(v >= 0 && v <= 100)) throw new Error('الدرجة من 0 إلى 100.');
-  const d = { report: r.id, key, now: r2(v), state: part.state ?? o?.state ?? 'work', note: part.note ?? o?.note ?? '', log: [...(o?.log || []), ...(v !== (o?.now ?? x.score) ? [{ d: new Date().toISOString(), v: r2(v), by: S.me.name }] : [])].slice(-30) };
+  const d = { report: r.id, key, now: r2(v), state: part.state ?? o?.state ?? 'work', note: part.note ?? o?.note ?? '', files: part.files ?? o?.files ?? [], log: [...(o?.log || []), ...(v !== (o?.now ?? x.score) ? [{ d: new Date().toISOString(), v: r2(v), by: S.me.name }] : [])].slice(-30) };
   if (o) await api.patch('tracks', id, d); else await api.put('tracks', d, id); refresh(); redraw();
 }
 function editCard(r, key) {
@@ -166,13 +169,14 @@ function prioPage(A) {
   <div class="srcs">${A.map(k => { const q = latest(k), z = q && mine(q); return h`<button class="card hov" data-act="scSrc" data-id="${k}" aria-pressed="false" ${q ? '' : raw('disabled')}><span class="ib">${ic(SRC[k][1])}</span><span><b>${SRC[k][0]}</b><small>${q ? SRC[k][2] : 'لا يوجد تقرير معتمد'}</small></span>${q ? h`<strong class="ltr">${z.N ? z.rows.length : z.now + '%'}</strong>` : ''}</button>`; })}${prioCard()}</div>
   <section class="card scgo"><div class="prev" aria-hidden="true">${O[1] ? h`<div class="scr in-page"><header>${LOGO}<div><h1>أولويات التحسين</h1></div><h2>${O[1].t}</h2></header><main>${O[1].b}</main></div>` : ''}</div><div class="list"><h2>أولويات التحسين</h2><p class="mut">لكل أولوية عمودان: «سابقًا» درجة التقويم، و«حاليًا» أين وصلتِ، والهدف 100%. وبعدها شريحة لكل أولوية، وتتقلب الشرائح لحالها.</p><div class="acts">${btn('scPrioPlay', 'عرض على هذه الشاشة', 'tv', { cls: 'gold' })}</div></div></section>
   <section class="card"><header>${ic('target')}<h2>اختيار الأولويات للعرض</h2><span class="tag">${S_.size} من ${P.length}</span><span class="sp row">${btn('scPrioAll', 'الكل', 'check', { cls: 'ghost mini' })}${btn('scPrioTop', 'أدنى 5', 'trend', { cls: 'ghost mini' })}</span></header>
-  ${editor() && S_.size ? h`<div class="prnow"><h3>${ic('trend')} أين وصلنا الآن؟</h3><p class="mut sm">اكتبي نسبة إنجازك الحالية في كل أولوية، من 0 إلى 100. «سابقًا» يبقى درجة التقرير كما هي.</p>${prioSel().map(p => h`<div class="it" style="--dc:${areaColor(p.area)}"><span><b>${p.text}</b><small class="mut">سابقًا ${pc(p.main)}</small></span><label class="pn2"><span>حاليًا</span><input type="number" lang="en" dir="ltr" min="0" max="100" step="any" inputmode="decimal" value="${prNow(p)}" data-ch="scPrioNow" data-id="${p.key}" aria-label="النسبة الحالية: ${p.text}"><span>%</span></label></div>`)}</div>` : ''}
-  <div class="list prpk">${P.map(p => h`<label class="it" style="--dc:${areaColor(p.area)}"><input type="checkbox" data-ch="scPrioPick" data-id="${p.key}" ${S_.has(p.key) ? raw('checked') : ''}><span><b>${p.text}</b><small class="mut">${areaName(p.area)}</small></span><b class="ltr">${pc(p.main)}</b></label>`)}</div></section>`;
+  ${editor() && S_.size ? h`<div class="prnow"><h3>${ic('trend')} أين وصلنا الآن؟</h3><p class="mut sm">اكتبي نسبة إنجازك الحالية في كل أولوية، من 0 إلى 100. «سابقًا» يبقى درجة التقرير كما هي.</p>${prioSel().map(p => h`<div class="it" style="--dc:${areaColor(p.area)}"><span><b>${p.text}</b><small class="mut">سابقًا ${pc(p.main)}</small></span><label class="pn2"><span>حاليًا</span><input type="number" lang="en" dir="ltr" min="0" max="100" step="any" inputmode="decimal" value="${prNow(p)}" data-ch="scPrioNow" data-id="${p.key}" aria-label="النسبة الحالية: ${p.text}"><span>%</span></label><button class="btn ghost mini" data-act="scPrioFile" data-id="${p.key}">${ic('up')}إرفاق ملف</button>${prFiles(p)}</div>`)}</div>` : ''}
+  <div class="list prpk">${P.map(p => h`<label class="it" style="--dc:${areaColor(p.area)}"><input type="checkbox" data-ch="scPrioPick" data-id="${p.key}" ${S_.has(p.key) ? raw('checked') : ''}><span><b>${p.text}</b><small class="mut">${areaName(p.area)}</small>${editor() ? '' : prFiles(p)}</span><b class="ltr">${pc(p.main)}</b></label>`)}</div></section>`;
 }
 export const views = { screen: { html: page }, prio: { html: () => { ui.src = 'prio'; return page(); } } };
 export const acts = {
   scPrio: () => { ui.src = 'prio'; refresh(); },
   scPrioNow: async e => { const p = prios().find(x => x.key === e.dataset.id), r = p && prRep(p), v = +e.value; if (!r) return; if (!(e.value !== '' && v >= 0 && v <= 100)) { e.value = prNow(p); return toast('النسبة من 0 إلى 100'); } await save(r, p.key, { now: v, state: v >= 100 ? 'done' : 'work' }); toast('حُفظت النسبة الحالية'); },
+  scPrioFile: e => { const p = prios().find(x => x.key === e.dataset.id), r = p && prRep(p); if (!r) return; formBox('إرفاق ملف للأولوية', [{ k: 'f', label: 'الملف (PDF أو صورة أو Word أو Excel)', type: 'file', req: 1, full: 1 }], async (v, say) => { say('جارٍ رفع الملف…'); const f = await api.upload(v.f[0]); await save(r, p.key, { files: [...(prTrack(p)?.files || []), f].slice(-12) }); toast('أُرفق الملف'); }, { ok: 'رفع', intro: p.text }); },
   scPrioPick: e => { const k = new Set(prioSel().map(p => p.key)); e.checked ? k.add(e.dataset.id) : k.delete(e.dataset.id); prioSave([...k]); refresh(); },
   scPrioAll: () => { prioSave(prios().map(p => p.key)); refresh(); }, scPrioTop: () => { prioSave(prios().slice(0, 5).map(p => p.key)); refresh(); },
   scPrioPlay: () => { if (!prioSel().length) return toast('اختاري أولوية واحدة على الأقل'); play({ data: () => ({ slides: [...progSlides(prioSel()), ...prioSlides(prioSel())] }), name: () => school().name || '', close: () => refresh() }); document.documentElement.requestFullscreen?.().catch(() => 0); },
