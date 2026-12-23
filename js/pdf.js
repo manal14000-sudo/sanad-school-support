@@ -183,7 +183,13 @@ async function layout({ title, sub, parts, portrait, book }) {
         // الصف لا يتسع في صفحة كاملة: ينقل آخر الفقرات من كل خلية إلى صف تكملة في الصفحة التالية
         const rest = r.map(c => ({ ...c, ps: [], vm: c.vm === 's' || c.vm === 'c' ? 'c' : '', src: c.src || c.ps }));
         const cells = [...tr.children]; let moved = 0;
-        while (over()) { let k = -1, n = 0; r.forEach((c, i) => { if (c.ps.length > n) { n = c.ps.length; k = i; } }); if (n <= 1) break; rest[k].ps.unshift(r[k].ps.pop()); put(cells[k], h`${r[k].ps}`); moved++; }
+        while (over()) { let k = -1, n = 0; r.forEach((c, i) => { if (c.ps.length > n) { n = c.ps.length; k = i; } });
+          if (n > 1) { rest[k].ps.unshift(r[k].ps.pop()); put(cells[k], h`${r[k].ps}`); moved++; continue; }
+          // فقرة واحدة طويلة: تُقسم عند كلمة، فيكمل باقيها في الصفحة التالية
+          let hi = 0; cells.forEach((e, i) => { if (r[i].ps.length && e.scrollHeight > (cells[hi]?.scrollHeight || 0)) hi = i; }); const e = cells[hi], W = (e.textContent || '').trim().split(/\s+/); if (W.length < 4) break;
+          let lo = 1, up = W.length - 1; const tryN = m => { put(e, h`<p>${W.slice(0, m).join(' ')}</p>`); return !over(); };
+          while (lo < up) { const mid = Math.ceil((lo + up) / 2); if (tryN(mid)) lo = mid; else up = mid - 1; }
+          if (!tryN(lo)) break; r[hi].ps = [h`<p>${W.slice(0, lo).join(' ')}</p>`]; rest[hi].ps.unshift(h`<p>${W.slice(lo).join(' ')}</p>`); moved++; }
         if (over()) tr.classList.add('tight');
         if (moved) { rest.forEach((c, i) => { if (!c.ps.length && r[i].vm !== 's' && r[i].vm !== 'c') c.vm = 'c', c.src = []; }); Q.unshift(rest); page(); tbl(); }
       }
