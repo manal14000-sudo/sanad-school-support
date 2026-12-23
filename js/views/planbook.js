@@ -244,7 +244,7 @@ const planRows = () => Object.keys(ORDER).flatMap(type => { const L = plansOf().
   return L.length ? L.map(p => ({ id: 'p:' + p.id, t: PLAN[type], icon, c, sub: wordOnly(p) ? `${p.title}، ملف Word يُعاد تنسيقه بخطوط الملف وجداوله` : pdfOnly(p) ? `${p.title}، ملف PDF تُدرج صفحاته كما هي. ارفعيها ملف Word ليُعاد تنسيقها` : `${p.title}، ${cnt(p.items.length, 'إجراء واحد', 'إجراءان', 'إجراءات', 'إجراءً')}`, has: true, p }))
     : [{ id: 'e:' + type, t: PLAN[type], icon, c, sub: 'لا توجد خطة محفوظة بعد، فيطلع في الملف جدولها بأعمدته فارغًا للتعبئة', has: true, empty: type }]; });
 const PH = ['م', 'المؤشر', 'الدرجة', 'الإجراء', 'المسؤولية', 'الفترة', 'مؤشر القياس والمستهدف', 'الشواهد', 'الأثر المتوقع'];
-const emptyPlan = type => [h`<p class="bknote">${ic('edit')}لم تُحفظ ${PLAN[type]} في سَنَد بعد، وهذا جدولها للتعبئة. ابنيها من «التخطيط» فتطلع هنا بإجراءاتها.</p>`, { head: PH, w: [3, 14, 6, 22, 11, 8, 13, 10, 13], rows: Array.from({ length: 8 }, (_, i) => [i + 1, '', '', '', '', '', '', '', '']) }];
+const emptyPlan = type => [h`<p class="bknote">${ic('edit')}لم تُحفظ ${PLAN[type]} في سَنَد بعد، وهذا جدولها للتعبئة. ابنيها من «الخطط والمبادرات» فتطلع هنا بإجراءاتها.</p>`, { head: PH, w: [3, 14, 6, 22, 11, 8, 13, 10, 13], rows: Array.from({ length: 8 }, (_, i) => [i + 1, '', '', '', '', '', '', '', '']) }];
 
 // اختيارات المشرفة تُحفظ في المتصفح
 const BK = 'sanad-book', DEF = { on: { vision: 1, vm: 1, gaps: 1, rank: 1, external: 1, self: 1, nafs: 1, swot: 1, prio: 1 }, m: {}, rk: { src: 'external', unit: 'ind', order: 'both', n: '5', pos: 'start' }, or: 'l', cv: 'photo', title: 'الخطة المدرسية' };
@@ -256,7 +256,7 @@ const modeOf = (s, x) => s.m[x.id] || x.modes?.[0][0];
 // خطة مرفوعة ملف Word: محتواها كما كتبته، بتنسيق كتاب الخطة
 async function wordParts(f) {
   try { return docParts(await docBlocks(await (await fetch(await api.url(f))).arrayBuffer())); }
-  catch { return [h`<p class="bknote">${ic('file')}تعذر قراءة ملف الخطة. افتحيه من «الخطط» وتأكدي أنه ملف Word بصيغة docx.</p>`]; }
+  catch { return [h`<p class="bknote">${ic('file')}تعذر قراءة ملف الخطة. افتحيه من «الخطط والمبادرات» وتأكدي أنه ملف Word بصيغة docx.</p>`]; }
 }
 // خطة مرفوعة ملف PDF: كل صفحة منها صورة في الكتاب كما هي
 async function pdfPages(f) {
@@ -264,7 +264,7 @@ async function pdfPages(f) {
     const P = await PDFJS(), buf = await (await fetch(await api.url(f))).arrayBuffer(), doc = await P.getDocument({ data: new Uint8Array(buf), isEvalSupported: false }).promise, out = [];
     for (let i = 1; i <= doc.numPages; i++) { const pg = await doc.getPage(i), vp = pg.getViewport({ scale: 2 }), c = document.createElement('canvas'); c.width = vp.width; c.height = vp.height; await pg.render({ canvasContext: c.getContext('2d'), viewport: vp }).promise; out.push({ fig: raw(`<img src="${c.toDataURL('image/jpeg', .9)}" style="width:100%;height:100%;display:block" alt="">`), nat: [vp.width / 2, vp.height / 2] }); }
     return out;
-  } catch { return [h`<p class="bknote">${ic('file')}تعذر قراءة ملف الخطة المرفوع. افتحيه من «الخطط» وتأكدي أنه PDF.</p>`]; }
+  } catch { return [h`<p class="bknote">${ic('file')}تعذر قراءة ملف الخطة المرفوع. افتحيه من «الخطط والمبادرات» وتأكدي أنه PDF.</p>`]; }
 }
 export async function book(s) {
   const L = sections().filter(x => isOn(s, x)); if (!L.length) throw new Error('اختاري قسمًا واحدًا على الأقل.');
