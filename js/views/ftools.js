@@ -3,6 +3,8 @@
 import { h, raw, ic, head, toast, modal, lib, saveBlob, signPad, confirmBox, $, $$, cnt } from '../ui.js';
 import { S } from '../store.js';
 import { refresh } from './home.js';
+import { pickImage, cutBox } from '../imgcut.js';
+import { mayStamp, stampPng } from '../stamp.js';
 
 const CDN = 'https://cdn.jsdelivr.net/npm/';
 const PL = () => lib(CDN + 'pdf-lib@1.17.1/dist/pdf-lib.min.js', 'PDFLib');
@@ -76,9 +78,9 @@ async function word(f) {
 // تُرسم الإضافات على طبقة شفافة فوق كل صفحة، ثم تُثبَّت فوق الصفحة الأصلية فيبقى نصها كما هو.
 async function annotate(f) {
   const pdfjs = await PDFJS(), bytes = await f.arrayBuffer(), doc = await pdfjs.getDocument({ data: new Uint8Array(bytes.slice(0)), isEvalSupported: false }).promise, n = doc.numPages;
-  const A = Array.from({ length: n }, () => []); let pg = 0, tool = 'text', sel = null, color = '#0c2a4a', size = 30, drag = null, pen = null; const sig = mySig(), sigImg = sig ? await new Promise(r => { const i = new Image(); i.onload = () => r(i); i.src = sig; }) : null;
+  const A = Array.from({ length: n }, () => []); let pg = 0, tool = 'text', sel = null, color = '#0c2a4a', size = 30, drag = null, pen = null; const sig = mySig(), sigImg = sig ? await new Promise(r => { const i = new Image(); i.onload = () => r(i); i.src = sig; }) : null, stU = mayStamp() ? await stampPng().catch(() => null) : null, stImg = stU ? await new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = stU; }) : null;
   const m = modal(`الكتابة والتوقيع: ${f.name}`, h`<div class="fte">
-    <div class="ftbar"><div class="seg" data-tools>${[['text', 'نص', 'edit'], ['pen', 'قلم', 'motion'], ['sig', 'توقيعي', 'check'], ['move', 'تحريك', 'menu']].map(([k, t, i]) => h`<button type="button" data-t="${k}" aria-pressed="${String(k === 'text')}">${ic(i)}${t}</button>`)}</div>
+    <div class="ftbar"><div class="seg" data-tools>${[['text', 'نص', 'edit'], ['pen', 'قلم', 'motion'], ['sig', 'توقيعي', 'check'], ...(stImg ? [['stamp', 'ختم المدرسة', 'shield']] : []), ['move', 'تحريك', 'menu']].map(([k, t, i]) => h`<button type="button" data-t="${k}" aria-pressed="${String(k === 'text')}">${ic(i)}${t}</button>`)}</div>
       <label class="ftc">اللون<input type="color" value="#0c2a4a" data-color></label><label class="ftc">الحجم<input type="range" min="14" max="64" value="30" data-size></label>
       <span class="row"><button class="icb" type="button" data-z="-1" aria-label="تصغير المحدد">−</button><button class="icb" type="button" data-z="1" aria-label="تكبير المحدد">+</button><button class="icb" type="button" data-undo aria-label="تراجع">${ic('back')}</button><button class="icb" type="button" data-del aria-label="حذف المحدد">${ic('trash')}</button></span></div>
     <p class="mut sm" data-hint></p>
@@ -99,6 +101,7 @@ async function annotate(f) {
     if (tool === 'pen') { pen = { type: 'path', pts: [p], color, w: Math.max(2, size / 7) }; A[pg].push(pen); fg.setPointerCapture?.(e.pointerId); return; }
     const o = hit(p); if (tool === 'move' || (o && tool !== 'text')) { sel = o || null; if (o) { drag = { o, p }; fg.setPointerCapture?.(e.pointerId); } draw(); return; }
     if (tool === 'text') { if (o?.type === 'text') { sel = o; const t = await ask(o.text); if (t) o.text = t; draw(); return; } const t = await ask(); if (!t) return; sel = { type: 'text', text: t, x: p[0], y: p[1], size, color }; A[pg].push(sel); draw(); }
+    else if (tool === 'stamp' && stImg) { const w = fg.width * .18, hh = w * stImg.height / stImg.width; sel = { type: 'img', img: stImg, x: p[0] - w / 2, y: p[1] - hh / 2, w, h: hh }; A[pg].push(sel); setTool('move'); draw(); }
     else if (tool === 'sig') { if (!sigImg) return toast('احفظي توقيعك أولًا من «توقيعي»', 'bad'); const w = fg.width * .22, hh = w * sigImg.height / sigImg.width; sel = { type: 'img', img: sigImg, x: p[0] - w / 2, y: p[1] - hh / 2, w, h: hh }; A[pg].push(sel); setTool('move'); draw(); } });
   fg.addEventListener('pointermove', e => { const p = pt(e); if (pen) { const E = e.getCoalescedEvents?.(); for (const ev of E?.length ? E : [e]) pen.pts.push(pt(ev)); draw(); } else if (drag) { const dx = p[0] - drag.p[0], dy = p[1] - drag.p[1]; drag.p = p; const o = drag.o; if (o.type === 'path') o.pts = o.pts.map(([a, b]) => [a + dx, b + dy]); else { o.x += dx; o.y += dy; } draw(); } });
   ['pointerup', 'pointercancel'].forEach(t => fg.addEventListener(t, () => { pen = drag = null; }));
@@ -126,6 +129,7 @@ const TOOLS = [
   ['img', 'الصور إلى PDF', 'image', '#0d7a60', 'حوّلي صور الأوراق والشواهد إلى ملف PDF واحد، صورة في كل صفحة.'],
   ['word', 'وورد إلى PDF', 'docs', '#2f6fb0', 'حوّلي ملف وورد (docx) إلى PDF جاهز للطباعة والمشاركة.'],
   ['ann', 'الكتابة والتوقيع على PDF', 'edit', '#c4660c', 'اكتبي نصًا، أو ارسمي بالقلم، أو ضعي توقيعك المحفوظ في أي صفحة.'],
+  ['bg', 'إزالة خلفية صورة', 'image', '#b2434b', 'اجعلي خلفية التوقيع أو الختم أو الشعار شفافة، ثم نزّليها صورة PNG.'],
 ];
 function page() {
   const s = mySig();
@@ -134,17 +138,19 @@ function page() {
   <section class="card ftsig"><header>${ic('check')}<h2>توقيعي</h2><span class="tag sp">${s ? 'محفوظ في هذا الجهاز' : 'غير محفوظ'}</span></header>
     <p class="warn">${ic('alert')}<span>${WARN}</span></p>
     <div class="ftsv">${s ? h`<img src="${s}" alt="توقيعي المحفوظ">` : h`<p class="mut">ارسمي توقيعك مرة واحدة، ثم ضعيه في أي ملف من «الكتابة والتوقيع على PDF».</p>`}</div>
-    <div class="row"><button class="btn" data-act="ftSig">${ic('edit')}${s ? 'تغيير التوقيع' : 'رسم توقيعي'}</button>${s ? h`<button class="btn ghost" data-act="ftSigDel">${ic('trash')}حذف التوقيع</button>` : ''}</div>
+    <div class="row"><button class="btn" data-act="ftSig">${ic('edit')}${s ? 'تغيير التوقيع' : 'رسم توقيعي'}</button><button class="btn ghost" data-act="ftSigUp">${ic('up')}رفع صورة توقيع</button>${s ? h`<button class="btn ghost" data-act="ftSigDel">${ic('trash')}حذف التوقيع</button>` : ''}</div>
     <p class="mut sm">يُحفظ التوقيع في هذا المتصفح على هذا الجهاز فقط، ولا يُرسل إلى المنصة. في جهاز آخر ترسمينه من جديد.</p></section>
   <p class="mut sm">تحويل الوورد يحافظ على معظم التنسيق، وقد يتغير شكل الجداول المعقدة أو الخطوط الخاصة قليلًا. راجعي الملف بعد التحويل.</p>`;
 }
 export const views = { ftools: { html: page } };
 export const acts = {
   ftGo: async e => { const k = e.dataset.v;
+    if (k === 'bg') { const f = await pickImage(); if (!f) return; const out = await cutBox(f, { title: 'إزالة خلفية صورة', intro: 'تُزال الخلفية (ورقة بيضاء أو ملونة) ويبقى الحبر أو الرسم، ثم تنزل الصورة شفافة.', ok: 'تنزيل PNG' }); if (!out) return; await saveBlob(`${base(f.name)} شفاف.png`, await (await fetch(out)).blob()); toast('نُزّلت الصورة الشفافة'); return; }
     if (k === 'merge') { const L = await pick('application/pdf,.pdf', true); if (!L.length) return; Object.assign(L, { accept: 'application/pdf,.pdf' }); orderBox('دمج ملفات PDF', L, 'رتّبي الملفات بالأسهم، ثم ادمجيها في ملف واحد.', 'دمج وتنزيل', F => busy('جارٍ الدمج…', () => merge(F))); }
     else if (k === 'img') { const L = await pick('image/*', true); if (!L.length) return; Object.assign(L, { accept: 'image/*' }); orderBox('الصور إلى PDF', L, 'رتّبي الصور بالأسهم، وكل صورة تكون في صفحة.', 'تحويل وتنزيل', F => busy('جارٍ التحويل…', () => images(F))); }
     else { const [f] = await pick(k === 'word' ? '.docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document' : 'application/pdf,.pdf'); if (!f) return;
       if (k === 'split') busy('جارٍ فتح الملف…', () => split(f)); else if (k === 'word') busy('جارٍ تحويل الملف…', () => word(f)); else busy('جارٍ فتح الملف…', () => annotate(f)); } },
   ftSig: async () => { if (!await confirmBox('قبل رسم توقيعك', WARN, 'فهمت، أرسم توقيعي')) return; const s = await signPad('توقيعي', 'وقّعي بتوقيع مختصر خاص بأوراق المدرسة.'); if (!s) return; setSig(s); toast('حُفظ توقيعك في هذا الجهاز'); refresh(); },
+  ftSigUp: async () => { if (!await confirmBox('قبل رفع توقيعك', WARN, 'فهمت، أرفع الصورة')) return; const f = await pickImage(); if (!f) return; const s = await cutBox(f, { title: 'توقيعي من صورة', intro: 'وقّعي على ورقة وصوّريها، وهذه النتيجة بعد إزالة الخلفية.', kind: 'sign', ok: 'حفظ التوقيع' }); if (!s) return; setSig(s); toast('حُفظ توقيعك في هذا الجهاز'); refresh(); },
   ftSigDel: async () => { if (!await confirmBox('حذف التوقيع', 'سيُحذف توقيعك المحفوظ من هذا الجهاز.', 'حذف')) return; setSig(null); toast('حُذف التوقيع'); refresh(); },
 };
