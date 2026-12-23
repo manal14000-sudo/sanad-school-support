@@ -234,7 +234,13 @@ export const setLogo = on => { try { localStorage.setItem('sanad-logo', on ? '1'
 let want = 'pdf'; export const exportAs = f => { want = ['word', 'image'].includes(f) ? f : 'pdf'; };
 const fname = (n, ext) => n.replace(/[^\p{L}\p{N} ._-]/gu, ' ').replace(/\s+/g, ' ').trim() + ext;
 /** كتاب PDF موحد: spec.book = { front, back, quotes, toc } */
-export async function exportBook(spec) { const b = await layout(spec); await render(b, spec.name || spec.title, spec.portrait, spec.onp); }
+export async function exportBook(spec) { const b = await layout(spec); if (spec.view) return pages(b, spec.onp); await render(b, spec.name || spec.title, spec.portrait, spec.onp); }
+// استعراض الكتيب على الشاشة دون ملف: صور الصفحات فقط
+async function pages(box, onp) {
+  const h2c = await lib(CDN + 'html2canvas-pro@1.5.8/dist/html2canvas-pro.min.js', 'html2canvas'), pgs = [...box.children], out = []; onp?.(0, pgs.length);
+  for (const [i, p] of pgs.entries()) { const c = await h2c(p, { scale: 1.5, backgroundColor: '#ffffff', logging: false }); out.push(c.toDataURL('image/jpeg', .85)); onp?.(i + 1, pgs.length); await new Promise(r => setTimeout(r, 0)); }
+  box.innerHTML = ''; return out;
+}
 export async function exportPdf(spec) { const f = want; want = 'pdf'; if (f === 'word') return exportWord(spec); if (f === 'image') return exportImage(spec); const b = await layout(spec); await render(b, spec.name || spec.title, spec.portrait); }
 /** الملف نفسه صورة PNG: صفحات التقرير متتابعة في صورة واحدة */
 export async function exportImage(spec) {

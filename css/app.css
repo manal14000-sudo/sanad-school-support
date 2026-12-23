@@ -814,3 +814,4 @@ table.tbl{width:100%;border-collapse:collapse}.tbl th,.tbl td{border:1px solid v
 @media (max-width:760px){.cvvmg{grid-template-columns:1fr}}
 .prfl{display:flex;flex-wrap:wrap;gap:6px;flex-basis:100%}
 .tlsgs{margin-top:12px}.tlsg{display:grid;gap:6px;justify-items:start;padding:10px 12px;border:1px dashed var(--line);border-radius:12px}
+.bkview{display:grid;gap:14px}.bkview img{width:100%;border-radius:8px;box-shadow:0 2px 12px rgba(0,0,0,.25);background:#fff}
