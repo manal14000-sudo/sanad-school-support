@@ -14,7 +14,7 @@ const a = (act, v = '') => raw(`data-act="${act}" data-v="${v}" data-id=""`);
 const row = (n, title, sub, tiles) => h`<section class="card tpr"><header><span class="tpn">${n}</span><div><h2>${title}</h2><p class="mut">${sub}</p></div></header><div class="tpg">${tiles}</div></section>`;
 const MT = ['meeting', 'workshop', 'discuss', 'training', 'reading', 'plc', 'meet'];
 function page() {
-  if (!can('supervisor')) return h`${head('القوالب', 'قوالب سَنَد للتعبئة والرفع.')}<p class="mut">هذه الصفحة لمشرفة الدعم المدرسي.</p>`;
+  if (can('teacher')) return h`${head('القوالب', 'قوالب سَنَد للتعبئة والرفع.')}<p class="mut">هذه الصفحة لمشرفة الدعم المدرسي.</p>`;
   return h`${head('القوالب', 'نزّلي القالب، وعبّئيه في Word دون تغيير عناوينه وجداوله، ثم ارفعيه هنا، فتقرأه المنصة وتعرضه عليك للمراجعة قبل الحفظ.')}
   ${row(1, 'الاجتماعات واللقاءات', 'محضر كل نوع بأهدافه ومحاوره وموجهاته وتوصياته، ويُرفع فيُنشأ الاجتماع تلقائيًا.', MT.filter(k => TYPES[k]).map(k => tile({ t: TYPES[k][0], sub: TYPES[k][1], icon: TYPES[k][2], color: TYPES[k][5], dl: a('tplMt', k), up: a('mtUp') })))}
   ${row(2, 'الخطط', 'إجراءات الخطة بمجالها ومؤشرها ومسؤوليتها وفترتها ومستهدفها، وتُرفع فتُنشأ الخطة لتراجعيها.', [['improve', 'trend', '#0d7a60'], ['support', 'support', '#1f6fa8'], ['operational', 'cal', '#b9861f']].map(([k, icon, color]) => tile({ t: `إعداد ${PLAN[k]}`, sub: 'قالب Word', icon, color, dl: a('planTpl', k), up: a('planSheet', k) })))}

@@ -1,6 +1,6 @@
 // أهدافي: ميثاق الأداء الوظيفي لمشرفة الدعم المدرسي، أهدافه ومقاييسه وأوزانه، ومتابعة إنجازها بالشواهد
 import { h, raw, ic, tag, btn, bar, ring, empty, head, formBox, confirmBox, toast, fileLink, fmt, iso, today, hparts, celebrate, cnt, signPad, expBtns, upBtn } from '../ui.js';
-import { all, get, S, api } from '../store.js';
+import { can, all, get, S, api } from '../store.js';
 import { exportPdf } from '../pdf.js';
 import { refresh } from './home.js';
 import { gridTemplate, readGrid, pick, review as reviewRows, dateOf, num, AR, infoOf, DOCX } from '../forms.js';
@@ -8,7 +8,9 @@ import { gridTemplate, readGrid, pick, review as reviewRows, dateOf, num, AR, in
 export const GOAL_SPEC = { key: 'goals', title: 'أهداف ميثاق الأداء الوظيفي', file: 'قالب أهداف الميثاق', info: ['العام الدراسي (هـ)'], intro: 'اكتبي كل هدف في صف. الوزن والمستهدف أرقام، ومجموع الأوزان 100. موعد الإنجاز بالهجري أو الميلادي مثل 15/3/1448، ويمكن تركه فارغًا.', sections: [{ title: 'الأهداف', rows: 6, cols: [['م', 5], ['الهدف', 50], ['معيار المقياس', 13], ['الوزن (%)', 10], ['المستهدف', 10], ['موعد الإنجاز', 12]] }] };
 const ui = { y: null };
 const year = () => ui.y || String(hparts(today()).y);
-const mineAll = () => all('goals').filter(g => g.owner === S.me.id);
+// مشرف التنفيذ يطّلع على أهداف مشرفة الدعم وإنجازها، للاطلاع فقط
+const whose = () => can('observer') ? (all('goals').find(g => g.owner)?.owner || '') : S.me.id;
+const mineAll = () => all('goals').filter(g => g.owner === whose());
 const goals = (y = year()) => mineAll().filter(g => g.kind === 'goal' && g.year === y).sort((a, b) => (a.n ?? 0) - (b.n ?? 0) || (a.created || '').localeCompare(b.created || ''));
 const charterId = y => `charter-${y}-${S.me.id}`;
 const charter = (y = year()) => get('goals', charterId(y)) || {};
@@ -36,7 +38,7 @@ const card = (g, i) => {
 function page() {
   const y = year(), G = goals(y), ch = charter(y), w = weights(G), t = total(G), yrs = [...new Set([...mineAll().map(g => g.year).filter(Boolean), String(hparts(today()).y)])].sort();
   const next = G.filter(g => g.due && pct(g) < 100 && g.due >= iso(today())).sort((a, b) => a.due.localeCompare(b.due))[0];
-  return h`${head('أهدافي', `ميثاق الأداء الوظيفي للعام ${y} هـ: أهدافك ومقاييسها وأوزانها، ومتابعة إنجازها بالشواهد. لا يرى أهدافك أحد غيرك.`, [btn('goalNew', 'إضافة هدف', 'plus'), btn('goalSheet', 'قالب Word', 'down', { cls: 'ghost' }), upBtn('goalUp', 'رفع القالب'), G.length ? expBtns('goalPdf', 'تصدير الميثاق') : '', G.length ? expBtns('goalReport', 'تقرير الإنجاز') : ''])}
+  return h`${head(can('observer') ? 'أهداف مشرفة الدعم' : 'أهدافي', `${can('observer') ? `ميثاق الأداء الوظيفي لمشرفة الدعم للعام ${y} هـ: أهدافها ومقاييسها وأوزانها وإنجازها بالشواهد، للاطلاع.` : `ميثاق الأداء الوظيفي للعام ${y} هـ: أهدافك ومقاييسها وأوزانها، ومتابعة إنجازها بالشواهد. يطّلع عليها مشرف التنفيذ فقط.`}`, [btn('goalNew', 'إضافة هدف', 'plus'), btn('goalSheet', 'قالب Word', 'down', { cls: 'ghost' }), upBtn('goalUp', 'رفع القالب'), G.length ? expBtns('goalPdf', 'تصدير الميثاق') : '', G.length ? expBtns('goalReport', 'تقرير الإنجاز') : ''])}
   ${yrs.length > 1 ? h`<div class="seg wrap">${yrs.map(x => h`<button data-act="goalYear" data-id="${x}" aria-pressed="${String(x === y)}">${x} هـ</button>`)}</div>` : ''}
   ${G.length ? h`<section class="card gsum">${ring(t, 'نسبة تحقيق الأهداف', 'محسوبة بالأوزان')}<div class="kp">
     <div class="kpi"><span class="ib">${ic('target')}</span><span><b>${G.length}</b><span>أهداف في الميثاق</span></span></div>

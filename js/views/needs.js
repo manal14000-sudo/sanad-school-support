@@ -22,7 +22,8 @@ export const STARTER = [
 const ui = { id: null, tab: 'res', spec: '' };
 let mine = null; // الاستبانات التي سلّمتها المعلمة
 const loadMine = () => { if (mine || !S.me) return; mine = []; api.needsMine().then(x => { mine = x || []; refresh(); }).catch(() => {}); };
-const staff = () => can('supervisor');
+// تصمم الاستبانة مشرفة الدعم أو المديرة وتطّلعان على نتائجها، ويطّلع مشرف التنفيذ على النتائج
+const staff = () => can('supervisor', 'principal', 'observer');
 const surveys = () => all('needs').filter(s => s.kind === 'survey').sort((a, b) => (b.created || '').localeCompare(a.created || ''));
 const answers = id => all('needs_ans').filter(a => a.survey === id);
 const done = id => (mine || []).includes(id);

@@ -211,3 +211,33 @@ drop trigger if exists n_share on public.tools; create trigger n_share after ins
 -- تنبيهات مشرف التنفيذ: تصله الدعوات والتنبيهات الموجهة له ولدوره
 drop policy if exists v on public.notifications;
 create policy v on public.notifications for select to authenticated using (public.my_role() = 'observer' and data->>'to' in (auth.uid()::text, 'role:observer'));
+
+-- ═══════════ بقية الأقسام كما وزّعتها مشرفة الدعم ═══════════
+-- بنك الإجراءات: لمشرفة الدعم والمديرة ومشرف التنفيذ (يضيف إليه من يكتب الخطط)
+drop policy if exists r on public.bank; drop policy if exists i on public.bank;
+create policy r on public.bank for select to authenticated using (public.my_role() in ('supervisor','principal','observer'));
+create policy i on public.bank for insert to authenticated with check (public.my_role() in ('supervisor','principal') and owner = auth.uid());
+-- أهدافي: يطّلع عليها مشرف التنفيذ
+drop policy if exists v on public.goals;
+create policy v on public.goals for select to authenticated using (public.my_role() = 'observer');
+-- العبارة الملهمة: يكتبها الجميع، ويعدّل كلٌّ عبارته، وتخفي صاحبة المنصة ما تشاء
+drop policy if exists r on public.quotes; drop policy if exists i on public.quotes; drop policy if exists u on public.quotes; drop policy if exists d on public.quotes;
+create policy r on public.quotes for select to authenticated using (public.my_role() in ('supervisor','principal','teacher','observer'));
+create policy i on public.quotes for insert to authenticated with check (public.my_role() in ('supervisor','principal','teacher','observer') and owner = auth.uid() and char_length(data->>'text') between 10 and 180);
+create policy u on public.quotes for update to authenticated using (owner = auth.uid() or (public.my_role() = 'supervisor' and public.is_owner())) with check (char_length(data->>'text') between 10 and 180);
+create policy d on public.quotes for delete to authenticated using (owner = auth.uid() or (public.my_role() = 'supervisor' and public.is_owner()));
+-- المفضلة: لمشرف التنفيذ أيضًا
+drop policy if exists i on public.favs;
+create policy i on public.favs for insert to authenticated with check (public.my_role() in ('supervisor','principal','teacher','observer') and id like auth.uid()::text || '\_%');
+-- الاحتياج التدريبي: تصمم المديرة استبانتها أيضًا، وترى النتائج مع مشرفة الدعم، ويطّلع مشرف التنفيذ على النتائج
+drop policy if exists i on public.needs; drop policy if exists u on public.needs; drop policy if exists d on public.needs; drop policy if exists v on public.needs;
+create policy i on public.needs for insert to authenticated with check (public.my_role() in ('supervisor','principal'));
+create policy u on public.needs for update to authenticated using (public.my_role() = 'supervisor' or (public.my_role() = 'principal' and owner = auth.uid())) with check (public.my_role() in ('supervisor','principal'));
+create policy d on public.needs for delete to authenticated using (public.my_role() = 'supervisor' or (public.my_role() = 'principal' and owner = auth.uid()));
+create policy v on public.needs for select to authenticated using (public.my_role() = 'observer');
+drop policy if exists r on public.needs_ans;
+create policy r on public.needs_ans for select to authenticated using (public.my_role() in ('supervisor','principal','observer'));
+-- لوحة التميز: يراها مشرف التنفيذ أيضًا
+create or replace function public.honor_board(since timestamptz default null)
+returns table (id uuid, name text, subject text, n jsonb, points int)
+language sql stable security definer set search_path = '' as $$ select * from private.honor_rows(since) where public.is_member() or public.my_role() = 'observer' $$;
