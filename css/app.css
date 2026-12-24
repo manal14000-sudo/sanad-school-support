@@ -835,6 +835,6 @@ table.tbl{width:100%;border-collapse:collapse}.tbl th,.tbl td{border:1px solid v
 .ics{display:grid;gap:4px;margin:12px 0 8px}.ics input{width:100%;accent-color:var(--goldf)}
 @media(max-width:700px){.icx{grid-template-columns:1fr}}
 
-/* تقويم العام: اليوم الهجري بالبنفسجي العريض، وبجانبه الميلادي بالكحلي الصغير */
-.mini7 span:has(b){display:flex;justify-content:center;align-items:baseline;gap:2px;height:23px;line-height:23px}.mini7 span b{font-weight:800;color:#6a2f9a;font-size:13px}.mini7 span i{font:700 10px/1 Tajawal,sans-serif;font-style:normal;color:#12304f}
-.ky .kdu{gap:5px}.ky .kdu b,.ky .kdu em{font-style:normal;font-weight:800;padding:0 6px;border-radius:5px;background:#f1eef7}.ky .kdu b{color:#6a2f9a}.ky .kdu em{color:#12304f;background:#e9eef5;font-size:12px}
+/* تقويم العام: اليوم الميلادي بالكحلي، وبجانبه الهجري بالبنفسجي */
+.mini7 span:has(b){display:flex;justify-content:center;align-items:baseline;gap:2px;height:23px;line-height:23px}.mini7 span b{font-weight:800;color:#12304f;font-size:13px}.mini7 span i{font:700 10px/1 Tajawal,sans-serif;font-style:normal;color:#7a3fa8}
+.ky .kdu{gap:5px}.ky .kdu b,.ky .kdu em{font-style:normal;font-weight:800;padding:0 6px;border-radius:5px;background:#f1eef7}.ky .kdu b{color:#12304f;background:#e9eef5}.ky .kdu em{color:#7a3fa8}
