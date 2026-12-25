@@ -1,9 +1,9 @@
 // طبقة البيانات: واجهة واحدة، وخلفيتان (Supabase للمنصة المنشورة، وقاعدة العرض داخل Claude لنسخة المعاينة)
 import { CALENDAR } from './cal.js';
 import { SUPABASE_URL, SUPABASE_KEY } from './config.js';
-export const TABLES = ['reports', 'swot', 'plans', 'proposals', 'programs', 'progress', 'certificates', 'communities', 'posts', 'comments', 'links', 'events', 'notifications', 'settings', 'awards', 'initiatives', 'initnotes', 'quizzes', 'quizkeys', 'answers', 'bulletins', 'reads', 'contribs', 'bank', 'quotes', 'tracks', 'goals', 'meetings', 'signs', 'needs', 'needs_ans', 'tools', 'tool_notes', 'cvs', 'favs', 'plan_notes'];
+export const TABLES = ['courses', 'course_certs', 'reports', 'swot', 'plans', 'proposals', 'programs', 'progress', 'certificates', 'communities', 'posts', 'comments', 'links', 'events', 'notifications', 'settings', 'awards', 'initiatives', 'initnotes', 'quizzes', 'quizkeys', 'answers', 'bulletins', 'reads', 'contribs', 'bank', 'quotes', 'tracks', 'goals', 'meetings', 'signs', 'needs', 'needs_ans', 'tools', 'tool_notes', 'cvs', 'favs', 'plan_notes'];
 // جداول أُضيفت لاحقًا: إن لم يُنفَّذ تحديث قاعدة البيانات بعد، تبقى فارغة ولا تتعطل المنصة
-const LATE = new Set(['goals', 'meetings', 'signs', 'needs', 'needs_ans', 'tools', 'tool_notes', 'cvs', 'favs', 'plan_notes']);
+const LATE = new Set(['courses', 'course_certs', 'goals', 'meetings', 'signs', 'needs', 'needs_ans', 'tools', 'tool_notes', 'cvs', 'favs', 'plan_notes']);
 export const T = Object.fromEntries(TABLES.map(t => [t, new Map()]));
 T.profiles = new Map();
 export const S = { me: null, mode: null, ready: false };

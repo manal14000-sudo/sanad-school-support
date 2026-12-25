@@ -302,3 +302,35 @@ export async function thanks(a) {
   put(b, h`<div class="cert"><div class="wm"><svg viewBox="0 0 1055 200" aria-hidden="true"><path transform="translate(0 214) rotate(-16) scale(3.2)" d="M0 0C-13 -11 -13 -29 0 -42C13 -29 13 -11 0 0Z" fill="#0d7a60" fill-opacity=".08"/><path transform="translate(84 214) rotate(16) scale(4.1)" d="M0 0C-13 -11 -13 -29 0 -42C13 -29 13 -11 0 0Z" fill="#c9a24a" fill-opacity=".08"/><path transform="translate(168 214) rotate(-16) scale(2.6)" d="M0 0C-13 -11 -13 -29 0 -42C13 -29 13 -11 0 0Z" fill="#0d7a60" fill-opacity=".08"/><path transform="translate(252 214) rotate(16) scale(3.2)" d="M0 0C-13 -11 -13 -29 0 -42C13 -29 13 -11 0 0Z" fill="#0d7a60" fill-opacity=".08"/><path transform="translate(336 214) rotate(-16) scale(4.1)" d="M0 0C-13 -11 -13 -29 0 -42C13 -29 13 -11 0 0Z" fill="#c9a24a" fill-opacity=".08"/><path transform="translate(420 214) rotate(16) scale(2.6)" d="M0 0C-13 -11 -13 -29 0 -42C13 -29 13 -11 0 0Z" fill="#0d7a60" fill-opacity=".08"/><path transform="translate(504 214) rotate(-16) scale(3.2)" d="M0 0C-13 -11 -13 -29 0 -42C13 -29 13 -11 0 0Z" fill="#0d7a60" fill-opacity=".08"/><path transform="translate(588 214) rotate(16) scale(4.1)" d="M0 0C-13 -11 -13 -29 0 -42C13 -29 13 -11 0 0Z" fill="#c9a24a" fill-opacity=".08"/><path transform="translate(672 214) rotate(-16) scale(2.6)" d="M0 0C-13 -11 -13 -29 0 -42C13 -29 13 -11 0 0Z" fill="#0d7a60" fill-opacity=".08"/><path transform="translate(756 214) rotate(16) scale(3.2)" d="M0 0C-13 -11 -13 -29 0 -42C13 -29 13 -11 0 0Z" fill="#0d7a60" fill-opacity=".08"/><path transform="translate(840 214) rotate(-16) scale(4.1)" d="M0 0C-13 -11 -13 -29 0 -42C13 -29 13 -11 0 0Z" fill="#c9a24a" fill-opacity=".08"/><path transform="translate(924 214) rotate(16) scale(2.6)" d="M0 0C-13 -11 -13 -29 0 -42C13 -29 13 -11 0 0Z" fill="#0d7a60" fill-opacity=".08"/><path transform="translate(1008 214) rotate(-16) scale(3.2)" d="M0 0C-13 -11 -13 -29 0 -42C13 -29 13 -11 0 0Z" fill="#0d7a60" fill-opacity=".08"/><path transform="translate(1092 214) rotate(16) scale(4.1)" d="M0 0C-13 -11 -13 -29 0 -42C13 -29 13 -11 0 0Z" fill="#c9a24a" fill-opacity=".08"/></svg></div>${LOGO}<div>${s.name || ''}</div><h1>شهادة شكر وتقدير</h1><div>تُهدى إلى المعلمة المتميزة</div><div class="nm">${a.toName}</div><div class="tt">${a.title}</div><div style="max-width:800px">${a.text.slice(0, 260)}</div><div class="sgn"><div><b>مشرفة الدعم المدرسي</b>أ. منال محمود النمري<i></i></div><div><b>مديرة المدرسة</b>التوقيع والختم<i></i></div></div><div class="meta">${fmt(a.created)}</div></div>`);
   await render(b, `شكر ${a.toName}`);
 }
+
+// ───── شهادات الدورات والورش التزامنية: الحضور والشكر والتقدير ─────
+// مقدمة الدورة توقّع يمينًا، ومديرة المدرسة يسارًا دائمًا، والختم في الوسط بينهما
+const AR = s => String(s ?? '').replace(/\d/g, d => '٠١٢٣٤٥٦٧٨٩'[d]);
+const HN = new Intl.DateTimeFormat('en-u-ca-islamic-umalqura-nu-latn', { day: 'numeric', month: 'numeric', year: 'numeric' });
+export const hnum = s => { if (!s) return ''; const p = Object.fromEntries(HN.formatToParts(new Date(s + 'T12:00:00')).map(x => [x.type, x.value])); return AR(`${parseInt(p.day)} / ${parseInt(p.month)} / ${parseInt(p.year)}`) + 'هـ'; };
+const nm = s => String(s || '').replace(/\s+/g, ' ').trim();
+const bare = s => nm(s).replace(/^(أ\.|أ\s|الأستاذة\s|الأستاذ\s)\s*/, '');
+const hrs = n => !n ? '' : AR(n == 1 ? 'ساعة تدريبية واحدة' : n == 2 ? 'ساعتان تدريبيتان' : n <= 10 && Number.isInteger(+n) ? `${n} ساعات تدريبية` : `${n} ساعة تدريبية`);
+const dys = n => AR(n == 1 ? 'يوم واحد' : n == 2 ? 'يومان' : n <= 10 ? `${n} أيام` : `${n} يومًا`);
+const CORNER = c => raw(`<svg class="cc-cr ${c}" viewBox="0 0 120 120" aria-hidden="true"><path d="M6 114V40C6 20 20 6 40 6h74" fill="none" stroke="#c9a24a" stroke-width="3"/><path d="M18 114V48c0-17 13-30 30-30h66" fill="none" stroke="#0c3b43" stroke-width="1.6"/><path d="M34 34c10-14 30-14 34 0-14-4-24 0-34 0Z M34 34c-14 10-14 30 0 34-4-14 0-24 0-34Z" fill="#c9a24a"/><circle cx="34" cy="34" r="6" fill="#0d7a60"/><circle cx="80" cy="12" r="3" fill="#c9a24a"/><circle cx="12" cy="80" r="3" fill="#c9a24a"/></svg>`);
+export function certHtml(c) {
+  const s = school(), att = c.kind !== 'thanks', ws = c.type !== 'course', what = ws ? 'ورشة العمل التدريبية' : 'الدورة التدريبية', pr = s.principal || c.principal || '';
+  const img = (u, cls, alt) => u ? h`<img class="${cls}" src="${u}" alt="${alt}">` : '';
+  const meta = [ws || c.start === c.end ? ['التاريخ', hnum(c.start)] : ['', raw(`من <b>${hnum(c.start)}</b> إلى <b>${hnum(c.end)}</b>`)], ...(ws ? [] : [['عدد الأيام', dys(c.days)]]), ...(c.hours ? [['عدد الساعات', hrs(c.hours)]] : []), ...(att ? [] : c.count ? [['عدد الحاضرات', AR(c.count)]] : []), ['رقم الشهادة', c.serial]];
+  const body = att
+    ? h`تُمنح هذه الشهادة إلى الأستاذة<span class="cc-nm">${nm(c.toName)}</span><span class="cc-nl"></span>وذلك لحضورها ${what} بعنوان <b class="cc-ws">«${c.title}»</b>،<br>والتي أقامتها الأستاذة ${bare(c.presenter)}، متمنين لها دوام التوفيق والنجاح.`
+    : h`تتقدم إدارة ${s.name || 'المدرسة'} بخالص الشكر والتقدير إلى الأستاذة<span class="cc-nm">${bare(c.toName)}</span><span class="cc-nl"></span>وذلك لتقديمها ${what} بعنوان <b class="cc-ws">«${c.title}»</b>،<br>وإسهامها في التنمية المهنية لمنسوبات المدرسة، متمنين لها دوام التوفيق والنجاح.`;
+  const sig = (side, role, sign, name) => h`<div class="cc-sg ${side}"><b>${role}</b><div class="cc-hd">${img(sign, 'cc-si', 'التوقيع')}</div><i></i><span>${name ? 'أ. ' + bare(name) : raw('&nbsp;')}</span></div>`;
+  return h`<div class="ccert">${['tl', 'tr', 'bl', 'br'].map(CORNER)}<div class="cc-wm">${LOGO}</div>
+  <div class="cc-gov"><b>المملكة العربية السعودية</b><br>وزارة التعليم<br>${s.admin || ''}${s.admin ? raw('<br>') : ''}${s.name || ''}</div>
+  <div class="cc-br">${LOGO}<div><b>سَنَد</b><small>منصة الدعم المدرسي</small></div></div>
+  <div class="cc-tt"><h1>${att ? 'شهادة حضور' : 'شهادة شكر وتقدير'}</h1><span>${att ? (ws ? 'ورشة عمل تدريبية' : 'دورة تدريبية') : ws ? 'تقديم ورشة عمل تدريبية' : 'تقديم دورة تدريبية'}</span></div>
+  <div class="cc-bd">${body}</div><div class="cc-mt">${meta.map(([a, b]) => h`<span>${a ? h`${a}: <b>${b}</b>` : b}</span>`)}</div>
+  ${att ? sig('r', ws ? 'مقدمة الورشة' : 'مقدمة الدورة', c.psign, c.presenter) : ''}${sig('l', 'مديرة المدرسة', c.paper ? '' : c.ssign, pr)}
+  ${c.stamp && !c.paper ? h`<img class="cc-st" src="${c.stamp}" alt="ختم المدرسة">` : h`<div class="cc-ph">مكان الختم</div>`}</div>`;
+}
+export async function courseCert(c, print) {
+  const b = $('#paper'); await Promise.all(['700 40px Ruqaa', '400 22px Amiri', '700 22px Amiri', '700 20px Cairo', '500 16px Tajawal'].map(f => document.fonts.load(f, 'شهادة سند a1')));
+  put(b, certHtml(c));
+  if (print) return doPrint(); await render(b, `${c.kind === 'thanks' ? 'شهادة شكر' : 'شهادة حضور'} ${nm(c.toName)} - ${c.title}`); toast('تم تجهيز الشهادة');
+}

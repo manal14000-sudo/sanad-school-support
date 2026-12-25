@@ -33,6 +33,7 @@ export const acts = {
   quizSend: async f => {
     const q = get('quizzes', f.dataset.id), a = q.questions.map((_, i) => { const c = $(`[name=a${i}]:checked`, f); return c ? +c.value : -1; }); if (a.includes(-1)) throw new Error(`أجيبي عن السؤال ${a.indexOf(-1) + 1} أولًا.`);
     const was = starCount(), id = `${S.me.id}_${q.id}`, r = get('answers', id) ? await api.patch('answers', id, { a }) : await api.put('answers', { quiz: q.id, a }, id);
+    if (r.pass && q.of === 'courses') { f.closest('.veil').querySelector('[data-x]').click(); toast(`أحسنتِ! ${r.right} من ${r.total}`); dispatchEvent(new CustomEvent('sanad:qpass', { detail: q })); return refresh(); }
     if (r.pass) { f.closest('.veil').querySelector('[data-x]').click(); celebrate(); toast(starCount() > was ? `أحسنتِ! ${r.right} من ${r.total}، وتلونت نجمة جديدة` : `أحسنتِ! ${r.right} من ${r.total}. أكملي المشاهدة لتتلون النجمة`); return refresh(); }
     $$('.qz', f).forEach((b, i) => { const p = $('.qr', b); p.hidden = false; p.className = 'qr ' + (r.ok[i] ? 'y' : 'n'); p.textContent = r.ok[i] ? 'إجابة صحيحة' : 'راجعي هذا السؤال وحاولي مرة أخرى'; }); const er = $('.err', f); er.hidden = false; er.textContent = `أجبتِ ${r.right} من ${r.total}. اقتربتِ، راجعي المحتوى وأعيدي المحاولة.`;
   },
