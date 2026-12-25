@@ -1,0 +1,27 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>معاينة هديتي</title><link rel="stylesheet" href="css/app.css?v=g2">
+<style>body{padding:16px;background:var(--bg,#eef3f1)}#view{max-width:1200px;margin:auto;display:grid;gap:18px}.sheetv{display:grid;gap:20px;justify-content:center;padding:10px}.sheetv .gp{box-shadow:0 4px 20px #0003}</style></head><body>
+<main id="view"></main><div id="layer"></div><div id="toasts" role="status" aria-live="polite"></div><div id="tip" hidden></div><div id="paper" aria-hidden="true"></div>
+<script type="module">
+import { S, T } from './js/store.js';
+import { put } from './js/ui.js';
+import * as G from './js/views/gifts.js';
+S.mode = 'hosted'; S.me = { id: 'pv-demo', role: 'supervisor', name: 'منال محمود النمري', first: 'منال', subject: '' };
+T.settings.set('school', { id: 'school', year: '1448' });
+const q = new URLSearchParams(location.search);
+if (q.has('demo') && !localStorage.getItem('sanad-gifts-pv-demo')) localStorage.setItem('sanad-gifts-pv-demo', JSON.stringify({
+  ev: [{ id: 'me1', t: 'زيارة إشرافية (نموذج)', s: '2027-01-19', e: '', c: '#7c5cc4' }, { id: 'me2', t: 'يوم مفتوح (نموذج)', s: '2026-12-29', e: '2026-12-30', c: '#e05a8a' }, { id: 'me3', t: 'معرض العلوم (نموذج)', s: '2027-02-10', e: '2027-02-11', c: '#1a9aa0' }],
+  hide: { study: true }, f: {
+    day: { date: 'الأحد 7 رجب 1448 هـ، الموافق 17 يناير 2027 م (نموذج)', top: 'متابعة خطة التحسين مع المديرة\nزيارة صفية لمعلمة الرياضيات\nإعداد تقرير الأسبوع', list: 'مراجعة بوصلة الدعم\nتجهيز ورشة التعلم النشط وطباعة أوراق العمل وتوزيعها على المعلمات قبل الحصة الثالثة\nالرد على رسائل أولياء الأمور', joy: 'تفاعل الطالبات في حصة العلوم', sched: ['', 'اجتماع لجنة التميز', '', 'زيارة صفية', '', '', 'ورشة التعلم النشط'], notes: 'تذكير بموعد تسليم الشواهد يوم الخميس.' },
+    tasks: { rows: [{ d: true, t: 'رفع خطة الدعم', w: 'الأحد', n: '' }, { t: 'زيارة صفية لمعلمة الرياضيات', w: '8 رجب', n: 'الصف الرابع' }, { t: 'تحديث كشف المتابعة', w: 'الثلاثاء', n: '' }] },
+    notes: { date: 'ملاحظات اجتماع لجنة التميز (نموذج)', body: 'ناقشنا نتائج الاختبارات القصيرة في الرياضيات والعلوم، واتفقنا على برنامج علاجي لمدة أسبوعين يبدأ من الأحد القادم.\nتوزع المهام على المعلمات حسب الصفوف، وتتابع المديرة الإنجاز أسبوعيًا.' },
+    sites: { rows: ['نظام نور', 'منصة مدرستي', 'البريد الرسمي', 'منصة سَنَد'] } } }));
+const sh = q.get('sheet');
+if (sh) { document.body.style.padding = '0'; const pages = await G.pagesOf(sh, q.has('fill')); put(document.getElementById('view'), pages); document.getElementById('view').className = 'sheetv'; await document.fonts.ready; document.body.dataset.ready = '1'; }
+else {
+  const draw = () => put(document.getElementById('view'), G.views.gifts.html()); addEventListener('sanad:render', draw); draw();
+  document.addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (b && G.acts[b.dataset.act]) G.acts[b.dataset.act](b, e); });
+  document.addEventListener('change', e => { const b = e.target.closest('[data-ch]'); if (b && G.acts[b.dataset.ch]) G.acts[b.dataset.ch](b, e); });
+  if (q.get('write')) G.acts.giftWrite({ dataset: { id: q.get('write') } });
+  document.body.dataset.ready = '1';
+}
+</script></body></html>
