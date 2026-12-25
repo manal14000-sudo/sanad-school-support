@@ -891,3 +891,4 @@ table.tbl{width:100%;border-collapse:collapse}.tbl th,.tbl td{border:1px solid v
 .gwl{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}.gwl input{min-height:42px!important;padding:6px 10px!important}.gwd .gwth,.gwd .gwtr{grid-template-columns:minmax(0,3fr) minmax(0,1.4fr) minmax(0,1fr)}
 .gp .hg>i.hn{position:relative}.gp .hg>i.hn>span{font-size:14px;bottom:auto;top:50%;transform:translateY(-50%);right:6px}.gp .tk.mt{flex:1;min-height:0}.gp .tk.mt td:first-child .cl{text-align:start}.gp .tk.mt td:nth-child(2) .cl{text-align:center}.gp .fl th{font-size:11px;line-height:1.15;padding:4px 1px;overflow-wrap:anywhere}.gp .fl td:nth-child(2) .cl{text-align:start;font-size:14px}
 .gpk{background:var(--card2);color:var(--em)}.gwtr .dt2,.gwf .dt2{min-width:0}.gwtr .dt2 input{flex:1;min-width:0}.gwtr .gpk{width:40px;height:40px}
+.gwt:not(.gwd) .gwth,.gwt:not(.gwd) .gwtr{grid-template-columns:30px minmax(0,2.6fr) minmax(0,1.6fr) minmax(0,1.2fr)}
