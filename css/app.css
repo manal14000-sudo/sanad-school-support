@@ -854,9 +854,9 @@ table.tbl{width:100%;border-collapse:collapse}.tbl th,.tbl td{border:1px solid v
 .ccert .logo .g1{fill:#0c3b43}.ccert .logo .g2{fill:#0d7a60}.ccert .logo .g3{fill:#c9a24a}.ccert .logo .g4{fill:#3aa6a0}.ccert .logo .g5{stroke:#3aa6a0}
 .cc-gov{position:absolute;top:56px;right:84px;font:500 14.5px/1.65 Tajawal,sans-serif;color:#0c3b43;text-align:center;z-index:2}.cc-gov b{font:700 15px Cairo,sans-serif}
 .cc-br{position:absolute;top:62px;left:84px;display:flex;align-items:center;gap:8px;z-index:2}.cc-br .logo{width:54px;height:54px}.cc-br b{display:block;font:700 26px/1 Cairo,sans-serif;color:#0c3b43}.cc-br small{font:500 12.5px Tajawal,sans-serif;color:#0d7a60;white-space:nowrap}
-.cc-tt{position:absolute;top:118px;left:0;right:0;text-align:center}.cc-tt h1{font:700 70px/1.25 Ruqaa,Amiri,serif;color:#b38a2e;margin:0}
-.cc-tt span{display:inline-block;margin-top:2px;background:#0c3b43;color:#fff;font:600 17px/1 Cairo,sans-serif;padding:9px 34px 11px;border-radius:30px;border:2px solid #c9a24a}
-.cc-bd{position:absolute;top:272px;left:120px;right:120px;text-align:center;font:400 23px/2.05 Amiri,serif;color:#1d2f3f}
+.cc-tt{position:absolute;top:104px;left:0;right:0;text-align:center}.cc-tt h1{font:700 70px/1.25 Ruqaa,Amiri,serif;color:#b38a2e;margin:0}
+.cc-tt span{display:inline-block;margin-top:22px;background:#0c3b43;color:#fff;font:600 17px/1 Cairo,sans-serif;padding:9px 34px 11px;border-radius:30px;border:2px solid #c9a24a}
+.cc-bd{position:absolute;top:282px;left:120px;right:120px;text-align:center;font:400 23px/2.05 Amiri,serif;color:#1d2f3f}
 .cc-nm{display:block;font:700 40px/1.6 Ruqaa,Amiri,serif;color:#0c3b43}.cc-nl{display:block;width:330px;height:2px;margin:0 auto 4px;background:#c9a24a}.cc-ws{font-weight:700;color:#0d7a60}
 .cc-mt{position:absolute;top:560px;left:60px;right:60px;text-align:center;font:500 14px Tajawal,sans-serif;color:#55687a}.cc-mt span{margin:0 14px;white-space:nowrap}.cc-mt b{font-family:Cairo,sans-serif;color:#0c3b43}
 .cc-sg{position:absolute;bottom:62px;width:290px;text-align:center}.cc-sg.r{right:92px}.cc-sg.l{left:92px}.cc-sg b{display:block;font:700 17px Cairo,sans-serif;color:#0c3b43}
