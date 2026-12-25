@@ -904,3 +904,7 @@ table.tbl{width:100%;border-collapse:collapse}.tbl th,.tbl td{border:1px solid v
 .cpd{display:grid;gap:6px;padding:10px 14px;border:1px solid var(--line);border-radius:14px;background:var(--card2)}.cpd>b{font:700 15.5px Cairo}.cpd span{display:flex;gap:8px;align-items:center;font-size:15px}.cpd span small{color:var(--mut)}.cpd i{width:13px;height:13px;border-radius:4px;flex:none;background:var(--yb,var(--gold));border:1.5px solid var(--yc,transparent)}
 .cpop .ky{font-size:13.5px;gap:6px 12px}.cpop .ky i{width:14px;height:14px}.cpop .acts{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
 @media(max-width:560px){.cal.cpc button{min-height:44px;padding:4px}.cal.cpc b{font-size:15px}.cal.cpc small{font-size:11px}}
+/* لمعتان ذهبيتان على أيقونة التقويم كلما فُتحت المنصة */
+.cpbtn{position:relative;overflow:hidden}.cpbtn.shine{animation:cpGlow 1.6s ease-in-out .8s 2}.cpbtn.shine::after{content:"";position:absolute;top:-40%;bottom:-40%;left:-80%;width:55%;transform:skewX(-22deg);background:linear-gradient(90deg,transparent,rgba(255,240,190,.95),transparent);animation:cpSweep 1.6s ease-in-out .8s 2 both;pointer-events:none}
+@keyframes cpSweep{from{left:-80%}to{left:140%}}@keyframes cpGlow{0%,100%{box-shadow:none}50%{box-shadow:0 0 16px #f0cf85}}
+@media(prefers-reduced-motion:reduce){.cpbtn.shine,.cpbtn.shine::after{animation:none}}html.still .cpbtn.shine,html.still .cpbtn.shine::after{animation:none}
