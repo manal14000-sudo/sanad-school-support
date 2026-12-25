@@ -1,0 +1,19 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>معاينة الشهادات</title><link rel="stylesheet" href="css/app.css?v=p1">
+<style>body{background:#e9efec;padding:20px;display:grid;gap:24px;justify-content:center}.ccert{box-shadow:0 4px 20px #0002}.sts{display:flex;gap:24px;background:#fff;padding:20px;border-radius:12px}.sts svg{width:220px}</style></head><body>
+<div class="sts" id="st"></div><div id="c"></div>
+<script type="module">
+import { certHtml } from './js/pdf.js';
+import { stampSvg } from './js/stamp.js';
+import { T } from './js/store.js';
+
+T.settings.set('school', { id: 'school', name: 'الابتدائية ٤٢', admin: 'إدارة التعليم بمحافظة الطائف', principal: 'هيفاء سعد العتيبي' });
+const S = ['gov', 'govsanad'].map(s => stampSvg({ style: s, name: 'الابتدائية ٤٢', admin: 'إدارة التعليم بمحافظة الطائف', color: '#1f4e8c' }));
+document.getElementById('st').innerHTML = S.join('');
+const png = async svg => { const im = new Image(); im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); await im.decode(); const c = document.createElement('canvas'); c.width = c.height = 480; c.getContext('2d').drawImage(im, 0, 0, 480, 480); return c.toDataURL('image/png'); };
+const stamp = await png(S[0]), stamp2 = await png(S[1]);
+const base = { kind: 'att', title: 'فن كتابة البرومت', type: 'workshop', start: '2026-12-20', end: '2026-12-20', days: 1, hours: 2, presenter: 'أ. نورة عبدالله القحطاني', toName: 'منال محمود جابر النمري', status: 'approved', serial: 'SND-2026-02FD8F' };
+const C = [{ ...base, stamp }, { ...base, type: 'course', title: 'توظيف الذكاء الاصطناعي في التعليم', start: '2026-12-22', end: '2026-12-24', days: 3, hours: 9, stamp: stamp2 }, { ...base, paper: true }, { ...base, kind: 'thanks', toName: 'أ. منال محمود النمري', count: 24, stamp }];
+await document.fonts.ready; const n = location.hash.slice(1); if (n) { document.getElementById('st').remove(); document.body.style.padding = '8px'; }
+document.getElementById('c').innerHTML = (n ? [C[+n]] : C).map(x => String(certHtml(x))).join('');
+document.body.dataset.ready = '1';
+</script></body></html>
