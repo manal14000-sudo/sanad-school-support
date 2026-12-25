@@ -1,5 +1,6 @@
 // هديتي: أوراق A4 جاهزة للطباعة تحمل اسم صاحبتها وشعار سَنَد
-import { h, raw, ic, $, $$, btn, head, toast, LOGO, modal, put, fmtS, confirmBox, pickDate, day as dayOf, iso as isoOf, wd, hij, greg, dateHint } from '../ui.js';
+import { h, raw, ic, $, $$, btn, head, toast, LOGO, modal, put, fmtS, confirmBox, pickDate, day as dayOf, iso as isoOf, wd, hij, greg, dateHint, today } from '../ui.js';
+import { meetEvents } from '../remind.js';
 import { all, S, school } from '../store.js';
 import { sheets, canPrint } from '../pdf.js';
 import { dayInfo, monthDays, monthName, hijriSpan, schoolMonths, DAYK, MOON as MN } from '../cal.js';
@@ -149,8 +150,36 @@ function page() {
 }
 // بطاقة الهدية في الصفحة الرئيسية
 export const giftStrip = () => h`<a class="gstr" href="#gifts"><span class="gic">${ic('gift')}</span><span><b>لك هدية يا أ. ${S.me.first}</b><small>مفكرات وتقاويم عليها اسمك، جاهزة للطباعة</small></span>${ic('go')}</a>`;
+
+// التقويم السريع من أيقونة الشريط العلوي: الشهر هجري وميلادي، بمواعيد المدرسة واجتماعاتي ومناسباتي وألواني من «تقويمي الخاص»
+const cp = { m: null, s: '' };
+const KN = { holiday: 'إجازة', exam: 'اختبارات', study: 'دراسة', day: 'يوم عالمي أو وطني', meet: 'اجتماع' };
+function cpHtml() {
+  const t = isoOf(today()), m = cp.m || (() => { const d = today(); return new Date(d.getFullYear(), d.getMonth(), 1); })(); cp.m = m;
+  const { off, D } = monthDays(m.getFullYear(), m.getMonth()), E = [...all('events'), ...meetEvents()], sel = cp.s || t;
+  const X = E.filter(e => e.start <= sel && (e.end || e.start) >= sel), mine = P().ev.filter(e => e.s <= sel && (e.e || e.s) >= sel), si = dayInfo(dayOf(sel), E);
+  const a = isoOf(D[0]), b = isoOf(D.at(-1)), sub = sel === t ? 'اليوم' : wd(sel);
+  return h`<div class="cpop"><div class="cpt">${ic('cal')}<div><b>${wd(t)} ${greg(t)}</b><small>${hij(t)}</small></div></div>
+  <header class="cph"><button class="icb" data-cp="-1" aria-label="الشهر السابق">${ic('back')}</button><div><b>${monthName(m)} ${m.getFullYear()}</b><small>${hijriSpan(m.getFullYear(), m.getMonth())}</small></div><button class="icb" data-cp="1" aria-label="الشهر التالي">${ic('go')}</button></header>
+  <div class="cal cpc">${['أحد', 'اثنين', 'ثلاثاء', 'أربعاء', 'خميس', 'جمعة', 'سبت'].map(d => h`<span class="d">${d}</span>`)}${Array.from({ length: off }, () => h`<span></span>`)}${D.map(d => { const i = dinfo(d, E); return h`<button class="y-${i.kind} ${i.s === t ? 'now' : ''} ${i.s === sel ? 'sel' : ''}" style="${i.st || ''}" data-cpd="${i.s}" aria-pressed="${String(i.s === sel)}" aria-label="${wd(d)} ${greg(i.s)}، ${hij(i.s)}${i.label ? '، ' + i.label : ''}"><b>${d.getDate()}</b><small>${i.ram ? MOON : ''}${i.hd}</small>${i.label ? h`<i class="dt" aria-hidden="true"></i>` : ''}</button>`; })}</div>
+  <div class="cpd"><b>${sub}: ${greg(sel)}، ${hij(sel)}</b>${mine.map(e => h`<span><i style="background:${HEX.test(e.c) ? e.c : '#d7aa2e'}"></i>${e.t}</span>`)}${si.feast ? h`<span><i class="y-holiday"></i>${si.feast}</span>` : ''}${X.map(e => h`<span><i class="y-${['holiday', 'exam', 'study'].includes(e.kind) ? e.kind : 'own'}"></i>${e.title}${e.at ? h` <small>الساعة ${e.at}</small>` : ''}${KN[e.kind] && e.kind !== 'meet' ? h` <small>${KN[e.kind]}</small>` : ''}</span>`)}${mine.length || X.length || si.feast ? '' : h`<small class="mut">${si.kind === 'off' ? 'نهاية الأسبوع' : si.kind === 'study' ? 'يوم دراسي، ولا مواعيد فيه' : 'لا مواعيد في هذا اليوم'}</small>`}</div>
+  ${key(true, a, b)}
+  <div class="acts"><button class="btn ghost mini" data-cpt>${ic('cal')}اليوم</button><a class="btn ghost mini" href="#calendar" data-x>${ic('docs')}التقويم الدراسي كاملًا</a><button class="btn gold mini" data-cpg>${ic('edit')}مناسباتي وألواني</button></div></div>`;
+}
+function calPop() {
+  cp.m = null; cp.s = '';
+  const md = modal('التقويم', cpHtml()), draw = () => { put(md.el, cpHtml()); };
+  md.el.addEventListener('click', e => {
+    const n = e.target.closest('[data-cp]'), d = e.target.closest('[data-cpd]');
+    if (n) { cp.m = new Date(cp.m.getFullYear(), cp.m.getMonth() + +n.dataset.cp, 1); draw(); $(`[data-cp="${n.dataset.cp}"]`, md.el)?.focus(); }
+    else if (d) { cp.s = d.dataset.cpd; draw(); $(`[data-cpd="${cp.s}"]`, md.el)?.focus(); }
+    else if (e.target.closest('[data-cpt]')) { cp.m = null; cp.s = ''; draw(); }
+    else if (e.target.closest('[data-cpg]')) { md.close(); ui.calOpen = true; if (location.hash !== '#gifts') location.hash = 'gifts'; else refresh(); setTimeout(() => { $('.gcal')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); $('#ge-t')?.focus({ preventScroll: true }); }, 450); }
+  });
+}
 export const views = { gifts: { html: page } };
 export const acts = {
+  calPop: () => calPop(),
   giftName: e => { ui.name = e.value.trim() || null; e.blur(); refresh(); }, giftSize: e => { ui.sz = e.value; e.blur(); refresh(); }, giftTheme: e => { ui.th = e.dataset.id; refresh(); }, giftMonth: e => { ui.mo = e.value; e.blur(); refresh(); },
   giftPdf: async e => { toast('جارٍ تجهيز هديتك…'); await sheets([G[e.dataset.id][3]()], `${G[e.dataset.id][0]} ${nm()} ${szn()}`, opt()); toast('هديتك جاهزة، طباعة موفقة'); },
   giftPrint: e => sheets([G[e.dataset.id][3]()], '', opt(null, true)),
