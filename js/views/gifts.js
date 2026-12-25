@@ -99,7 +99,7 @@ function writer(k) {
 async function filled(k) {
   const f = P().f[k] || {}; await document.fonts.load('500 17px Tajawal', 'سند');
   const cx = document.createElement('canvas').getContext('2d'); cx.font = '500 17px Tajawal';
-  const wrap = (t, w) => { const L = []; for (const pa of String(t || '').split('\n')) { let ln = ''; for (const wd of pa.split(/\s+/).filter(Boolean)) { const n = ln ? ln + ' ' + wd : wd; if (!ln || cx.measureText(n).width <= w) ln = n; else { L.push(ln); ln = wd; } } L.push(ln); } while (L.length && !L.at(-1)) L.pop(); return L; };
+  const wrap = (t, w) => { const L = []; for (const pa of String(t || '').split('\n')) { let ln = '', c = false; for (const wd of pa.split(/\s+/).filter(Boolean)) { const n = ln ? ln + ' ' + wd : wd; if (!ln || cx.measureText(n).width <= w) ln = n; else { L.push({ t: ln, c }); ln = wd; c = true; } } L.push({ t: ln, c }); } while (L.length && !L.at(-1).t) L.pop(); return L; };
   const host = document.createElement('div'); host.style.cssText = 'position:fixed;left:-30000px;top:0;visibility:hidden;pointer-events:none'; document.body.append(host);
   const pages = []; let lost = false, rest = null, guard = 0;
   try {
@@ -108,8 +108,8 @@ async function filled(k) {
       const pg = host.firstElementChild; let more = null;
       for (const c of pg.querySelectorAll('[data-k]:not([data-k=""])')) {
         const key = c.dataset.k, slots = [...c.querySelectorAll('i')], ck = c.classList.contains('ck');
-        const L = rest ? rest[key] || [] : Array.isArray(f[key]) ? f[key].map(x => x || '') : wrap(f[key], slots[0].clientWidth - (ck ? 32 : 10));
-        L.slice(0, slots.length).forEach((t, j) => { if (t) { const s = document.createElement('span'); s.textContent = t; slots[j].append(s); } });
+        const L = rest ? rest[key] || [] : Array.isArray(f[key]) ? f[key].map(x => ({ t: x || '' })) : wrap(f[key], slots[0].clientWidth - (ck ? 32 : 10));
+        L.slice(0, slots.length).forEach((x, j) => { if (x.c) slots[j].classList.add('cont'); if (x.t) { const s = document.createElement('span'); s.textContent = x.t; slots[j].append(s); } });
         if (L.length > slots.length) (more ||= {})[key] = L.slice(slots.length);
       }
       pages.push(raw(pg.outerHTML));
