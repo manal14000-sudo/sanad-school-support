@@ -59,11 +59,12 @@ const fields = c => [
   { k: 'mine', label: 'أنا مقدمة هذه الدورة', type: 'checkbox', value: c ? c.presenterId === S.me.id : can('supervisor') },
   { k: 'start', label: 'التاريخ (أو تاريخ البداية)', type: 'date', req: 1, value: c?.start },
   { k: 'end', label: 'تاريخ النهاية (للدورة فقط)', type: 'date', value: c?.type === 'course' ? c.end : '' },
-  { k: 'hours', label: 'عدد الساعات التدريبية', type: 'number', value: c?.hours, attr: { min: 0, step: 'any' } },
+  { k: 'hours', label: 'عدد الساعات التدريبية', type: 'number', value: c?.hours, attr: { min: 0, step: 'any' }, hint: 'اتركيه فارغًا ليُحسب اليوم التدريبي بخمس ساعات.' },
   { k: 'link', label: 'رابط الحضور (اختياري)', type: 'url', value: c?.link, full: 1 },
   { k: 'desc', label: 'وصف مختصر (اختياري)', type: 'textarea', rows: 2, value: c?.desc },
 ];
-const clean = (v, c) => { const { mine: me, ...d } = v; if (d.type === 'course' && !d.end) throw new Error('اختاري تاريخ نهاية الدورة'); if (d.type === 'course' && d.end < d.start) throw new Error('تاريخ النهاية قبل تاريخ البداية'); return { ...d, end: d.type === 'course' ? d.end : d.start, presenterId: me ? S.me.id : (c?.presenterId === S.me.id ? null : c?.presenterId ?? null), psign: c?.psign || null }; };
+const clean = (v, c) => { const { mine: me, ...d } = v; if (d.type === 'course' && !d.end) throw new Error('اختاري تاريخ نهاية الدورة'); if (d.type === 'course' && d.end < d.start) throw new Error('تاريخ النهاية قبل تاريخ البداية'); const end = d.type === 'course' ? d.end : d.start, days = Math.round((Date.parse(end) - Date.parse(d.start)) / 864e5) + 1; return { ...d, hours: d.hours ?? days * 5, end, presenterId: me ? S.me.id : (c?.presenterId === S.me.id ? null : c?.presenterId ?? null), psign: c?.psign || null }; };
+// اليوم التدريبي = خمس ساعات تدريبية (قاعدة مشرفة الدعم)، ما لم تُكتب الساعات
 // تصغير صورة التوقيع أو الختم حتى يقبلها الخادم
 async function fit(u, max = 170000) {
   if (!u || u.length <= max) return u || null; const im = new Image(); await new Promise((r, j) => { im.onload = r; im.onerror = j; im.src = u; });
